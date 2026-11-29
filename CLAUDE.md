@@ -128,7 +128,7 @@ pnpm features:generate  # 重新生成 catalog / 主进程注册表 / 渲染页�
 - 每个提交都应让仓库处于可构建状态：至少 `pnpm typecheck` 通过；涉及界面按规则 9 做截图验证；涉及构建或功能清单跑 `pnpm verify`。
 - 一次提交涉及多个文件时先 `git status` / `git diff` 复核，确认没有 `artifacts/`、`out/`、`dist/`、`node_modules/`、`*.local.json`、日志或生成的 helper exe 混入。
 - 未推送的提交可以 `git commit --amend` / 交互式 rebase 整理；已推送的提交只用 `git revert` 回滚。
-- 提交信息由 `.githooks/commit-msg` 校验；本仓库已配置 `core.hooksPath=.githooks`，新克隆需执行一次 `git config core.hooksPath .githooks`。
+- 提交信息由 `.githooks/commit-msg` 校验；本仓库已配置 `core.hooksPath=.githooks`，新克隆需执行一次 `git config core.hooksPath .githooks`（非 Windows 还需 `chmod +x .githooks/commit-msg`）。
 
 ## 不采用的写法
 
