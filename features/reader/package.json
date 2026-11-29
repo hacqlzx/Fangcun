@@ -23,6 +23,7 @@
     "status": "未打开文档",
     "order": 118,
     "uiExport": "ReaderPage",
+    "platforms": ["desktop"],
     "sdk": "^1.0.0",
     "communication": {
       "publishes": [],
