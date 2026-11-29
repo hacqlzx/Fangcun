@@ -1,0 +1,53 @@
+{
+  "name": "@fangcun/reader",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./main": "./src/main/index.ts",
+    "./plugin": "./src/main/plugin.ts",
+    "./ui": "./src/ui/index.tsx",
+    "./ui/styles.css": "./src/ui/styles.css",
+    "./window": "./src/window/index.tsx",
+    "./window/styles.css": "./src/window/styles.css"
+  },
+  "fangcun": {
+    "id": "reader",
+    "name": "阅读器",
+    "desc": "本地文档阅读（Markdown / 文本 / PDF）",
+    "group": "develop",
+    "keywords": "阅读 Markdown 文本 TXT 日志 代码 PDF 文件夹 目录 文档",
+    "icon": "book",
+    "palette": "slate",
+    "tone": "plum",
+    "status": "未打开文档",
+    "order": 118,
+    "uiExport": "ReaderPage",
+    "sdk": "^1.0.0",
+    "communication": {
+      "publishes": [],
+      "subscribes": [],
+      "provides": [],
+      "consumes": []
+    },
+    "permissions": [],
+    "requires": [],
+    "optional": []
+  },
+  "devDependencies": {
+    "@fangcun/contracts": "workspace:*",
+    "@fangcun/ipc": "workspace:*",
+    "@fangcun/ui": "workspace:*",
+    "@types/react": "catalog:",
+    "electron": "catalog:",
+    "pdfjs-dist": "catalog:",
+    "react": "catalog:",
+    "react-markdown": "catalog:",
+    "react-pdf": "catalog:",
+    "rehype-highlight": "catalog:",
+    "rehype-sanitize": "catalog:",
+    "rehype-slug": "catalog:",
+    "remark-gfm": "catalog:",
+    "vitest": "catalog:"
+  }
+}

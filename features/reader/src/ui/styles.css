@@ -1,0 +1,739 @@
+.reader-page {
+  display: grid;
+  grid-template-columns: var(--reader-tree-width, 260px) 12px minmax(0, 1fr);
+  gap: 0;
+  height: calc(100dvh - 296px);
+  min-height: 420px;
+}
+.reader-page.is-tree-hidden {
+  grid-template-columns: minmax(0, 1fr);
+}
+.reader-page-welcome {
+  display: block;
+  height: auto;
+  min-height: 520px;
+}
+.reader-boot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fc-sub);
+  font-size: 12.5px;
+}
+.reader-sidebar,
+.reader-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  overflow: hidden;
+}
+.reader-sidebar-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--fc-line);
+}
+.reader-root {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--fc-text);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.reader-root-icon {
+  flex: none;
+  color: var(--fc-tone-sand);
+}
+.reader-root-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reader-tree {
+  --fc-tree-row-h: 28px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px 5px;
+}
+.reader-tree-empty {
+  margin: 18px 10px;
+  color: var(--fc-sub);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.reader-tree .fc-tree-row-main {
+  gap: 5px;
+  color: var(--fc-muted);
+}
+.reader-tree .fc-tree-row:hover .fc-tree-row-main,
+.reader-tree .fc-tree-row.is-active .fc-tree-row-main {
+  color: var(--fc-text);
+}
+.reader-tree-chevron {
+  flex: none;
+  color: var(--fc-sub);
+}
+.reader-tree-chevron-spacer {
+  flex: none;
+  width: 16px;
+}
+.reader-tree-icon {
+  flex: none;
+  color: var(--fc-tone-slate);
+}
+.reader-tree-icon.is-folder {
+  color: var(--fc-tone-sand);
+}
+.reader-tree-icon.is-pdf {
+  color: var(--fc-tone-plum);
+}
+.reader-doc-encoding {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--fc-surface-2);
+  color: var(--fc-sub);
+  font-family: var(--fc-font-mono);
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+.reader-sidebar-foot {
+  flex: none;
+  padding: 8px;
+  border-top: 1px solid var(--fc-line);
+}
+.reader-main {
+  position: relative;
+}
+.reader-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 8px 0 6px;
+  border-bottom: 1px solid var(--fc-line);
+}
+.reader-breadcrumb {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 12.5px;
+}
+.reader-breadcrumb-icon {
+  flex: none;
+  color: var(--fc-tone-slate);
+}
+.reader-current-name {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  color: var(--fc-text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reader-current-path {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fc-sub);
+  font-family: var(--fc-font-mono);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reader-toolbar-hint {
+  color: var(--fc-sub);
+}
+.reader-toolbar-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+.reader-toolbar-status {
+  margin-right: 4px;
+  color: var(--fc-sub);
+  font-size: 11px;
+}
+/* ---------- 纯文本 ---------- */
+.reader-text {
+  margin: 0;
+  color: var(--fc-text);
+  font-family: var(--fc-font-mono);
+  font-size: 12.5px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+  /* 文本允许选中复制；内容本身仍不可编辑。 */
+  user-select: text;
+}
+/* ---------- PDF ---------- */
+.reader-pdf {
+  min-height: 100%;
+}
+.reader-pdf-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--fc-line);
+  background: color-mix(in srgb, var(--fc-surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+}
+.reader-pdf-pageinfo,
+.reader-pdf-zoom {
+  min-width: 54px;
+  color: var(--fc-muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.reader-pdf-divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 5px;
+  background: var(--fc-line);
+}
+.reader-pdf .react-pdf__Document {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 24px 48px;
+}
+.reader-pdf-page {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 14%);
+  scroll-margin-top: 54px;
+}
+.reader-pdf-page canvas {
+  display: block;
+}
+/* 全局 body 是 user-select: none，PDF 文本层要显式放开才能拖选复制。 */
+.reader-pdf .textLayer {
+  user-select: text;
+}
+.reader-pdf .textLayer ::selection {
+  /* 全局 ::selection 会给文字上色；PDF 文本层与 canvas 是两套字形，
+     选中时若把透明文字画出来会和 canvas 错位重影，这里只保留高亮底色。 */
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background: color-mix(in srgb, var(--fc-accent) 26%, transparent);
+}
+.reader-pdf-status {
+  padding: 30px 20px;
+  color: var(--fc-sub);
+  font-size: 12.5px;
+  text-align: center;
+}
+.reader-pdf-status.is-error {
+  color: var(--fc-bad);
+}
+html[data-theme='dark'] .reader-pdf-page {
+  box-shadow: 0 2px 14px rgb(0 0 0 / 55%);
+}
+@media (max-width: 940px) {
+  .reader-pdf .react-pdf__Document {
+    padding: 12px 12px 40px;
+  }
+}
+/* ---------- 文档内查找 ---------- */
+/* 浏览器式右上角悬浮卡：不占正文高度，阅读位置不因开关查找而跳动。 */
+.reader-find {
+  position: absolute;
+  top: 50px;
+  right: 14px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: min(360px, calc(100% - 28px));
+  min-height: 40px;
+  padding: 5px 5px 5px 11px;
+  border: 1px solid var(--fc-line-strong);
+  border-radius: 10px;
+  background: var(--fc-surface);
+  box-shadow:
+    0 12px 30px rgb(0 0 0 / 14%),
+    0 2px 6px rgb(0 0 0 / 8%);
+  animation: reader-find-in 0.14s var(--fc-ease);
+}
+@keyframes reader-find-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reader-find {
+    animation: none;
+  }
+}
+.reader-find:focus-within {
+  border-color: var(--fc-accent);
+}
+html[data-theme='dark'] .reader-find {
+  box-shadow:
+    0 16px 38px rgb(0 0 0 / 55%),
+    0 0 0 1px rgb(255 255 255 / 4%);
+}
+.reader-find-icon {
+  flex: none;
+  margin-right: 2px;
+  color: var(--fc-sub);
+}
+.reader-find-input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 4px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--fc-text);
+  font: inherit;
+  font-size: 12.5px;
+  user-select: text;
+}
+.reader-find-input::placeholder {
+  color: var(--fc-sub);
+}
+.reader-find-count {
+  flex: none;
+  min-width: 44px;
+  padding-right: 2px;
+  color: var(--fc-sub);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.reader-find .fc-icon-button {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+}
+::highlight(reader-find) {
+  background-color: color-mix(in srgb, var(--fc-accent) 24%, transparent);
+  color: inherit;
+}
+::highlight(reader-find-current) {
+  background-color: var(--fc-accent);
+  color: var(--fc-accent-ink);
+}
+.reader-error {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px 7px 14px;
+  border-bottom: 1px solid var(--fc-line);
+  background: var(--fc-surface-2);
+  color: var(--fc-bad);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.reader-error .fc-icon-button {
+  color: inherit;
+}
+.reader-error-welcome {
+  max-width: 520px;
+  margin: 14px auto 0;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius-control);
+}
+.reader-doc-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.reader-doc {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 30px 40px 64px;
+}
+.reader-doc-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  min-height: 320px;
+  padding: 24px;
+  color: var(--fc-sub);
+  text-align: center;
+}
+.reader-doc-empty svg {
+  color: var(--fc-muted);
+}
+.reader-doc-empty p {
+  margin: 2px 0 0;
+  color: var(--fc-muted);
+  font-size: 13px;
+}
+.reader-doc-empty span {
+  font-size: 11.5px;
+}
+.reader-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 520px;
+  padding: 36px 20px;
+}
+.reader-welcome-card {
+  width: min(520px, 100%);
+  padding: 40px 36px 34px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  box-shadow: var(--fc-shadow);
+  text-align: center;
+}
+.reader-welcome-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--fc-tone-plum-soft);
+  color: var(--fc-tone-plum);
+}
+.reader-welcome-card h2 {
+  margin: 16px 0 8px;
+  color: var(--fc-text);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.reader-welcome-card p {
+  margin: 0;
+  color: var(--fc-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.reader-welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 24px 0 16px;
+}
+.reader-welcome-hint {
+  color: var(--fc-sub) !important;
+  font-size: 11.5px !important;
+}
+/* ---------- Markdown 排版 ---------- */
+.reader-markdown {
+  color: var(--fc-text);
+  font-size: 15px;
+  line-height: 1.75;
+  overflow-wrap: break-word;
+  /* 阅读正文允许选中复制；内容本身仍不可编辑，没有文本光标。 */
+  user-select: text;
+}
+.reader-markdown > :first-child {
+  margin-top: 0;
+}
+.reader-markdown h1,
+.reader-markdown h2,
+.reader-markdown h3,
+.reader-markdown h4,
+.reader-markdown h5,
+.reader-markdown h6 {
+  margin: 1.5em 0 0.6em;
+  color: var(--fc-text);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.reader-markdown h1 {
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--fc-line);
+  font-size: 28px;
+}
+.reader-markdown h2 {
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--fc-line-soft);
+  font-size: 22px;
+}
+.reader-markdown h3 {
+  font-size: 18px;
+}
+.reader-markdown h4 {
+  font-size: 16px;
+}
+.reader-markdown h5,
+.reader-markdown h6 {
+  color: var(--fc-muted);
+  font-size: 14px;
+}
+.reader-markdown p {
+  margin: 0.85em 0;
+}
+.reader-markdown a {
+  color: var(--fc-accent);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--fc-accent) 35%, transparent);
+}
+.reader-markdown a:hover {
+  border-bottom-color: var(--fc-accent);
+}
+.reader-markdown strong {
+  font-weight: 600;
+}
+.reader-markdown ul,
+.reader-markdown ol {
+  margin: 0.75em 0;
+  padding-left: 1.5em;
+}
+.reader-markdown li {
+  margin: 0.3em 0;
+}
+.reader-markdown li > p {
+  margin: 0.3em 0;
+}
+.reader-markdown ul.contains-task-list {
+  padding-left: 0.3em;
+  list-style: none;
+}
+.reader-markdown li.task-list-item {
+  list-style: none;
+}
+.reader-markdown input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  margin: 0 7px 0 0;
+  vertical-align: -2px;
+  accent-color: var(--fc-accent);
+}
+.reader-markdown input[type='checkbox']:not(:disabled) {
+  cursor: pointer;
+}
+.reader-markdown input[type='checkbox']:disabled {
+  cursor: default;
+}
+.reader-markdown blockquote {
+  margin: 1em 0;
+  padding: 0.25em 0 0.25em 1em;
+  border-left: 3px solid var(--fc-line-strong);
+  color: var(--fc-muted);
+}
+.reader-markdown blockquote > :first-child {
+  margin-top: 0;
+}
+.reader-markdown blockquote > :last-child {
+  margin-bottom: 0;
+}
+.reader-markdown code {
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--fc-surface-2);
+  font-family: var(--fc-font-mono);
+  font-size: 0.88em;
+}
+.reader-markdown pre {
+  margin: 1em 0;
+  padding: 14px 16px;
+  border: 1px solid var(--fc-line);
+  border-radius: 8px;
+  background: var(--fc-surface-2);
+  overflow: auto;
+  line-height: 1.55;
+}
+.reader-markdown pre code {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 12.5px;
+}
+.reader-markdown hr {
+  margin: 2em 0;
+  border: 0;
+  border-top: 1px solid var(--fc-line);
+}
+.reader-markdown img {
+  display: block;
+  max-width: 100%;
+  margin: 1em auto;
+  border-radius: 8px;
+}
+.reader-image-placeholder {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px dashed var(--fc-line-strong);
+  border-radius: 6px;
+  background: var(--fc-surface-2);
+  color: var(--fc-sub);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.reader-table-wrap {
+  margin: 1em 0;
+  overflow-x: auto;
+}
+.reader-markdown table {
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.reader-markdown th,
+.reader-markdown td {
+  padding: 6px 10px;
+  border: 1px solid var(--fc-line);
+  text-align: left;
+}
+.reader-markdown th {
+  background: var(--fc-surface-2);
+  font-weight: 600;
+}
+.reader-markdown del {
+  color: var(--fc-sub);
+}
+.reader-markdown kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--fc-line-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--fc-surface-2);
+  font-family: var(--fc-font-mono);
+  font-size: 0.8em;
+}
+/* ---------- 代码高亮（highlight.js 类名） ---------- */
+.reader-doc .hljs-comment,
+.reader-doc .hljs-quote {
+  color: #6a737d;
+}
+.reader-doc .hljs-keyword,
+.reader-doc .hljs-selector-tag,
+.reader-doc .hljs-literal,
+.reader-doc .hljs-doctag,
+.reader-doc .hljs-name {
+  color: #d73a49;
+}
+.reader-doc .hljs-string,
+.reader-doc .hljs-regexp,
+.reader-doc .hljs-attr,
+.reader-doc .hljs-attribute,
+.reader-doc .hljs-variable,
+.reader-doc .hljs-template-variable {
+  color: #032f62;
+}
+.reader-doc .hljs-number,
+.reader-doc .hljs-built_in,
+.reader-doc .hljs-type,
+.reader-doc .hljs-symbol,
+.reader-doc .hljs-bullet {
+  color: #005cc5;
+}
+.reader-doc .hljs-title,
+.reader-doc .hljs-section,
+.reader-doc .hljs-title.function_,
+.reader-doc .hljs-selector-id,
+.reader-doc .hljs-selector-class {
+  color: #6f42c1;
+}
+.reader-doc .hljs-meta,
+.reader-doc .hljs-meta .hljs-keyword {
+  color: #b31d28;
+}
+.reader-doc .hljs-addition {
+  background: #e6ffed;
+  color: #22863a;
+}
+.reader-doc .hljs-deletion {
+  background: #ffeef0;
+  color: #b31d28;
+}
+html[data-theme='dark'] .reader-doc .hljs-comment,
+html[data-theme='dark'] .reader-doc .hljs-quote {
+  color: #8b949e;
+}
+html[data-theme='dark'] .reader-doc .hljs-keyword,
+html[data-theme='dark'] .reader-doc .hljs-selector-tag,
+html[data-theme='dark'] .reader-doc .hljs-literal,
+html[data-theme='dark'] .reader-doc .hljs-doctag,
+html[data-theme='dark'] .reader-doc .hljs-name {
+  color: #ff7b72;
+}
+html[data-theme='dark'] .reader-doc .hljs-string,
+html[data-theme='dark'] .reader-doc .hljs-regexp,
+html[data-theme='dark'] .reader-doc .hljs-attr,
+html[data-theme='dark'] .reader-doc .hljs-attribute,
+html[data-theme='dark'] .reader-doc .hljs-variable,
+html[data-theme='dark'] .reader-doc .hljs-template-variable {
+  color: #a5d6ff;
+}
+html[data-theme='dark'] .reader-doc .hljs-number,
+html[data-theme='dark'] .reader-doc .hljs-built_in,
+html[data-theme='dark'] .reader-doc .hljs-type,
+html[data-theme='dark'] .reader-doc .hljs-symbol,
+html[data-theme='dark'] .reader-doc .hljs-bullet {
+  color: #79c0ff;
+}
+html[data-theme='dark'] .reader-doc .hljs-title,
+html[data-theme='dark'] .reader-doc .hljs-section,
+html[data-theme='dark'] .reader-doc .hljs-title.function_,
+html[data-theme='dark'] .reader-doc .hljs-selector-id,
+html[data-theme='dark'] .reader-doc .hljs-selector-class {
+  color: #d2a8ff;
+}
+html[data-theme='dark'] .reader-doc .hljs-meta,
+html[data-theme='dark'] .reader-doc .hljs-meta .hljs-keyword {
+  color: #ffa657;
+}
+html[data-theme='dark'] .reader-doc .hljs-addition {
+  background: #033a16;
+  color: #aff5b4;
+}
+html[data-theme='dark'] .reader-doc .hljs-deletion {
+  background: #67060c;
+  color: #ffdcd7;
+}
+@media (max-width: 940px) {
+  .reader-doc {
+    padding: 24px 28px 52px;
+  }
+}
+/* 阅读器占满工具页剩余高度：目录树与正文随窗口拉长，正文自身滚动。 */
+.content:has(.reader-page) {
+  display: flex;
+  flex-direction: column;
+  /* 阅读工作区不受全站内容宽度上限约束，高分屏与宽窗口下尽量利用空间。 */
+  max-width: none;
+  height: 100%;
+}
+.content:has(.reader-page) .reader-page {
+  flex: 1;
+  height: auto;
+}
