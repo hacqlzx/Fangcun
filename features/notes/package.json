@@ -20,6 +20,7 @@
     "status": "本地草稿",
     "order": 115,
     "uiExport": "NotesPage",
+    "platforms": ["desktop", "web"],
     "sdk": "^1.0.0",
     "communication": {
       "publishes": [],

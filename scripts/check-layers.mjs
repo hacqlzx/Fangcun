@@ -8,7 +8,15 @@ import { builtinModules } from 'node:module'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 
 const root = process.cwd()
-const appRoot = join(root, 'apps/desktop')
+const appRoots = ['desktop', 'web']
+  .map((name) => join(root, 'apps', name))
+  .filter((dir) => {
+    try {
+      return statSync(dir).isDirectory()
+    } catch {
+      return false
+    }
+  })
 const featureRoots = new Map()
 const sharedRoots = new Map()
 
@@ -52,7 +60,7 @@ function ownerOf(absPath) {
   const candidates = [
     ...[...featureRoots].map(([id, dir]) => ({ kind: 'feature', id, dir })),
     ...[...sharedRoots].map(([pkg, dir]) => ({ kind: 'shared', pkg, dir })),
-    { kind: 'app', dir: appRoot },
+    ...appRoots.map((dir) => ({ kind: 'app', dir })),
   ]
   for (const candidate of candidates) {
     const prefix = candidate.dir.split(sep).join('/') + '/'
@@ -68,7 +76,8 @@ function layerOf(owner, absPath) {
   if (owner.kind === 'app') {
     if (rel.startsWith('src/main/')) return 'main'
     if (rel.startsWith('src/preload/')) return 'preload'
-    if (rel.startsWith('src/renderer/')) return 'renderer'
+    // 桌面渲染层在 src/renderer，Web 端直接在 src；两者都按渲染层处理。
+    if (rel.startsWith('src/')) return 'renderer'
     return 'build'
   }
   if (owner.kind === 'feature') {
@@ -168,8 +177,10 @@ function checkSpecifier(importer, specifier) {
   const [pkg, ...subpathParts] = rest.split('/')
   const subpath = subpathParts.join('/')
 
-  if (pkg === 'desktop') {
-    return importer.owner.kind === 'app' ? null : '功能包与 shared 不能引用 @fangcun/desktop'
+  if (pkg === 'desktop' || pkg === 'web') {
+    return importer.owner.kind === 'app'
+      ? null
+      : `功能包与 shared 不能引用 @fangcun/${pkg}`
   }
 
   if (featureRoots.has(pkg)) {
@@ -221,7 +232,7 @@ function walk(dir) {
   }
 }
 
-walk(join(appRoot, 'src'))
+for (const dir of appRoots) walk(join(dir, 'src'))
 for (const dir of featureRoots.values()) walk(join(dir, 'src'))
 for (const dir of sharedRoots.values()) walk(join(dir, 'src'))
 
