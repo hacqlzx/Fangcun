@@ -53,6 +53,7 @@ export function NotesSidebar({
 }: NotesSidebarProps) {
   const renderPage = (entry: PageEntry, workspaceLabel?: string) => (
     <PageRow
+      key={entry.page.id}
       page={entry.page}
       active={entry.page.id === activePageId}
       {...(workspaceLabel === undefined ? {} : { workspaceLabel })}
