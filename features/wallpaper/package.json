@@ -25,6 +25,7 @@
     "status": "等待状态更新",
     "order": 40,
     "uiExport": "WallpaperPage",
+    "platforms": ["desktop"],
     "sdk": "^1.0.0",
     "widgets": [
       { "id": "wallpaper", "export": "WallpaperWidget", "span": 4, "rowSpan": 2, "order": 20 }
