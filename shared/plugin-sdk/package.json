@@ -1,0 +1,16 @@
+{
+  "name": "@fangcun/plugin-sdk",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./main": "./src/main.ts",
+    "./renderer": "./src/renderer.tsx"
+  },
+  "devDependencies": {
+    "@fangcun/contracts": "workspace:*",
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "vitest": "catalog:"
+  }
+}

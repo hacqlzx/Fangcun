@@ -1,0 +1,16 @@
+{
+  "name": "@fangcun/ipc",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./main": "./src/main.ts",
+    "./preload": "./src/preload.ts",
+    "./renderer": "./src/renderer.ts"
+  },
+  "devDependencies": {
+    "@fangcun/contracts": "workspace:*",
+    "electron": "catalog:",
+    "zod": "catalog:"
+  }
+}
