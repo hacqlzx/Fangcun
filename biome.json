@@ -18,7 +18,9 @@
       "*.yaml",
       "*.yml",
       "!**/*.generated.ts",
-      "!**/*.generated.tsx"
+      "!**/*.generated.tsx",
+      "!apps/android",
+      "!apps/harmony"
     ]
   },
   "formatter": {

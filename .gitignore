@@ -11,6 +11,17 @@ native/**/bin/
 native/**/obj/
 apps/desktop/resources/native/
 
+# Android / 鸿蒙工程的构建产物与本机配置
+apps/android/.gradle/
+apps/android/.kotlin/
+apps/android/**/build/
+apps/android/local.properties
+apps/harmony/.hvigor/
+apps/harmony/**/build/
+apps/harmony/oh_modules/
+apps/harmony/.preview/
+apps/harmony/local.properties
+
 # 打包与验证产物
 artifacts/
 *.log

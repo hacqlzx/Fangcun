@@ -28,5 +28,13 @@
     "shared/**/*.tsx",
     "tests/**/*.ts"
   ],
-  "exclude": ["**/node_modules", "**/out", "**/dist", "**/artifacts", "archive"]
+  "exclude": [
+    "**/node_modules",
+    "**/out",
+    "**/dist",
+    "**/artifacts",
+    "archive",
+    "apps/android",
+    "apps/harmony"
+  ]
 }
