@@ -23,6 +23,7 @@
     "status": "等待连接",
     "order": 10,
     "uiExport": "ServersPage",
+    "platforms": ["desktop"],
     "sdk": "^1.0.0",
     "widgets": [{ "id": "servers", "export": "ServersWidget", "span": 8, "order": 10 }],
     "communication": {
