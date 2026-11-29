@@ -1,0 +1,43 @@
+{
+  "name": "@fangcun/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "方寸：日常所需，尽在方寸。",
+  "author": "Fangcun",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "postinstall": "install-electron",
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "package": "electron-vite build && electron-builder --win --x64 --config electron-builder.config.js",
+    "diagnose:servers": "electron scripts/diagnose-servers.cjs",
+    "screenshot": "node scripts/screenshot.mjs"
+  },
+  "devDependencies": {
+    "@fangcun/ai": "workspace:*",
+    "@fangcun/contracts": "workspace:*",
+    "@fangcun/ipc": "workspace:*",
+    "@fangcun/kernel": "workspace:*",
+    "@fangcun/notes": "workspace:*",
+    "@fangcun/phone": "workspace:*",
+    "@fangcun/platform": "workspace:*",
+    "@fangcun/plugin-sdk": "workspace:*",
+    "@fangcun/reader": "workspace:*",
+    "@fangcun/servers": "workspace:*",
+    "@fangcun/transfer": "workspace:*",
+    "@fangcun/ui": "workspace:*",
+    "@fangcun/wallpaper": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "electron": "catalog:",
+    "electron-builder": "catalog:",
+    "electron-vite": "catalog:",
+    "playwright-core": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "vite": "catalog:"
+  }
+}

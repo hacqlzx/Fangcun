@@ -1,0 +1,10 @@
+{
+  "features": [
+    "servers",
+    "phone",
+    "transfer",
+    "wallpaper",
+    "notes",
+    "reader"
+  ]
+}

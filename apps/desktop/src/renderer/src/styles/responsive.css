@@ -1,0 +1,132 @@
+/* ---------- 响应式 ---------- */
+
+@media (max-width: 1100px) {
+  :root {
+    --fc-content-pad: 22px;
+  }
+}
+
+@media (max-width: 999px) {
+  :root {
+    --fc-sidebar-w: 56px;
+    --fc-content-pad: 20px;
+  }
+
+  .sidebar {
+    padding: 12px 6px 8px;
+  }
+
+  .side-scroll {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--fc-line-strong) transparent;
+  }
+
+  .side-scroll::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .side-scroll::-webkit-scrollbar-thumb {
+    border-radius: 2px;
+    background: var(--fc-line-strong);
+  }
+
+  .side-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .side-scroll > .nav-group + .nav-label + .nav-group {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--fc-line);
+  }
+
+  .nav-row {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .nav-row.active::before {
+    left: -6px;
+  }
+
+  .nav-text,
+  .nav-count,
+  .nav-label,
+  .side-local span {
+    display: none;
+  }
+
+  .nav-ico {
+    width: 32px;
+    height: 32px;
+  }
+
+  .nav-ico .icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  .side-local {
+    justify-content: center;
+    padding: 8px 0 0;
+  }
+
+  .content {
+    padding: 18px 20px 22px;
+  }
+
+  .library-head h1,
+  .detail-head h1 {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 760px) {
+  .content {
+    padding: 16px 14px 20px;
+  }
+
+  .statusbar {
+    padding: 0 14px;
+  }
+
+  .sb-right {
+    display: none;
+  }
+}
+
+/* 显示密度 */
+html[data-density='relaxed'] {
+  --fc-card-h: 150px;
+  --fc-card-icon: 46px;
+  --fc-card-gap: 18px;
+  --fc-card-pad: 22px;
+  --fc-row-h: 42px;
+  --fc-nav-h: 38px;
+  --fc-control-h: 38px;
+}
+
+html[data-density='compact'] {
+  --fc-card-h: 54px;
+  --fc-card-icon: 30px;
+  --fc-card-gap: 10px;
+  --fc-card-pad: 14px;
+  --fc-row-h: 30px;
+  --fc-nav-h: 33px;
+  --fc-control-h: 30px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-row,
+  .lib-fav,
+  .lib-card,
+  .lib-art > svg,
+  .lib-art-fallback > .icon,
+  .lib-art-go,
+  .lib-expand .icon,
+  .iconbtn,
+  .window-control {
+    transition: none;
+  }
+}

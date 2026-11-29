@@ -1,0 +1,648 @@
+/* ---------- 收藏页 ---------- */
+
+.library-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.library-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.library-head h1 {
+  margin: 0;
+  font-family: var(--fc-font-display);
+  font-size: 27px;
+  font-weight: 600;
+  letter-spacing: -0.7px;
+  line-height: 1.2;
+}
+
+.library-sub {
+  margin: 5px 0 0;
+  color: var(--fc-muted);
+  font-size: 12px;
+}
+
+.library-meta {
+  color: var(--fc-sub);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.library-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.library-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--fc-line);
+}
+
+.library-section-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.library-section-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+.library-count {
+  color: var(--fc-sub);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lib-expand {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius-mark);
+  color: var(--fc-muted);
+  font-size: 11.5px;
+}
+
+.lib-expand:hover {
+  border-color: var(--fc-line-strong);
+  color: var(--fc-text);
+}
+
+.lib-expand .icon {
+  width: 13px;
+  height: 13px;
+  transition: transform 0.18s var(--fc-ease);
+}
+
+.lib-expand[aria-expanded='true'] .icon {
+  transform: rotate(180deg);
+}
+
+.library-fav-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--fav-cols, 7), minmax(0, 1fr));
+  grid-auto-rows: minmax(52px, auto);
+  gap: 8px;
+}
+
+.library-fav-grid .lib-empty {
+  grid-column: 1 / -1;
+}
+
+.lib-fav {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  min-width: 0;
+  padding: 0 6px 0 0;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius-control);
+  background: var(--fc-surface);
+  transition:
+    border-color 0.16s var(--fc-ease),
+    background 0.16s var(--fc-ease);
+}
+
+.lib-fav:hover {
+  border-color: var(--fc-line-strong);
+  background: var(--fc-surface-2);
+}
+
+.lib-fav-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 0 8px;
+  border-radius: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.lib-fav-open:focus-visible {
+  outline-offset: -2px;
+}
+
+.lib-fav .tool-icon {
+  --fc-card-icon: 26px;
+
+  border-radius: var(--fc-radius-mark);
+}
+
+.lib-fav .tool-icon .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.lib-fav-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.lib-fav-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.lib-fav-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lib-fav-dot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--fc-good);
+}
+
+.lib-fav-dot.is-muted {
+  background: var(--fc-dim);
+}
+
+.lib-fav-dot.is-category {
+  background: var(--fc-sub);
+}
+
+.lib-star {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--fc-radius-mark);
+  color: var(--fc-sub);
+}
+
+.lib-star:hover {
+  background: var(--fc-hover);
+  color: var(--fc-text);
+}
+
+.lib-star .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.lib-star[aria-pressed='true'] {
+  color: var(--fc-accent);
+}
+
+.lib-star[aria-pressed='true'] .icon {
+  fill: currentColor;
+}
+
+.lib-fav .lib-star {
+  width: 22px;
+  height: 22px;
+  margin-left: 2px;
+  border-radius: 6px;
+}
+
+.lib-fav .lib-star .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.library-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 2px 0 4px;
+}
+
+.library-hint {
+  color: var(--fc-sub);
+  font-size: 11px;
+}
+
+.library-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.library-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.library-group h3 {
+  margin: 0;
+  color: var(--fc-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--fc-card-gap);
+}
+
+.lib-card {
+  --lib-art-w: clamp(88px, 8.5vw, 104px);
+
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  transition:
+    border-color 0.16s var(--fc-ease),
+    background 0.16s var(--fc-ease);
+}
+
+.lib-card:hover {
+  border-color: var(--art-ink, var(--fc-line-strong));
+  background: var(--fc-surface-2);
+}
+
+/* 收藏页「全部工具」卡片可在组内拖动排序。 */
+.lib-card-open {
+  cursor: grab;
+}
+
+.lib-card-open:active {
+  cursor: grabbing;
+}
+
+/* 拖起来的卡片下面的空槽：不占交互，只负责撑出位置。 */
+.lib-card-placeholder {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--fc-accent) 42%, var(--fc-line));
+  background: var(--fc-accent-soft);
+  pointer-events: none;
+  animation: lib-card-slot-in 120ms var(--fc-ease);
+}
+
+@keyframes lib-card-slot-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* 跟随指针的浮起卡片：外层定位、内层缩放，松手时一起落回槽位。 */
+.lib-card-clone-wrap {
+  position: fixed;
+  z-index: 120;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.lib-card-clone {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  transform-origin: center;
+  animation: lib-card-lift 140ms var(--fc-ease) both;
+  box-shadow:
+    0 18px 40px rgb(20 32 25 / 18%),
+    0 2px 8px rgb(20 32 25 / 10%),
+    0 0 0 1px var(--fc-line-soft);
+}
+
+/* 浮层不应继承鼠标悬停态：保留完整插画，不显示进入箭头。 */
+.lib-card.lib-card-clone,
+.lib-card.lib-card-clone:hover {
+  border-color: var(--art-ink, var(--fc-line));
+  background: var(--fc-surface);
+}
+
+.lib-card.lib-card-clone .lib-art > svg,
+.lib-card.lib-card-clone .lib-art-fallback > .icon {
+  opacity: 1;
+}
+
+.lib-card.lib-card-clone .lib-art-go {
+  opacity: 0;
+}
+
+html[data-theme='dark'] .lib-card-clone {
+  box-shadow:
+    0 20px 44px rgb(0 0 0 / 60%),
+    0 2px 10px rgb(0 0 0 / 45%),
+    0 0 0 1px var(--fc-line);
+}
+
+@keyframes lib-card-lift {
+  from {
+    transform: scale(1);
+  }
+
+  to {
+    transform: scale(1.035) rotate(1deg);
+  }
+}
+
+body.card-dragging,
+body.card-dragging * {
+  cursor: grabbing !important;
+}
+
+body.card-dragging {
+  user-select: none;
+}
+
+/* 拖动期间底层卡片保持静止，不再响应鼠标悬停。 */
+body.card-dragging .lib-card:not(.lib-card-clone):hover {
+  border-color: var(--art-ink, var(--fc-line));
+  background: var(--fc-surface);
+}
+
+body.card-dragging .lib-card:not(.lib-card-clone):hover .lib-art > svg,
+body.card-dragging .lib-card:not(.lib-card-clone):hover .lib-art-fallback > .icon {
+  opacity: 1;
+}
+
+body.card-dragging .lib-card:not(.lib-card-clone):hover .lib-art-go {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lib-card-placeholder {
+    animation: none;
+  }
+
+  .lib-card-clone {
+    animation: none;
+    transform: none;
+  }
+}
+
+.lib-card-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 12px 12px 12px 14px;
+  border-radius: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.lib-card-open:focus-visible {
+  outline-offset: -2px;
+}
+
+.lib-card-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  align-self: stretch;
+  gap: 10px;
+  min-width: 0;
+}
+
+.lib-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.lib-card-head .tool-icon {
+  --fc-card-icon: 32px;
+
+  border-radius: var(--fc-radius-control);
+}
+
+.lib-card-head .tool-icon .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.lib-card-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lib-card-copy strong {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.lib-card-copy span {
+  overflow: hidden;
+  color: var(--fc-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lib-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 10px;
+  padding-right: 26px;
+  border-top: 1px solid var(--fc-line-soft);
+}
+
+.lib-card-star {
+  position: absolute;
+  right: calc(var(--lib-art-w) + 24px);
+  bottom: 8px;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.lib-card-star .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.lib-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fc-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lib-status i {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--fc-good);
+}
+
+.lib-status.is-muted i {
+  background: var(--fc-dim);
+}
+
+.lib-status.is-category {
+  color: var(--fc-sub);
+}
+
+.lib-art {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--lib-art-w);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--art-bg, var(--fc-surface-2));
+}
+
+.lib-art > svg {
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.5;
+  transition: opacity 0.2s var(--fc-ease);
+}
+
+.lib-art-fallback {
+  color: var(--tone, var(--fc-muted));
+}
+
+.lib-art-fallback > .icon {
+  width: 40px;
+  height: 40px;
+  stroke-width: 1.2;
+  opacity: 0.55;
+  transition: opacity 0.2s var(--fc-ease);
+}
+
+/* 卡片悬停时，插画退成背景，中央浮现进入箭头。 */
+.lib-card:hover .lib-art > svg,
+.lib-card:hover .lib-art-fallback > .icon,
+.lib-card-open:focus-visible .lib-art > svg,
+.lib-card-open:focus-visible .lib-art-fallback > .icon {
+  opacity: 0.2;
+}
+
+.lib-art-go {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: auto;
+  border-radius: 50%;
+  background: var(--fc-surface);
+  box-shadow:
+    0 2px 10px rgb(20 32 25 / 16%),
+    0 0 0 1px var(--fc-line-soft);
+  color: var(--fc-accent);
+  opacity: 0;
+  transform: translateX(-5px) scale(0.9);
+  transition:
+    opacity 0.18s var(--fc-ease),
+    transform 0.18s var(--fc-ease);
+  pointer-events: none;
+}
+
+.lib-art-go .icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+}
+
+html[data-theme='dark'] .lib-art-go {
+  box-shadow:
+    0 3px 12px rgb(0 0 0 / 55%),
+    0 0 0 1px var(--fc-line);
+}
+
+.lib-card:hover .lib-art-go,
+.lib-card-open:focus-visible .lib-art-go {
+  opacity: 1;
+  transform: none;
+}
+
+.lib-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border: 1px dashed var(--fc-line-strong);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  color: var(--fc-sub);
+  font-size: 11.5px;
+}
+
+.lib-empty .icon {
+  width: 16px;
+  height: 16px;
+}
+
+@media (max-width: 1100px) {
+  .library-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .library-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .library-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .library-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .lib-card {
+    --lib-art-w: 112px;
+  }
+}

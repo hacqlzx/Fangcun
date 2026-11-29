@@ -1,0 +1,6 @@
+/** 应用外壳样式入口：按界面区域拆到 styles/ 下，导入顺序即加载顺序。 */
+
+@import './styles/shell.css';
+@import './styles/settings.css';
+@import './styles/library.css';
+@import './styles/responsive.css';

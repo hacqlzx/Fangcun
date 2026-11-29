@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">方寸</title>
+  <desc id="desc">四个模块围绕中心收纳空间组成的工具箱图标。</desc>
+  <defs>
+    <linearGradient id="bg" x1="120" y1="72" x2="920" y2="960" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#263D34"/>
+      <stop offset="1" stop-color="#14231D"/>
+    </linearGradient>
+    <linearGradient id="ivory" x1="390" y1="130" x2="610" y2="490" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF5E6"/>
+      <stop offset="1" stop-color="#E8D9C3"/>
+    </linearGradient>
+    <linearGradient id="sage" x1="210" y1="440" x2="490" y2="600" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A4CBAE"/>
+      <stop offset="1" stop-color="#5F9B79"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="560" y1="330" x2="880" y2="610" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B4D0E7"/>
+      <stop offset="1" stop-color="#7097BB"/>
+    </linearGradient>
+    <linearGradient id="coral" x1="430" y1="570" x2="650" y2="910" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F1A08C"/>
+      <stop offset="1" stop-color="#C96B5A"/>
+    </linearGradient>
+    <radialGradient id="center" cx="50%" cy="42%" r="72%">
+      <stop stop-color="#3D5C4D"/>
+      <stop offset="1" stop-color="#182A22"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#07120E" flood-opacity="0.38"/>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+  </defs>
+
+  <rect x="32" y="32" width="960" height="960" rx="232" fill="#0F1B16" opacity="0.55"/>
+  <rect x="48" y="42" width="928" height="928" rx="220" fill="url(#bg)"/>
+  <path d="M268 123C399 50 625 47 756 113" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-width="18" opacity="0.08"/>
+  <path d="M150 805C206 895 304 944 425 958" fill="none" stroke="#000000" stroke-linecap="round" stroke-width="26" opacity="0.10"/>
+
+  <g transform="translate(512 512)" filter="url(#shadow)">
+    <g>
+      <path d="M0-382C151-382 260-274 260-135C260-72 237-20 194 30L78-86C98-112 108-142 108-174C108-229 64-265 0-265Z" fill="url(#ivory)"/>
+      <path d="M0-367C127-367 226-277 239-158" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-width="13" opacity="0.32"/>
+    </g>
+    <g transform="rotate(90)">
+      <path d="M0-382C151-382 260-274 260-135C260-72 237-20 194 30L78-86C98-112 108-142 108-174C108-229 64-265 0-265Z" fill="url(#blue)"/>
+      <path d="M0-367C127-367 226-277 239-158" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-width="13" opacity="0.25"/>
+    </g>
+    <g transform="rotate(180)">
+      <path d="M0-382C151-382 260-274 260-135C260-72 237-20 194 30L78-86C98-112 108-142 108-174C108-229 64-265 0-265Z" fill="url(#coral)"/>
+      <path d="M0-367C127-367 226-277 239-158" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-width="13" opacity="0.24"/>
+    </g>
+    <g transform="rotate(270)">
+      <path d="M0-382C151-382 260-274 260-135C260-72 237-20 194 30L78-86C98-112 108-142 108-174C108-229 64-265 0-265Z" fill="url(#sage)"/>
+      <path d="M0-367C127-367 226-277 239-158" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-width="13" opacity="0.25"/>
+    </g>
+    <circle r="103" fill="#0D1A15" opacity="0.28" filter="url(#soft)"/>
+    <circle r="88" fill="url(#center)" stroke="#DCEAD7" stroke-opacity="0.16" stroke-width="3"/>
+    <circle r="25" fill="#F5EBD9" opacity="0.92"/>
+    <circle r="10" fill="#FFFFFF" opacity="0.36"/>
+  </g>
+
+  <rect x="48" y="42" width="928" height="928" rx="220" fill="none" stroke="#FFFFFF" stroke-width="4" opacity="0.10"/>
+</svg>
