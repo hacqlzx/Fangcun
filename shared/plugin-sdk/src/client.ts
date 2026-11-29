@@ -16,6 +16,7 @@ import {
   serviceCallResultSchema,
   serviceDescribeResultSchema,
 } from '@fangcun/contracts'
+import { getRendererBridge } from '@fangcun/ipc/renderer'
 
 export type RendererClientBridge = Pick<BridgeApi, 'invoke' | 'subscribe'>
 
@@ -72,7 +73,7 @@ function errorMessage(error: unknown): string {
  * 一个窗口共用一个实例；不同功能包用 featureId 作用域调用。
  */
 export function createRendererClient(
-  bridge: RendererClientBridge = window.fangcun.bridge,
+  bridge: RendererClientBridge = getRendererBridge(),
 ): RendererClient {
   const handlers = new Map<string, (payload: unknown, meta: EventMeta) => void>()
   const offEvent = bridge.subscribe(kernelChannels.busEvent, (raw) => {

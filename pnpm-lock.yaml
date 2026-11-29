@@ -627,6 +627,9 @@ importers:
       '@fangcun/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@fangcun/ipc':
+        specifier: workspace:*
+        version: link:../ipc
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.0

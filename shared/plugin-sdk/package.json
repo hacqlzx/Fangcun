@@ -9,6 +9,7 @@
   },
   "devDependencies": {
     "@fangcun/contracts": "workspace:*",
+    "@fangcun/ipc": "workspace:*",
     "@types/react": "catalog:",
     "react": "catalog:",
     "vitest": "catalog:"
