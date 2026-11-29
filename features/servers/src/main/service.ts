@@ -11,7 +11,6 @@ import type {
   ServersConnection,
   ServersEntry,
   ServersError,
-  ServersErrorCode,
   ServersPreviewResult,
   ServersProfileSaveInput,
   ServersProfilesView,

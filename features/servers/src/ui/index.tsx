@@ -46,7 +46,7 @@ import {
   serversVoidOutcomeSchema,
 } from '@fangcun/contracts'
 import { call, listen } from '@fangcun/ipc/renderer'
-import { Button, Status, Table, type TableColumn, Tabs } from '@fangcun/ui'
+import { Button, Status, type TableColumn, Tabs } from '@fangcun/ui'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ServersFilesView } from './components/files'
 import { ServersOverview } from './components/overview'
