@@ -1,0 +1,2925 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>方寸 · AI 请求内部流程</title>
+<style>
+/* ============================================================
+   方寸 · AI 请求内部流程
+   纸灰底 + 松针绿；把一次请求拆成可追踪的流水线。
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  --bg: #f4f5ef;
+  --rail: #eceee6;
+  --surface: #ffffff;
+  --surface-2: #f7f8f3;
+  --ink: #1f2823;
+  --muted: #4b564e;
+  --sub: #5f6b63;
+  --dim: #647068;
+  --line: #dde3da;
+  --line-soft: #e9ede5;
+  --line-strong: #c8d2c8;
+  --hover: #e9ede5;
+  --selected: #dee9e1;
+
+  --pine: #245742;
+  --pine-strong: #173f2f;
+  --pine-soft: #e4efe7;
+  --accent-fill: #245742;
+  --accent-fill-hover: #1b4836;
+  --accent-ink: #ffffff;
+
+  --good: #2d6a4c;
+  --warn: #8a5a1c;
+  --bad: #a33d38;
+  --blue: #3d5c7c;
+  --sand: #795a33;
+  --plum: #5b5478;
+  --slate: #4f5f63;
+
+  --tone-sage: #2d6a4c;
+  --tone-sage-soft: #e4efe7;
+  --tone-sand: #8a6428;
+  --tone-sand-soft: #f4eddc;
+  --tone-blue: #3d5c7c;
+  --tone-blue-soft: #e6edf4;
+  --tone-plum: #5b5478;
+  --tone-plum-soft: #ece9f2;
+  --tone-slate: #4f5f63;
+  --tone-slate-soft: #eaeef0;
+
+  --shadow: 0 1px 2px rgb(24 37 29 / 4%);
+  --shadow-lift: 0 18px 44px rgb(20 32 25 / 18%);
+
+  --r-lg: 12px;
+  --r-md: 9px;
+  --r-sm: 7px;
+
+  --ui: 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft YaHei', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+  --display: 'Segoe UI Variable Display', 'Segoe UI', 'Microsoft YaHei', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+  --mono: 'Cascadia Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', monospace;
+  --ease: cubic-bezier(.2, .7, .3, 1);
+
+  --toast-bg: #203029;
+  --toast-ink: #f2f5f0;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #000000;
+  --rail: #0a0a0a;
+  --surface: #111111;
+  --surface-2: #171717;
+  --ink: #f2f2f2;
+  --muted: #b8b8b8;
+  --sub: #9a9a9a;
+  --dim: #7a7a7a;
+  --line: #2a2a2a;
+  --line-soft: #1d1d1d;
+  --line-strong: #3a3a3a;
+  --hover: #1c1c1c;
+  --selected: #242424;
+
+  --pine: #9bd4b6;
+  --pine-strong: #bde8d2;
+  --pine-soft: #14231b;
+  --accent-fill: #9bd4b6;
+  --accent-fill-hover: #b6e2ca;
+  --accent-ink: #0b1510;
+
+  --good: #84c9a3;
+  --warn: #d8b477;
+  --bad: #e59a95;
+  --blue: #a8c7e8;
+  --sand: #ddbe92;
+  --plum: #c8bfe6;
+  --slate: #aabdc1;
+
+  --tone-sage: #9bd4b6;
+  --tone-sage-soft: #16241c;
+  --tone-sand: #ddbe92;
+  --tone-sand-soft: #241d13;
+  --tone-blue: #a8c7e8;
+  --tone-blue-soft: #141c26;
+  --tone-plum: #c8bfe6;
+  --tone-plum-soft: #1d1928;
+  --tone-slate: #aabdc1;
+  --tone-slate-soft: #181d1f;
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 55%);
+  --shadow-lift: 0 20px 48px rgb(0 0 0 / 65%);
+
+  --toast-bg: #f2f2f2;
+  --toast-ink: #111111;
+}
+
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 500 13.5px/1.6 var(--ui);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+h1, h2, h3, h4, p, dl, dd, dt, ol, ul { margin: 0; }
+kbd { font-family: var(--mono); }
+::selection { background: var(--pine-soft); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: rgb(35 42 45 / 16%);
+  background-clip: content-box;
+}
+html[data-theme='dark'] ::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 16%); background-clip: content-box; }
+
+.micro {
+  color: var(--dim);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.grow { flex: 1; }
+
+/* ---------- 顶栏 ---------- */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(8px);
+}
+.topbar-in {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 1440px;
+  height: 52px;
+  margin: 0 auto;
+  padding: 0 40px;
+}
+.brand { display: flex; align-items: center; gap: 9px; color: var(--ink); text-decoration: none; }
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.brand-name { font-size: 14px; font-weight: 600; letter-spacing: -.2px; }
+.brand-sub { color: var(--dim); font-size: 11.5px; }
+.top-spacer { flex: 1; }
+.top-ref { color: var(--dim); font-size: 10.5px; }
+.theme-btn {
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11.5px;
+  transition: background .15s var(--ease), border-color .15s var(--ease);
+}
+.theme-btn:hover { background: var(--surface-2); border-color: var(--line-strong); }
+
+/* ---------- 页面 ---------- */
+
+.page { max-width: 1440px; margin: 0 auto; padding: 0 40px 64px; }
+
+/* ---------- 导语 ---------- */
+
+.hero { padding: 46px 0 32px; }
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 64px;
+  align-items: end;
+}
+.hero h1 {
+  font-family: var(--display);
+  font-size: clamp(30px, 3.4vw, 44px);
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: -1.1px;
+}
+.hero-lead {
+  max-width: 700px;
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.8;
+}
+.hero-fine { margin-top: 14px; }
+.thesis { border-left: 2px solid var(--pine); padding-left: 18px; }
+.thesis-label { margin-bottom: 8px; }
+.thesis p { color: var(--ink); font-size: 14px; line-height: 1.8; }
+.thesis b { font-weight: 600; color: var(--pine-strong); }
+
+/* ---------- 流程切换 ---------- */
+
+.player { position: relative; }
+.player-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line-strong);
+}
+.ftab {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 13px 14px 14px;
+  text-align: left;
+  color: var(--muted);
+  transition: background .15s var(--ease), color .15s var(--ease);
+}
+.ftab:hover { background: color-mix(in srgb, var(--surface) 65%, transparent); color: var(--ink); }
+.ftab::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: -1px;
+  height: 2px;
+  background: transparent;
+  transition: background .15s var(--ease);
+}
+.ftab-hanzi {
+  flex: none;
+  width: 24px;
+  font-family: var(--display);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -.5px;
+}
+.ftab-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ftab-txt b { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.ftab-txt i {
+  overflow: hidden;
+  color: var(--dim);
+  font-size: 10.5px;
+  font-style: normal;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ftab-n {
+  margin-left: auto;
+  align-self: center;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: .04em;
+}
+.ftab.is-active { color: var(--ink); }
+.ftab.is-active .ftab-hanzi { color: var(--pine); }
+.ftab.is-active::after { background: var(--pine); }
+.ftab.is-active .ftab-txt i { color: var(--sub); }
+.ftab.is-active .ftab-n { color: var(--pine); }
+
+/* ---------- 追踪面板 ---------- */
+
+.trace {
+  display: flex;
+  flex-direction: column;
+  height: clamp(600px, 70vh, 740px);
+  margin-top: 18px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 24px 60px rgb(20 32 25 / 10%), 0 2px 5px rgb(20 32 25 / 5%);
+}
+html[data-theme='dark'] .trace { box-shadow: 0 24px 70px rgb(0 0 0 / 65%); }
+
+.trace-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--surface-2);
+  color: var(--dim);
+  font-size: 10px;
+  user-select: none;
+}
+.t-live { width: 6px; height: 6px; border-radius: 99px; background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 14%, transparent); }
+.t-name { color: var(--ink); font-family: var(--mono); font-size: 10.5px; font-weight: 600; }
+.t-id { font-family: var(--mono); font-size: 9px; color: var(--dim); }
+.t-bar-sep { width: 1px; height: 12px; background: var(--line); }
+.t-meta { font-family: var(--mono); font-size: 9px; }
+.t-status { margin-left: auto; font-family: var(--mono); font-size: 9px; color: var(--sub); }
+
+.trace-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 238px minmax(0, 1fr);
+  min-height: 0;
+}
+
+/* 左侧流水线 */
+
+.rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px 8px 14px;
+  margin: 0;
+  overflow: auto;
+  border-right: 1px solid var(--line-soft);
+  background: var(--surface-2);
+  list-style: none;
+}
+.rail-progress {
+  position: absolute;
+  left: 45px;
+  top: 0;
+  width: 1px;
+  height: 0;
+  background: var(--pine);
+  opacity: .32;
+  transition: height .32s var(--ease);
+  pointer-events: none;
+}
+.rail-pulse {
+  position: absolute;
+  left: 42px;
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--pine);
+  box-shadow: 0 0 0 4px var(--pine-soft);
+  transition: transform .45s var(--ease), opacity .45s var(--ease);
+  pointer-events: none;
+  z-index: 2;
+}
+.node {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px 12px minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: start;
+  width: 100%;
+  padding: 8px 7px;
+  border-radius: 7px;
+  color: var(--dim);
+  text-align: left;
+  transition: background .15s var(--ease), color .15s var(--ease);
+}
+.node:hover { background: var(--hover); }
+.node.is-active { background: var(--selected); }
+.n-idx {
+  padding-top: 2px;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 8.5px;
+  text-align: right;
+}
+.n-gutter { position: relative; align-self: stretch; display: flex; justify-content: center; }
+.n-gutter::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: -18px;
+  width: 1px;
+  background: var(--line);
+}
+.node:last-child .n-gutter::before { display: none; }
+.n-dot {
+  position: relative;
+  z-index: 1;
+  width: 7px;
+  height: 7px;
+  margin-top: 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  background: var(--surface);
+  transition: background .2s, border-color .2s, box-shadow .2s;
+}
+.node.is-done .n-gutter::before { background: var(--pine); opacity: .35; }
+.node.is-done .n-dot { border-color: var(--pine); background: var(--pine); opacity: .5; }
+.node.is-active .n-dot { border-color: var(--pine); background: var(--pine); box-shadow: 0 0 0 3px var(--pine-soft); }
+.node.is-active .n-gutter::before { background: var(--pine); opacity: .35; }
+.n-main b { display: block; color: var(--sub); font-size: 11.5px; font-weight: 600; line-height: 1.45; }
+.n-main i { display: block; margin-top: 1px; color: var(--dim); font-size: 9px; font-style: normal; line-height: 1.45; }
+.node.is-active .n-main b { color: var(--ink); }
+.node.is-done .n-main b { color: var(--muted); }
+.n-ms { padding-top: 2px; color: var(--dim); font-family: var(--mono); font-size: 8px; white-space: nowrap; }
+.node.is-active .n-ms { color: var(--pine); }
+
+/* 右侧详情 */
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px 20px 18px;
+  overflow: auto;
+  scroll-behavior: smooth;
+}
+.detail.is-swap { animation: din .26s var(--ease); }
+@keyframes din {
+  from { opacity: .25; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.d-head { padding-bottom: 11px; border-bottom: 1px solid var(--line-soft); }
+.d-kicker { color: var(--dim); font-family: var(--mono); font-size: 9px; letter-spacing: .05em; }
+.d-head h2 {
+  margin-top: 4px;
+  font-family: var(--display);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.38;
+  letter-spacing: -.35px;
+}
+.d-tech { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.d-tech span {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--sub);
+  font-family: var(--mono);
+  font-size: 8.5px;
+}
+.d-lead { margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.72; }
+
+/* ---------- 详情：输入 / 判断 / 处理 / 输出 ---------- */
+
+.d-body { display: flex; flex: 1; flex-direction: column; min-height: 0; margin-top: 12px; }
+.d-body > * { flex: none; }
+.d-grid { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); gap: 14px; }
+.d-pane { min-width: 0; }
+.d-label { display: block; margin-bottom: 5px; color: var(--dim); font-size: 9px; font-weight: 600; letter-spacing: .05em; }
+.d-pane + .d-pane { margin-top: 12px; }
+.d-grid .d-pane + .d-pane { margin-top: 0; }
+
+.code {
+  max-height: 150px;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  tab-size: 2;
+}
+.code .k { color: var(--tone-plum); }
+.code .s { color: var(--tone-sage); }
+.code .n { color: var(--tone-blue); }
+.code .b { color: var(--tone-sand); }
+.code .c { color: var(--dim); }
+.code .kw { color: var(--tone-plum); font-weight: 600; }
+.code .p { color: var(--sub); }
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+}
+.rules > div {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 8px;
+  padding: 5px 8px;
+  border-top: 1px solid var(--line-soft);
+}
+.rules > div:first-child { border-top: 0; }
+.rules dt { color: var(--dim); font-size: 9px; line-height: 1.6; }
+.rules dd { color: var(--muted); font-size: 10px; line-height: 1.6; }
+.rules dd code { font-family: var(--mono); font-size: 9px; color: var(--sub); }
+
+.viz {
+  min-height: 80px;
+  margin: 10px 0;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.viz:has(.vflow) { display: flex; align-items: center; min-height: 62px; }
+.viz .ap { opacity: 0; transform: translateY(3px); }
+.viz.is-on .ap {
+  opacity: 1;
+  transform: none;
+  transition: opacity .28s var(--ease), transform .28s var(--ease);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+.viz-cap { margin-top: 7px; color: var(--dim); font-size: 8.5px; line-height: 1.6; }
+
+/* 流程链 */
+
+.vflow { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 0; }
+.vf-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+.vf-node b { color: var(--ink); font-weight: 600; }
+.vf-node.is-key { border-color: color-mix(in srgb, var(--pine) 40%, var(--line)); background: var(--pine-soft); color: var(--pine); }
+.vf-arrow { position: relative; width: 14px; height: 1px; background: var(--line-strong); }
+.vf-arrow::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: 0;
+  border: 2.5px solid transparent;
+  border-left-color: var(--line-strong);
+}
+.vf-pulse {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 5px;
+  height: 5px;
+  margin-top: -2.5px;
+  border-radius: 99px;
+  background: var(--pine);
+  opacity: 0;
+}
+.viz.is-on .vf-pulse { animation: vfsweep 1.5s var(--ease) .1s both; }
+@keyframes vfsweep {
+  0% { left: 4px; opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { left: calc(100% - 9px); opacity: 0; }
+}
+
+/* 分支 */
+
+.vbranch { display: flex; flex-direction: column; gap: 3px; }
+.vb-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 7px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--dim);
+  opacity: .42;
+  transition: opacity .25s var(--ease), background .25s var(--ease), border-color .25s var(--ease), color .25s var(--ease);
+}
+.vb-row code {
+  flex: 1;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 8.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.vb-chip {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--sub);
+  font-size: 8px;
+}
+.viz.is-on .vb-row { opacity: 1; }
+.vb-row.is-pick {
+  border-color: color-mix(in srgb, var(--pine) 40%, var(--line));
+  background: var(--pine-soft);
+  color: var(--pine);
+}
+.vb-row.is-pick .vb-chip { border-color: var(--pine); background: var(--pine); color: var(--accent-ink); }
+.vb-check { flex: none; color: var(--pine); font-size: 9px; opacity: 0; }
+.viz.is-on .vb-row.is-pick .vb-check { opacity: 1; transition: opacity .2s .5s; }
+
+/* 查询改写 */
+
+.vrewrite { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.vr-in { display: flex; align-items: center; gap: 6px; }
+.vr-tag { color: var(--dim); font-family: var(--mono); font-size: 8px; }
+.vr-out { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-left: 14px; border-left: 1px dashed var(--line-strong); margin-left: 8px; }
+.vr-lane {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  font-size: 8.5px;
+  color: var(--muted);
+}
+.vr-lane span { color: var(--dim); font-family: var(--mono); font-size: 7.5px; }
+.vr-lane code { overflow: hidden; font-family: var(--mono); font-size: 8.5px; color: var(--ink); white-space: nowrap; text-overflow: ellipsis; }
+
+/* 两路召回 */
+
+.vsplit { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.vs-lane {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.vs-lane header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 8px;
+}
+.vs-lane header b { color: var(--sub); font-weight: 500; }
+.vs-bar { display: flex; align-items: center; gap: 5px; margin-top: 4px; color: var(--muted); font-size: 8px; }
+.vs-bar > span { width: 26px; font-family: var(--mono); font-size: 7.5px; color: var(--dim); }
+.vs-bar i { flex: 1; height: 4px; overflow: hidden; border-radius: 2px; background: var(--line-soft); }
+.vs-bar i::after {
+  content: '';
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--tone-blue);
+  opacity: .55;
+  transition: width .6s var(--ease);
+}
+.vs-lane:first-child .vs-bar i::after { background: var(--tone-plum); }
+.viz.is-on .vs-bar i::after { width: var(--w, 40%); }
+.vs-bar b { width: 26px; color: var(--dim); font-family: var(--mono); font-size: 7.5px; font-weight: 500; text-align: right; }
+.vs-merge {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 8px;
+}
+.vs-merge b { color: var(--pine); font-weight: 600; }
+.vs-out { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 3px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.vs-rank { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 8px; }
+.vs-rank > b { width: 14px; color: var(--dim); font-family: var(--mono); font-size: 7.5px; font-weight: 500; }
+.vs-rank > span { width: 116px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.vs-rank i { flex: 1; height: 3px; overflow: hidden; border-radius: 2px; background: var(--line-soft); }
+.vs-rank i::after {
+  content: '';
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--pine);
+  opacity: .5;
+  transition: width .6s var(--ease) .3s;
+}
+.viz.is-on .vs-rank i::after { width: var(--w, 50%); }
+.vs-rank em { width: 28px; color: var(--sub); font-family: var(--mono); font-size: 7.5px; font-style: normal; text-align: right; }
+
+/* 预算 */
+
+.vbudget { display: flex; flex-direction: column; gap: 4px; }
+.vbg-bar { display: flex; height: 20px; overflow: hidden; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+.vbg-bar i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 0;
+  overflow: hidden;
+  border-right: 1px solid var(--surface);
+  color: var(--sub);
+  font-size: 7px;
+  font-style: normal;
+  white-space: nowrap;
+  transition: width .7s var(--ease);
+}
+.viz.is-on .vbg-bar i { width: var(--w); }
+.vbg-bar i[data-t='1'] { background: color-mix(in srgb, var(--tone-plum) 16%, var(--surface)); color: var(--tone-plum); }
+.vbg-bar i[data-t='2'] { background: color-mix(in srgb, var(--tone-sage) 18%, var(--surface)); color: var(--tone-sage); }
+.vbg-bar i[data-t='3'] { background: color-mix(in srgb, var(--tone-blue) 16%, var(--surface)); color: var(--tone-blue); }
+.vbg-bar i[data-t='4'] { background: color-mix(in srgb, var(--tone-sand) 18%, var(--surface)); color: var(--tone-sand); }
+.vbg-scale { display: flex; justify-content: space-between; color: var(--dim); font-family: var(--mono); font-size: 7.5px; }
+.vbg-drop { margin-top: 2px; color: var(--dim); font-size: 8.5px; }
+.vbg-drop s { color: var(--dim); opacity: .8; }
+
+/* 流式 */
+
+.vstream { overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.vs-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 25px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--surface-2);
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 7.5px;
+}
+.vs-top .live { width: 5px; height: 5px; border-radius: 99px; background: var(--good); animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.vs-body { min-height: 58px; padding: 8px 10px; color: var(--muted); font-size: 9.5px; line-height: 1.8; }
+.vs-body .cite {
+  display: inline-grid;
+  place-items: center;
+  height: 12px;
+  min-width: 13px;
+  margin: 0 1px;
+  padding: 0 2px;
+  border-radius: 3px;
+  background: var(--pine-soft);
+  color: var(--pine);
+  font-family: var(--mono);
+  font-size: 7px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+.vs-caret { display: inline-block; width: 1.5px; height: 1em; margin-left: 1px; background: var(--pine); vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* 映射表 */
+
+.vmap { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.vm-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 62px;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 8px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--muted);
+  font-size: 8.5px;
+}
+.vm-row:first-child { border-top: 0; }
+.vm-row b { color: var(--pine); font-family: var(--mono); font-size: 8px; font-weight: 600; }
+.vm-row .ok { color: var(--good); font-size: 7.5px; text-align: right; }
+.vm-row .bad { color: var(--bad); font-size: 7.5px; text-align: right; }
+.vm-row .wait { color: var(--dim); font-size: 7.5px; text-align: right; }
+.vm-row.is-bad { background: color-mix(in srgb, var(--bad) 5%, var(--surface)); }
+.vm-row.is-bad b { color: var(--bad); }
+.vm-row code { font-family: var(--mono); font-size: 8px; color: var(--sub); }
+
+/* 校验清单 */
+
+.vchecks { display: flex; flex-direction: column; gap: 4px; }
+.vc { display: flex; align-items: flex-start; gap: 7px; color: var(--muted); font-size: 8.5px; line-height: 1.55; }
+.vc-box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-top: 1px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--surface);
+  color: transparent;
+  font-size: 7.5px;
+  transition: color .2s, border-color .2s, background .2s;
+  transition-delay: calc(var(--i, 0) * 110ms);
+}
+.viz.is-on .vc .vc-box { border-color: var(--good); background: var(--tone-sage-soft); color: var(--good); }
+.vc b { margin-right: 4px; color: var(--ink); font-weight: 600; }
+.vc em { color: var(--dim); font-style: normal; }
+.vc-tag { flex: none; margin-left: auto; padding: 0 4px; border-radius: 3px; background: var(--tone-sand-soft); color: var(--tone-sand); font-size: 7px; }
+
+/* diff */
+
+.vdiff { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.vd-line { display: flex; gap: 7px; padding: 6px 8px; border-top: 1px solid var(--line-soft); font-size: 9px; line-height: 1.75; }
+.vd-line:first-child { border-top: 0; }
+.vd-mark { flex: none; width: 9px; color: var(--dim); font-family: var(--mono); font-size: 9px; }
+.vd-line p { color: var(--muted); }
+.vd-line.del { background: color-mix(in srgb, var(--bad) 7%, var(--surface)); }
+.vd-line.del .vd-mark { color: var(--bad); }
+.vd-line.del p { color: var(--sub); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--bad) 55%, transparent); }
+.vd-line.del mark { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--muted); }
+.vd-line.add { background: color-mix(in srgb, var(--good) 8%, var(--surface)); }
+.vd-line.add .vd-mark { color: var(--good); }
+.vd-line.add mark { background: color-mix(in srgb, var(--good) 20%, transparent); color: var(--ink); }
+
+/* 事务 */
+
+.vcommit { overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.vcm-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--muted);
+  font-size: 8.5px;
+}
+.vcm-row:first-child { border-top: 0; }
+.vcm-row > span:first-child { width: 108px; color: var(--sub); font-family: var(--mono); font-size: 8px; }
+.vcm-row > b { margin-left: auto; color: var(--good); font-size: 8px; }
+.vcm-row > b.is-wait { color: var(--dim); }
+.vcm-status { padding: 5px 8px; background: var(--pine-soft); color: var(--pine); font-family: var(--mono); font-size: 8px; }
+
+/* 计划卡 */
+
+.vplan { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.vp { padding: 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.vp span { color: var(--dim); font-family: var(--mono); font-size: 7px; }
+.vp b { display: block; margin: 2px 0; color: var(--ink); font-size: 9px; font-weight: 600; }
+.vp i { color: var(--dim); font-size: 7.5px; font-style: normal; }
+
+/* 槽位 */
+
+.vslots { display: flex; flex-wrap: wrap; gap: 6px; }
+.vslot {
+  min-width: 96px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.vslot span { display: block; color: var(--dim); font-size: 7.5px; }
+.vslot b { display: block; margin-top: 2px; color: var(--ink); font-size: 9px; font-weight: 600; }
+.vslot.is-empty b { color: var(--dim); font-weight: 500; }
+
+/* 页图 */
+
+.vpages { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+.vpages-wrap { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.vpages-wrap .vpages { flex: none; width: min(520px, 100%); }
+.vpages-stats { display: flex; flex-direction: column; gap: 8px; min-width: 104px; padding-left: 14px; border-left: 1px solid var(--line); }
+.vpages-stats b { display: block; color: var(--ink); font-family: var(--mono); font-size: 13px; font-weight: 500; line-height: 1.2; }
+.vpages-stats span { color: var(--dim); font-size: 8px; }
+.vpg {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  transition: background .25s, border-color .25s;
+  transition-delay: calc(var(--i, 0) * 35ms);
+}
+.vpg::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  background: repeating-linear-gradient(var(--line-soft) 0 1px, transparent 1px 4px);
+  opacity: .55;
+}
+.vpg.is-text::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 3px;
+  height: 3px;
+  background: var(--tone-sage);
+  opacity: .45;
+}
+.viz.is-on .vpg.is-done { border-color: color-mix(in srgb, var(--pine) 45%, var(--line)); background: var(--pine-soft); }
+.viz.is-on .vpg.is-done::after { opacity: .2; }
+.vpages-meta { display: flex; gap: 12px; margin-top: 7px; color: var(--dim); font-family: var(--mono); font-size: 7.5px; }
+.vpages-meta b { color: var(--sub); font-weight: 500; }
+
+/* 扇出 */
+
+.vfan { display: grid; grid-template-columns: auto 34px 1fr; gap: 8px; align-items: center; }
+.vfan-mid {
+  display: grid;
+  place-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  text-align: center;
+}
+.vfan-mid b { color: var(--ink); font-family: var(--mono); font-size: 15px; font-weight: 500; line-height: 1; }
+.vfan-mid span { margin-top: 2px; color: var(--dim); font-size: 7px; }
+.vfan-lines { display: flex; flex-direction: column; gap: 8px; }
+.vfan-lines i { position: relative; height: 1px; background: var(--line-strong); }
+.vfan-lines i::after { content: ''; position: absolute; right: 0; top: -2px; border: 2.5px solid transparent; border-left-color: var(--line-strong); }
+.vfan-side { display: flex; flex-direction: column; gap: 5px; }
+.vfan-side .vf-node { justify-content: space-between; width: 100%; }
+
+/* 版本 */
+
+.vvers { display: flex; flex-direction: column; gap: 3px; }
+.vver {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 8.5px;
+}
+.vver b { width: 26px; color: var(--sub); font-family: var(--mono); font-size: 8px; font-weight: 600; }
+.vver em { margin-left: auto; color: var(--dim); font-family: var(--mono); font-size: 7.5px; font-style: normal; }
+.vver.is-current { border-color: color-mix(in srgb, var(--pine) 40%, var(--line)); background: var(--pine-soft); }
+.vver.is-current b { color: var(--pine); }
+
+/* 块映射 */
+
+.vmapping { display: grid; grid-template-columns: 1fr 20px 1fr; gap: 6px; align-items: center; }
+.vmp-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.vmp-line {
+  overflow: hidden;
+  padding: 3px 6px;
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 8px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.vmp-arrow { color: var(--sub); font-size: 13px; text-align: center; }
+.vst {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 8.5px;
+}
+.vst i { flex: none; padding: 0 3px; border-radius: 3px; background: var(--surface-2); color: var(--dim); font-family: var(--mono); font-size: 6.5px; font-style: normal; }
+.vst span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.vst em { margin-left: auto; color: var(--dim); font-family: var(--mono); font-size: 6.5px; font-style: normal; }
+
+/* 块 / chunk 列表 */
+
+.vstack { display: flex; flex-direction: column; gap: 4px; }
+.vchunk {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 8.5px;
+}
+.vchunk b { color: var(--sub); font-family: var(--mono); font-size: 7.5px; font-weight: 500; }
+.vchunk span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.vchunk em { color: var(--dim); font-family: var(--mono); font-size: 6.5px; font-style: normal; }
+
+.vchunk, .vver, .vslot, .vst, .vmp-line, .vcm-row, .vm-row, .vfan-mid, .vfan-side .vf-node {
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity .26s var(--ease), transform .26s var(--ease);
+}
+.viz.is-on .vchunk, .viz.is-on .vver, .viz.is-on .vslot, .viz.is-on .vst,
+.viz.is-on .vmp-line, .viz.is-on .vcm-row, .viz.is-on .vm-row,
+.viz.is-on .vfan-mid, .viz.is-on .vfan-side .vf-node {
+  opacity: 1;
+  transform: none;
+}
+.vp { opacity: 0; transform: translateY(4px); }
+.viz.is-on .vp {
+  opacity: 1;
+  transform: none;
+  transition: opacity .3s var(--ease), transform .3s var(--ease);
+  transition-delay: calc(var(--i, 0) * 110ms);
+}
+.vc > div { flex: 1; min-width: 0; }
+
+/* 结论条 */
+
+.d-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 10px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+.sig { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 2px 7px; border-radius: 5px; font-size: 8.5px; font-weight: 600; }
+.sig::before { content: ''; width: 6px; height: 6px; border-radius: 99px; }
+.sig[data-sig='ok'] { background: var(--tone-sage-soft); color: var(--tone-sage); }
+.sig[data-sig='ok']::before { background: var(--good); }
+.sig[data-sig='mid'] { background: var(--tone-sand-soft); color: var(--tone-sand); }
+.sig[data-sig='mid']::before { background: var(--warn); }
+.sig[data-sig='risk'] { background: color-mix(in srgb, var(--bad) 10%, var(--surface)); color: var(--bad); }
+.sig[data-sig='risk']::before { background: var(--bad); }
+.d-foot > p { flex: 1; min-width: 240px; }
+.d-fallback { width: 100%; padding-top: 6px; border-top: 1px dashed var(--line); color: var(--dim); font-size: 9px; line-height: 1.65; }
+.d-fallback b { color: var(--sub); font-weight: 600; }
+
+/* ---------- 控制坞 ---------- */
+
+.dock {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 7px 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.dock-nav { display: flex; gap: 4px; }
+.dbtn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  transition: background .12s var(--ease), border-color .12s var(--ease);
+}
+.dbtn:hover { border-color: var(--line-strong); background: var(--surface-2); color: var(--ink); }
+.dbtn:disabled { opacity: .38; cursor: default; }
+.dots { display: flex; flex: 1; align-items: center; justify-content: center; gap: 5px; }
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--line-strong);
+  transition: width .2s var(--ease), background .2s var(--ease);
+}
+.dot:hover { background: var(--sub); }
+.dot.is-done { background: var(--pine); opacity: .34; }
+.dot.is-active { width: 20px; background: var(--pine); opacity: 1; }
+.dock-right { display: flex; align-items: center; gap: 10px; }
+.dock-count { color: var(--dim); font-size: 10.5px; letter-spacing: .02em; }
+.dock-play {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--pine);
+  border-radius: 7px;
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 600;
+  transition: background .15s var(--ease);
+}
+.dock-play:hover { background: var(--accent-fill-hover); }
+.dock-play.is-paused { background: var(--surface); color: var(--pine); }
+.play-ico { font-size: 8px; line-height: 1; }
+.dock-prog { position: absolute; left: 1px; right: 1px; bottom: -1px; height: 2px; overflow: hidden; border-radius: 0 0 10px 10px; }
+.dock-prog i { display: block; width: 0; height: 100%; background: var(--pine); opacity: .6; }
+.dock-hint { margin-top: 7px; text-align: right; font-weight: 500; letter-spacing: 0; }
+
+/* ---------- 路由表 ---------- */
+
+.section { margin-top: 58px; padding-top: 26px; border-top: 1px solid var(--line-strong); }
+.section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+.section-head h2 { font-family: var(--display); font-size: 22px; font-weight: 600; letter-spacing: -.5px; }
+.section-sub { margin-top: 5px; color: var(--sub); font-size: 12px; line-height: 1.7; }
+.section > p.lead { max-width: 760px; margin-top: 14px; color: var(--muted); font-size: 12.5px; line-height: 1.8; }
+
+.route {
+  margin-top: 18px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.route-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) 90px minmax(0, 1fr) 120px;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 14px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 11px;
+  color: var(--muted);
+}
+.route-row:first-child { border-top: 0; }
+.route-row.head { background: var(--surface-2); color: var(--dim); font-size: 9px; font-weight: 600; letter-spacing: .04em; }
+.route-row code { font-family: var(--mono); font-size: 10px; color: var(--ink); }
+.route-chip { display: inline-flex; align-items: center; gap: 5px; width: fit-content; padding: 2px 7px; border-radius: 5px; font-size: 9px; font-weight: 600; }
+.route-chip::before { content: ''; width: 5px; height: 5px; border-radius: 99px; }
+.route-chip.ask { background: var(--tone-blue-soft); color: var(--tone-blue); }
+.route-chip.ask::before { background: var(--tone-blue); }
+.route-chip.edit { background: var(--tone-sand-soft); color: var(--tone-sand); }
+.route-chip.edit::before { background: var(--tone-sand); }
+.route-chip.write { background: var(--tone-sage-soft); color: var(--tone-sage); }
+.route-chip.write::before { background: var(--tone-sage); }
+.route-chip.clarify { background: var(--tone-slate-soft); color: var(--tone-slate); }
+.route-chip.clarify::before { background: var(--tone-slate); }
+
+/* ---------- 协议 ---------- */
+
+.protocols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+.proto { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.proto-h { display: flex; align-items: baseline; gap: 7px; padding: 10px 12px 8px; border-bottom: 1px solid var(--line-soft); }
+.proto-h b { font-family: var(--mono); font-size: 10.5px; font-weight: 600; }
+.proto-h span { color: var(--dim); font-size: 9px; }
+.proto .code { max-height: 200px; margin: 0; border: 0; border-radius: 0; background: var(--surface-2); }
+.proto-note { padding: 7px 12px 9px; color: var(--dim); font-size: 9px; line-height: 1.6; }
+
+/* ---------- 可行性 ---------- */
+
+.v-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; margin-top: 20px; }
+.vcol { border-top: 2px solid var(--line-strong); padding-top: 11px; }
+.vcol[data-kind='ok'] { border-top-color: var(--good); }
+.vcol[data-kind='mid'] { border-top-color: var(--warn); }
+.vcol[data-kind='risk'] { border-top-color: var(--bad); }
+.vcol-h { display: flex; align-items: baseline; gap: 7px; }
+.vcol-h b { font-size: 12.5px; font-weight: 600; }
+.vcol-h span { color: var(--dim); font-size: 10px; }
+.v-list { display: flex; flex-direction: column; margin-top: 10px; padding: 0; list-style: none; }
+.v-list li { display: flex; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line-soft); color: var(--muted); font-size: 11.5px; line-height: 1.55; }
+.v-list li > i { flex: none; width: 4px; height: 4px; margin-top: 7px; border-radius: 99px; background: var(--line-strong); }
+.v-list b { display: block; color: var(--ink); font-weight: 600; }
+.v-list em { display: block; margin-top: 1px; color: var(--dim); font-size: 10.5px; font-style: normal; }
+.v-flag {
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--bad) 30%, var(--line));
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--bad) 6%, var(--surface));
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.65;
+}
+.v-flag b { color: var(--bad); font-weight: 600; }
+.v-seq { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; margin-top: 30px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--line-soft); }
+.v-m { padding: 12px 14px; background: var(--surface); }
+.v-m .mono { color: var(--dim); font-size: 9px; }
+.v-m b { display: block; margin: 4px 0 3px; font-size: 12px; font-weight: 600; }
+.v-m p { color: var(--sub); font-size: 10.5px; line-height: 1.6; }
+.v-note { max-width: 820px; margin-top: 16px; color: var(--dim); font-size: 10.5px; line-height: 1.75; }
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 22px 40px 48px;
+  border-top: 1px solid var(--line);
+  color: var(--dim);
+  font-size: 10.5px;
+}
+.foot .mono { margin-left: auto; }
+
+/* ---------- 窄屏 ---------- */
+
+@media (max-width: 1240px) {
+  .hero-grid { grid-template-columns: 1fr; gap: 24px; }
+  .thesis { max-width: 620px; }
+  .protocols { grid-template-columns: 1fr; }
+  .v-grid { grid-template-columns: 1fr; gap: 22px; }
+  .vcol { max-width: 760px; }
+}
+
+@media (max-width: 900px) {
+  .trace-body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .rail {
+    flex-direction: row;
+    gap: 2px;
+    padding: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-right: 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .rail-progress, .rail-pulse { display: none; }
+  .node { grid-template-columns: 18px minmax(0, 1fr) auto; min-width: 148px; padding: 6px 7px; }
+  .n-gutter { display: none; }
+  .node.is-active { background: var(--selected); }
+  .detail { padding: 14px 16px 16px; }
+  .trace { height: auto; max-height: 82vh; }
+  .trace-body { min-height: 520px; }
+}
+
+@media (max-width: 760px) {
+  .topbar-in, .page, .foot { padding-left: 20px; padding-right: 20px; }
+  .brand-sub, .top-ref { display: none; }
+  .hero { padding-top: 32px; }
+  .hero h1 { font-size: 30px; }
+  .hero-lead { font-size: 13.5px; }
+  .player-tabs { grid-template-columns: 1fr 1fr; }
+  .ftab-txt i, .ftab-n { display: none; }
+  .d-grid { grid-template-columns: 1fr; }
+  .vr-out { grid-template-columns: 1fr; }
+  .vplan { grid-template-columns: 1fr; }
+  .route-row { grid-template-columns: minmax(0, 1fr) 70px 90px; }
+  .route-row > *:nth-child(3) { display: none; }
+  .v-seq { grid-template-columns: 1fr 1fr; }
+  .dock-hint { display: none; }
+  .foot .mono { margin-left: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#top">
+      <span class="brand-mark">方</span>
+      <span class="brand-name">方寸</span>
+      <span class="brand-sub">AI 请求 · 内部流程</span>
+    </a>
+    <span class="top-spacer"></span>
+    <span class="top-ref mono">docs/1-方案与调研/5-笔记与AI/5-2-笔记产品完整能力清单.md</span>
+    <button class="theme-btn" id="themeBtn" type="button">深色</button>
+  </div>
+</header>
+
+<main class="page">
+  <section class="hero" id="top">
+    <div class="hero-grid">
+      <div>
+        <h1>一次 AI 请求，内部要过几道关</h1>
+        <p class="hero-lead">这不是产品界面演示。它拆开方寸内部真正的链路：问题如何被路由、改写、检索、装配成上下文，再流式生成并校验引用；指令如何定位到块、生成 patch、diff 后合并成一个撤销组；一个主题如何变成大纲、分节、块和一份落库的页面。每一步给出输入、输出、判断规则与失败回退。</p>
+        <p class="hero-fine micro">31 个阶段 · 拆自清单 §2 能力与 §3 流程 · 模拟数据</p>
+      </div>
+      <aside class="thesis">
+        <div class="thesis-label micro">先给结论</div>
+        <p>AI 功能不是一个按钮，而是一条<b>有状态、可校验、可回滚</b>的流水线。真正的成本在协议与边界，不在模型调用。</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="player" id="player" aria-label="AI 请求内部流程">
+    <div class="player-tabs" id="flowTabs" role="tablist">
+      <button class="ftab is-active" data-flow="0" role="tab" aria-selected="true">
+        <span class="ftab-hanzi">问</span>
+        <span class="ftab-txt"><b>提问到回答</b><i>检索、装配、生成、引用校验</i></span>
+        <span class="ftab-n">08</span>
+      </button>
+      <button class="ftab" data-flow="1" role="tab" aria-selected="false">
+        <span class="ftab-hanzi">改</span>
+        <span class="ftab-txt"><b>指令到 patch</b><i>定位、校验、diff、撤销组</i></span>
+        <span class="ftab-n">08</span>
+      </button>
+      <button class="ftab" data-flow="2" role="tab" aria-selected="false">
+        <span class="ftab-hanzi">写</span>
+        <span class="ftab-txt"><b>主题到页面</b><i>澄清、大纲、分节、落库</i></span>
+        <span class="ftab-n">09</span>
+      </button>
+      <button class="ftab" data-flow="3" role="tab" aria-selected="false">
+        <span class="ftab-hanzi">收</span>
+        <span class="ftab-txt"><b>文件到分块</b><i>上游：落盘、OCR、索引</i></span>
+        <span class="ftab-n">06</span>
+      </button>
+    </div>
+
+    <div class="trace" id="trace">
+      <div class="trace-bar">
+        <span class="t-live" aria-hidden="true"></span>
+        <span class="t-name" id="traceName">workflow / ask</span>
+        <span class="t-bar-sep" aria-hidden="true"></span>
+        <span class="t-id" id="traceId">req_8f3a</span>
+        <span class="t-bar-sep" aria-hidden="true"></span>
+        <span class="t-meta" id="traceMeta">page p_412 · scope page</span>
+        <span class="t-status" id="traceStatus">step 01 / 08</span>
+      </div>
+      <div class="trace-body">
+        <ol class="rail" id="rail" aria-label="执行阶段"></ol>
+        <div class="detail" id="detail" tabindex="0"></div>
+      </div>
+    </div>
+
+    <div class="dock">
+      <div class="dock-nav">
+        <button class="dbtn" id="prevBtn" type="button" aria-label="上一阶段">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg>
+        </button>
+        <button class="dbtn" id="nextBtn" type="button" aria-label="下一阶段">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 5 5-5 5"/></svg>
+        </button>
+      </div>
+      <div class="dots" id="dots"></div>
+      <div class="dock-right">
+        <span class="dock-count mono" id="stepCount">01 / 08</span>
+        <button class="dock-play" id="playBtn" type="button"><span class="play-ico"></span><span id="playTxt">自动播放</span></button>
+      </div>
+      <div class="dock-prog" aria-hidden="true"><i id="dockProg"></i></div>
+    </div>
+    <p class="dock-hint micro">← → 切换阶段 · 空格 播放 / 暂停 · 1–4 切换流程</p>
+  </section>
+
+  <section class="section" id="routing">
+    <div class="section-head">
+      <div>
+        <h2>路由：一条输入去哪条管线</h2>
+        <p class="section-sub">规则先跑，小模型只在含糊时兜底；分类阶段不产生任何副作用。</p>
+      </div>
+      <span class="micro">0.7 置信度阈值</span>
+    </div>
+    <div class="route">
+      <div class="route-row head"><span>输入特征</span><span>选区块</span><span>判定</span><span>去向</span></div>
+      <div class="route-row"><code>改写 / 润色 / 缩写 / 翻译</code><span>有</span><span>op = rewrite</span><span><span class="route-chip edit">改</span></span></div>
+      <div class="route-row"><code>写一份 / 生成一篇 / 起稿</code><span>无</span><span>generate · new_page</span><span><span class="route-chip write">写</span></span></div>
+      <div class="route-row"><code>疑问句 / 问号 / 总结 / 解释</code><span>无</span><span>ask · scope = page</span><span><span class="route-chip ask">问</span></span></div>
+      <div class="route-row"><code>基于本页写一份……</code><span>无</span><span>generate + contextPages</span><span><span class="route-chip write">写</span></span></div>
+      <div class="route-row"><code>优化一下</code><span>有</span><span>edit · 先追问改哪里</span><span><span class="route-chip clarify">先澄清</span></span></div>
+      <div class="route-row"><code>分类置信度 &lt; 0.7</code><span>任意</span><span>不执行</span><span><span class="route-chip clarify">先澄清</span></span></div>
+    </div>
+  </section>
+
+  <section class="section" id="protocols">
+    <div class="section-head">
+      <div>
+        <h2>三个关键协议</h2>
+        <p class="section-sub">管线之间的契约。协议定清楚，模型才能被替换，失败才能被测试。</p>
+      </div>
+      <span class="micro">请求 / 修改 / 计划</span>
+    </div>
+    <div class="protocols">
+      <article class="proto">
+        <div class="proto-h"><b>AskRequest</b><span>问答请求</span></div>
+        <pre class="code" id="protoAsk"></pre>
+        <p class="proto-note">范围在请求里显式携带，不做全局设置；历史最多两轮，避免上下文失控。</p>
+      </article>
+      <article class="proto">
+        <div class="proto-h"><b>EditPatch</b><span>块级修改</span></div>
+        <pre class="code" id="protoEdit"></pre>
+        <p class="proto-note">模型只返回描述，不持有编辑器或数据库句柄；应用前必须过 schema 与结构校验。</p>
+      </article>
+      <article class="proto">
+        <div class="proto-h"><b>PagePlan</b><span>生成计划</span></div>
+        <pre class="code" id="protoPlan"></pre>
+        <p class="proto-note">大纲先定块类型与字数，再分节生成；不直接让模型写整篇。</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" id="verdict">
+    <div class="section-head">
+      <div>
+        <h2>可行性判读</h2>
+        <p class="section-sub">按「是否引入新的运行时」分堆；只判这条管线里的组件。</p>
+      </div>
+      <span class="micro">3 个硬骨头</span>
+    </div>
+
+    <div class="v-grid">
+      <article class="vcol" data-kind="ok">
+        <div class="vcol-h"><b>现有栈内，直接做</b><span>高确定性</span></div>
+        <ul class="v-list">
+          <li><i></i><div><b>FTS5 + BM25 检索</b><em>SQLite 自带；标题、正文、OCR 共用一份索引</em></div></li>
+          <li><i></i><div><b>sqlite-vec 向量召回</b><em>同库同事务；先验证 Windows 预编译包</em></div></li>
+          <li><i></i><div><b>JSON Schema 校验</b><em>zod / ajv 都行；schema 是 patch 的安全阀</em></div></li>
+          <li><i></i><div><b>diff-match-patch</b><em>Apache-2.0；只负责文本层，块级匹配自己写</em></div></li>
+          <li><i></i><div><b>BlockNote 事务与 undo group</b><em>一次 AI 编辑合并成一个撤销步</em></div></li>
+          <li><i></i><div><b>SSE 流式与取消</b><em>Vercel AI SDK 或自建；关键是 AbortController 贯穿</em></div></li>
+          <li><i></i><div><b>版本快照</b><em>page_versions 表；重生成前先写快照</em></div></li>
+        </ul>
+      </article>
+
+      <article class="vcol" data-kind="mid">
+        <div class="vcol-h"><b>引入组件，先验证</b><span>需要原型</span></div>
+        <ul class="v-list">
+          <li><i></i><div><b>rerank 与 embedding 质量</b><em>先用 RRF 融合，模型重排后置；换模型要重建索引</em></div></li>
+          <li><i></i><div><b>OCR 坐标精度</b><em>引用能不能高亮，上限由 bbox 质量决定</em></div></li>
+          <li><i></i><div><b>分节生成的一致性</b><em>滚动摘要 + 单节重试；需要评测集</em></div></li>
+          <li><i></i><div><b>大文档索引耗时</b><em>后台任务、增量更新、失败重试</em></div></li>
+          <li><i></i><div><b>token 估算</b><em>本地近似分词，误差控制在 5% 内</em></div></li>
+        </ul>
+      </article>
+
+      <article class="vcol" data-kind="risk">
+        <div class="vcol-h"><b>三个硬骨头</b><span>先设计再动手</span></div>
+        <ul class="v-list">
+          <li><i></i><div><b>patch 协议</b><em>模型输出必须可校验、可回放；格式保持比生成质量更难</em></div></li>
+          <li><i></i><div><b>引用可信</b><em>找不到来源要承认；越界引用必须丢弃</em></div></li>
+          <li><i></i><div><b>Prompt Injection 边界</b><em>文档只作为数据；不能触发工具、不能改意图</em></div></li>
+        </ul>
+        <div class="v-flag"><b>许可证红线：</b>Ghostscript（AGPL）、PyMuPDF（AGPL）、Pandoc（GPL）不作为静默打包依赖；AppFlowy / SiYuan / Khoj / Reor 只参考，不复制代码。</div>
+      </article>
+    </div>
+
+    <div class="v-seq">
+      <div class="v-m"><span class="mono">P0 · 先做</span><b>检索与引用</b><p>FTS5 + 页/块锚点，让回答先有出处</p></div>
+      <div class="v-m"><span class="mono">P1</span><b>向量与重排</b><p>sqlite-vec + RRF，再谈语义召回</p></div>
+      <div class="v-m"><span class="mono">P2</span><b>patch 与撤销</b><p>schema、块级 diff、undo group</p></div>
+      <div class="v-m"><span class="mono">P3</span><b>生成与索引</b><p>分节、块映射、异步索引</p></div>
+    </div>
+    <p class="v-note">这条顺序不是按功能列表排的，而是按「哪一步错了会污染后面」排：引用锚点不定，问答不可信；patch 协议不定，AI 编辑不可回滚；索引不可重建，检索就不可维护。</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>方寸 · AI 请求内部流程</span>
+  <span>依据 docs/1-方案与调研/5-笔记与AI/5-2-笔记产品完整能力清单.md</span>
+  <span>模拟数据，不含真实模型调用</span>
+  <span class="mono">2026-11-28</span>
+</footer>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- 引用 ---------- */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const railEl = $('#rail');
+const detailEl = $('#detail');
+const traceNameEl = $('#traceName');
+const traceIdEl = $('#traceId');
+const traceMetaEl = $('#traceMeta');
+const traceStatusEl = $('#traceStatus');
+const dotsEl = $('#dots');
+const stepCountEl = $('#stepCount');
+const prevBtn = $('#prevBtn');
+const nextBtn = $('#nextBtn');
+const playBtn = $('#playBtn');
+const playTxt = $('#playTxt');
+const dockProg = $('#dockProg');
+
+const PLAY_SVG = '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.6 1.4v7.2L8.4 5z" fill="currentColor"/></svg>';
+const PAUSE_SVG = '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.6 1.5h1.8v7H2.6zM5.8 1.5h1.8v7H5.8z" fill="currentColor"/></svg>';
+
+const state = { flow: 0, step: 0, playing: false, busy: false, initialStatic: true };
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 工具 ---------- */
+const pad2 = n => String(n).padStart(2, '0');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function wait(ms, instant) {
+  if (instant || reduceMotion) return Promise.resolve();
+  return sleep(ms);
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function highlight(text, lang) {
+  let s = esc(text);
+  if (lang === 'json') {
+    s = s.replace(/"([^"\n]+)"(\s*:)/g, '<span class="k">"$1"</span>$2');
+    s = s.replace(/(:\s*)"([^"\n]*)"/g, '$1<span class="s">"$2"</span>');
+    s = s.replace(/(:\s*)(-?\d+(?:\.\d+)?)/g, '$1<span class="n">$2</span>');
+    s = s.replace(/(:\s*)(true|false|null)\b/g, '$1<span class="b">$2</span>');
+  } else if (lang === 'sql') {
+    s = s.replace(/'([^'\n]*)'/g, "<span class=s>'$1'</span>");
+    s = s.replace(/\b(SELECT|FROM|JOIN|WHERE|MATCH|ORDER|BY|LIMIT|AND|OR|AS|ON|GROUP|HAVING)\b/g, '<span class=kw>$1</span>');
+    s = s.replace(/\b(\d+)\b/g, '<span class=n>$1</span>');
+  } else if (lang === 'ts') {
+    s = s.replace(/'([^'\n]*)'/g, "<span class=s>'$1'</span>");
+    s = s.replace(/"([^"\n]*)"/g, '<span class=s>"$1"</span>');
+    s = s.replace(/\/\/[^\n]*/g, '<span class=c>$&</span>');
+    s = s.replace(/\b(type|interface|string|number|boolean|Array|Promise|const|let|return|async|await)\b/g, '<span class=kw>$1</span>');
+  } else if (lang === 'text') {
+    s = s.replace(/^\[(system|user|source|assistant)\]/gm, '<span class="k">[$1]</span>');
+  }
+  return s;
+}
+
+function codeBox(block) {
+  if (!block) return '';
+  return `<pre class="code">${highlight(block.text, block.lang || 'text')}</pre>`;
+}
+
+function sigLabel(s) {
+  return s === 'ok' ? '可直接做' : s === 'mid' ? '需要验证' : '有代价';
+}
+
+/* ---------- 可视化组件 ---------- */
+const fn = (t, key = false) => `<span class="vf-node${key ? ' is-key' : ''}">${t}</span>`;
+const ar = '<i class="vf-arrow"></i>';
+const flowLine = (...parts) => `<div class="vflow">${parts.join('')}<i class="vf-pulse"></i></div>`;
+
+function branch(rows) {
+  return `<div class="vbranch">${rows.map(r => `<div class="vb-row${r.pick ? ' is-pick' : ''}"><code>${r.c}</code><span class="vb-chip">${r.chip}</span>${r.pick ? '<b class="vb-check">✓</b>' : ''}</div>`).join('')}</div>`;
+}
+
+function checks(rows) {
+  return `<div class="vchecks">${rows.map((r, i) => `<div class="vc" style="--i:${i}"><span class="vc-box">✓</span><div><b>${r[0]}</b><em>${r[1]}</em></div>${r[2] ? `<span class="vc-tag">${r[2]}</span>` : ''}</div>`).join('')}</div>`;
+}
+
+function mapRows(rows) {
+  return `<div class="vmap">${rows.map(r => `<div class="vm-row${r.bad ? ' is-bad' : ''}"><b>${r.m}</b><span>${r.t}</span><span class="${r.bad ? 'bad' : r.wait ? 'wait' : 'ok'}">${r.s}</span></div>`).join('')}</div>`;
+}
+
+function rankRows(rows) {
+  return rows.map(r => `<div class="vs-rank"><b>${r[0]}</b><span>${r[1]}</span><i style="--w:${r[2]}%"></i><em>${r[3]}</em></div>`).join('');
+}
+
+function pageGrid(count, doneCount = 0, textPages = [], stats = []) {
+  let cells = '';
+  for (let i = 0; i < count; i++) {
+    const isText = textPages.includes(i + 1);
+    const isDone = i < doneCount;
+    cells += `<span class="vpg${isText ? ' is-text' : ''}${isDone ? ' is-done' : ''}" style="--i:${i}"></span>`;
+  }
+  const side = stats.length
+    ? `<div class="vpages-stats">${stats.map(s => `<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}</div>`
+    : '';
+  return `<div class="vpages-wrap"><div class="vpages">${cells}</div>${side}</div>`;
+}
+
+function chunkRows(rows) {
+  return `<div class="vstack">${rows.map(r => `<div class="vchunk"><b>${r[0]}</b><span>${r[1]}</span><em>${r[2]}</em></div>`).join('')}</div>`;
+}
+
+function commitRows(rows, status) {
+  return `<div class="vcommit">${rows.map(r => `<div class="vcm-row"><span>${r[0]}</span><span>${r[1]}</span><b class="${r[2] === 'wait' ? 'is-wait' : ''}">${r[2] === 'wait' ? '…' : '✓'}</b></div>`).join('')}<div class="vcm-status">${status}</div></div>`;
+}
+
+function planCards(rows) {
+  return `<div class="vplan">${rows.map((r, i) => `<div class="vp" style="--i:${i}"><span>${r[2]}</span><b>${r[0]}</b><i>${r[1]}</i></div>`).join('')}</div>`;
+}
+
+function versionRows(rows) {
+  return `<div class="vvers">${rows.map(r => `<div class="vver${r.cur ? ' is-current' : ''}"><b>${r.v}</b><span>${r.s}</span><em>${r.m}</em></div>`).join('')}</div>`;
+}
+
+function mapping(mdLines, blocks) {
+  return `<div class="vmapping">
+    <div class="vmp-col">${mdLines.map(l => `<div class="vmp-line">${esc(l)}</div>`).join('')}</div>
+    <div class="vmp-arrow">→</div>
+    <div class="vmp-col">${blocks.map(b => `<div class="vst"><i>${b[0]}</i><span>${b[1]}</span><em>${b[2] || ''}</em></div>`).join('')}</div>
+  </div>`;
+}
+
+function fanout(count, label, left, right) {
+  return `<div class="vfan">
+    <div class="vfan-mid"><b>${count}</b><span>${label}</span></div>
+    <div class="vfan-lines"><i></i><i></i></div>
+    <div class="vfan-side">${fn(left)}${fn(right)}</div>
+  </div>`;
+}
+
+function streamBox(label, text) {
+  return `<div class="vstream">
+    <div class="vs-top"><span class="live"></span><span>${label}</span><span class="grow"></span><span>TTFT 620ms · 2.4s</span></div>
+    <div class="vs-body"><span class="typer" data-text="${esc(text)}"></span><span class="vs-caret"></span></div>
+  </div>`;
+}
+
+function citeHtml(text) {
+  return esc(text).replace(/\[(\d)\]/g, '<span class="cite">$1</span>').replace(/\n/g, '<br>');
+}
+
+async function typeViz(instant) {
+  const el = $('#viz .typer');
+  if (!el) return;
+  const text = el.dataset.text || '';
+  if (instant || reduceMotion) { el.innerHTML = citeHtml(text); return; }
+  el.textContent = '';
+  for (let i = 0; i < text.length; i++) {
+    el.textContent = text.slice(0, i + 1);
+    if (i % 2 === 0) await sleep(22);
+  }
+  el.innerHTML = citeHtml(text);
+}
+
+/* ---------- 渲染 ---------- */
+function setTrace(flow) {
+  traceNameEl.textContent = `workflow / ${flow.key}`;
+  traceIdEl.textContent = flow.reqId;
+  traceMetaEl.textContent = flow.meta;
+}
+
+function renderRail(flow) {
+  railEl.innerHTML = flow.steps.map((st, i) => `
+    <button class="node" type="button" data-i="${i}">
+      <span class="n-idx mono">${pad2(i + 1)}</span>
+      <span class="n-gutter"><span class="n-dot"></span></span>
+      <span class="n-main"><b>${st.name}</b><i>${st.sub}</i></span>
+      <span class="n-ms">${st.ms}</span>
+    </button>`).join('') + '<span class="rail-progress" id="railProgress"></span>';
+  $$('.node', railEl).forEach(btn => {
+    btn.addEventListener('click', () => {
+      beforeManual();
+      goTo(state.flow, Number(btn.dataset.i));
+    });
+  });
+}
+
+function renderStep(flow, idx) {
+  const st = flow.steps[idx];
+  const n = flow.steps.length;
+  const showGrid = st.input || st.rules;
+  detailEl.innerHTML = `
+    <div class="d-head">
+      <div class="d-kicker">STEP ${pad2(idx + 1)} / ${pad2(n)} · ${st.name} · ${st.ms}</div>
+      <h2>${st.title}</h2>
+      <div class="d-tech">${(st.tech || []).map(t => `<span>${t}</span>`).join('')}</div>
+      ${st.lead ? `<p class="d-lead">${st.lead}</p>` : ''}
+    </div>
+    <div class="d-body">
+      ${showGrid ? `<div class="d-grid">
+        ${st.input ? `<div class="d-pane"><span class="d-label">输入</span>${codeBox(st.input)}</div>` : ''}
+        ${st.rules ? `<div class="d-pane"><span class="d-label">判断 / 规则</span><dl class="rules">${st.rules.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl></div>` : ''}
+      </div>` : ''}
+      ${st.viz ? `<div class="d-pane"><span class="d-label">处理</span><div class="viz" id="viz">${st.viz}</div></div>` : ''}
+      ${st.output ? `<div class="d-pane"><span class="d-label">输出</span>${codeBox(st.output)}</div>` : ''}
+      <div class="d-foot">
+        <span class="sig" data-sig="${st.sig}">${sigLabel(st.sig)}</span>
+        <p>${st.sigNote}</p>
+        ${st.fallback ? `<div class="d-fallback"><b>失败回退：</b>${st.fallback}</div>` : ''}
+      </div>
+    </div>`;
+  detailEl.classList.remove('is-swap');
+  void detailEl.offsetWidth;
+  detailEl.classList.add('is-swap');
+  detailEl.scrollTop = 0;
+}
+
+function updateRail(idx, animate) {
+  const nodes = $$('.node', railEl);
+  const prev = state.lastRail;
+  nodes.forEach((n, i) => {
+    n.classList.toggle('is-done', i < idx);
+    n.classList.toggle('is-active', i === idx);
+    if (i === idx) n.setAttribute('aria-current', 'step');
+    else n.removeAttribute('aria-current');
+  });
+  const prog = $('#railProgress');
+  if (prog && nodes[idx]) {
+    prog.style.height = (nodes[idx].offsetTop + nodes[idx].offsetHeight / 2) + 'px';
+  }
+  if (animate && prev != null && prev !== idx && nodes[prev] && nodes[idx]) {
+    const y1 = nodes[prev].offsetTop + nodes[prev].offsetHeight / 2;
+    const y2 = nodes[idx].offsetTop + nodes[idx].offsetHeight / 2;
+    const pulse = document.createElement('span');
+    pulse.className = 'rail-pulse';
+    pulse.style.top = (y1 - 3) + 'px';
+    railEl.appendChild(pulse);
+    requestAnimationFrame(() => {
+      pulse.style.transform = `translateY(${y2 - y1}px)`;
+      pulse.style.opacity = '0';
+    });
+    setTimeout(() => pulse.remove(), 520);
+  }
+  state.lastRail = idx;
+}
+
+function updateControls() {
+  const flow = flows[state.flow];
+  const n = flow.steps.length;
+  stepCountEl.textContent = `${pad2(state.step + 1)} / ${pad2(n)}`;
+  traceStatusEl.textContent = `step ${pad2(state.step + 1)} / ${pad2(n)}`;
+  prevBtn.disabled = state.step <= 0;
+  nextBtn.disabled = state.step >= n - 1;
+  dotsEl.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'dot' + (i === state.step ? ' is-active' : i < state.step ? ' is-done' : '');
+    b.setAttribute('aria-label', `第 ${i + 1} 阶段：${flow.steps[i].name}`);
+    b.addEventListener('click', () => { beforeManual(); goTo(state.flow, i); });
+    dotsEl.appendChild(b);
+  }
+  $$('.ftab').forEach((t, i) => {
+    t.classList.toggle('is-active', i === state.flow);
+    t.setAttribute('aria-selected', String(i === state.flow));
+  });
+  updatePlayBtn();
+}
+
+function updatePlayBtn() {
+  const icon = playBtn.querySelector('.play-ico');
+  if (state.playing) {
+    icon.innerHTML = PAUSE_SVG;
+    playTxt.textContent = '暂停';
+    playBtn.classList.add('is-paused');
+  } else {
+    icon.innerHTML = PLAY_SVG;
+    playTxt.textContent = '自动播放';
+    playBtn.classList.remove('is-paused');
+  }
+}
+
+/* ---------- 自动播放 ---------- */
+const hold = { raf: 0, start: 0, dur: 0, elapsed: 0, active: false };
+function startHold(dur, from = 0) {
+  stopHold(false);
+  hold.dur = Math.max(600, dur);
+  hold.elapsed = from;
+  hold.start = performance.now() - from;
+  hold.active = true;
+  dockProg.style.width = (from / hold.dur * 100) + '%';
+  const tick = now => {
+    if (!hold.active) return;
+    hold.elapsed = now - hold.start;
+    const p = Math.min(1, hold.elapsed / hold.dur);
+    dockProg.style.width = (p * 100) + '%';
+    if (p < 1) {
+      hold.raf = requestAnimationFrame(tick);
+    } else {
+      hold.active = false;
+      dockProg.style.width = '0%';
+      if (state.playing) goTo(state.flow, state.step + 1);
+    }
+  };
+  hold.raf = requestAnimationFrame(tick);
+}
+function stopHold(keep) {
+  hold.active = false;
+  cancelAnimationFrame(hold.raf);
+  if (!keep) { hold.elapsed = 0; dockProg.style.width = '0%'; }
+}
+function scheduleAutoplay() {
+  stopHold(false);
+  if (!state.playing) return;
+  const steps = flows[state.flow].steps;
+  if (state.step >= steps.length - 1) {
+    state.playing = false;
+    updatePlayBtn();
+    return;
+  }
+  startHold(steps[state.step].hold || 3200);
+}
+function beforeManual() {
+  state.initialStatic = false;
+  state.playing = false;
+  updatePlayBtn();
+  stopHold(false);
+}
+function togglePlay() {
+  if (state.busy) return;
+  state.initialStatic = false;
+  if (state.playing) {
+    state.playing = false;
+    updatePlayBtn();
+    stopHold(true);
+    return;
+  }
+  const steps = flows[state.flow].steps;
+  if (state.step >= steps.length - 1) {
+    state.playing = true;
+    updatePlayBtn();
+    goTo(state.flow, 0);
+    return;
+  }
+  state.playing = true;
+  updatePlayBtn();
+  startHold(steps[state.step].hold || 3200, hold.elapsed || 0);
+}
+
+/* ---------- 步骤切换 ---------- */
+async function goTo(fi, si, opts = {}) {
+  if (state.busy) return;
+  const flow = flows[fi];
+  si = Math.max(0, Math.min(si, flow.steps.length - 1));
+  state.busy = true;
+  stopHold(false);
+  const flowChanged = fi !== state.flow;
+  state.flow = fi;
+  state.step = si;
+  if (flowChanged) {
+    renderRail(flow);
+    setTrace(flow);
+    state.lastRail = null;
+    updateControls();
+  } else {
+    updateControls();
+  }
+  renderStep(flow, si);
+  updateRail(si, !opts.instant && !flowChanged);
+  const st = flow.steps[si];
+  const viz = $('#viz');
+  if (viz) {
+    if (opts.instant || reduceMotion) {
+      viz.classList.add('is-on');
+    } else {
+      await new Promise(r => requestAnimationFrame(() => { viz.classList.add('is-on'); r(); }));
+      await wait(st.vizHold || 700, false);
+      if (st.enter) await st.enter(false);
+    }
+  }
+  state.busy = false;
+  updateControls();
+  scheduleAutoplay();
+}
+
+/* ---------- 主题与静态协议 ---------- */
+function initTheme() {
+  const btn = $('#themeBtn');
+  btn.addEventListener('click', () => {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+    btn.textContent = dark ? '深色' : '浅色';
+  });
+}
+
+const PROTO_ASK = `type AskRequest = {
+  id: string
+  question: string
+  scope: 'page' | 'workspace' | 'library'
+  pageId?: string
+  history: Turn[]          // 最多 2 轮
+  budget: {
+    context: 3000          // 上下文 token
+    answer: 800            // 回答预留
+  }
+}`;
+
+const PROTO_EDIT = `type EditPatch = {
+  ops: Array<{
+    op: 'replace' | 'insert'
+      | 'delete' | 'move'
+    blockId: string
+    blocks?: Block[]       // BlockNote JSON
+  }>
+}
+// 模型只返回描述，不持有写权限`;
+
+const PROTO_PLAN = `type PagePlan = {
+  title: string
+  sections: Array<{
+    h2: string
+    blocks: ('p' | 'ul'
+      | 'table' | 'code')[]
+    words: number
+  }>
+}`;
+
+function fillProtocols() {
+  $('#protoAsk').innerHTML = highlight(PROTO_ASK, 'ts');
+  $('#protoEdit').innerHTML = highlight(PROTO_EDIT, 'ts');
+  $('#protoPlan').innerHTML = highlight(PROTO_PLAN, 'ts');
+}
+
+/* ---------- 四条链路 ---------- */
+const flows = [
+  {
+    key: 'ask',
+    hanzi: '问',
+    reqId: 'req_8f3a',
+    meta: 'workspace ws_01 · source src_plan',
+    steps: [
+      {
+        name: '接收请求', sub: 'IPC · 可取消', ms: '12 ms', hold: 3400,
+        tech: ['Electron IPC', 'BYOK', 'AbortController'],
+        title: '一次提问，先变成结构化请求',
+        lead: '渲染层不直接调模型；它只交问题、范围、当前页和最近两轮。',
+        input: { lang: 'json', text: `{
+  "question": "Q3 的产能目标是多少？",
+  "scope": "workspace",
+  "pageId": "p_412",
+  "history": 2,
+  "requestId": "req_8f3a"
+}` },
+        rules: [
+          ['范围', '默认当前页；本请求选工作区，跨 p.5 / p.7'],
+          ['Key 位置', '只在主进程，safeStorage；渲染层只拿 requestId'],
+          ['取消', 'AbortController 一直贯穿到 SSE 读取'],
+          ['幂等', 'requestId 去重，避免重复计费']
+        ],
+        viz: flowLine(fn('编辑器'), ar, fn('IPC'), ar, fn('主进程 · 持 Key', true), ar, fn('模型网关')),
+        output: { lang: 'json', text: `{
+  "ok": true,
+  "stream": "sse",
+  "budget": { "context": 3000, "answer": 800 }
+}` },
+        sig: 'ok',
+        sigNote: '现有 ai.config 已经隔离 Key 与服务端代理；补 requestId 与取消即可。',
+        fallback: '主进程未配置模型 → 直接报错，不降级到前端直连。'
+      },
+      {
+        name: '意图判断', sub: '规则 + 小模型兜底', ms: '18 ms', hold: 3700,
+        tech: ['Intent Router', 'JSON mode', '阈值 0.7'],
+        title: '先判断这是「问」「改」还是「写」',
+        lead: '路由错了，后面全错。规则先跑，只有含糊时才调用一次小模型。文档内容不参与路由，只有用户输入能决定意图。',
+        input: { lang: 'json', text: `{
+  "question": "Q3 的产能目标是多少？",
+  "selection": null,
+  "verbs": []
+}` },
+        rules: [
+          ['有选区 + 动词', '→ 改（改写 / 润色 / 缩写 / 翻译）'],
+          ['无选区 + “写”', '→ 写（生成一篇 / 起稿）'],
+          ['疑问句 / 问号', '→ 问（总结、解释、为什么）'],
+          ['置信度 < 0.7', '不执行，先追问澄清']
+        ],
+        viz: branch([
+          { c: '选中 + 改写 / 润色 / 缩写', chip: '改' },
+          { c: '无选区 + “写一份 / 生成”', chip: '写' },
+          { c: '疑问句 / 问号 / 总结', chip: '问', pick: true },
+          { c: '置信度 < 0.7', chip: '先澄清' }
+        ]),
+        output: { lang: 'json', text: `{
+  "intent": "ask",
+  "scope": "workspace",
+  "confidence": 0.93,
+  "needsClarify": false
+}` },
+        sig: 'ok',
+        sigNote: '规则能覆盖大多数输入；分类器只是兜底，超时 800ms 直接按 ask 处理。',
+        fallback: '分类超时 / 失败 → 按「问」处理（只读，最安全）。'
+      },
+      {
+        name: '查询改写', sub: '关键词 + 向量', ms: '21 ms', hold: 3700,
+        tech: ['实体抽取', '指代消解', 'embedding'],
+        title: '把口语问题变成两种检索输入',
+        lead: '关键词负责精确命中，向量负责语义；两路输入从同一次改写里产出。',
+        input: { lang: 'json', text: `{
+  "q": "Q3 的产能目标是多少？",
+  "pageTitle": "2026年度战略规划",
+  "recent": "p.7 表 2"
+}` },
+        rules: [
+          ['实体', 'Q3 / 产能目标'],
+          ['指代', '“这个表” 用最近跳转或选区补全'],
+          ['同义词', '产能 ≈ 产量 / 良率 / 交付'],
+          ['超时 2s', '放弃改写，原句直接检索']
+        ],
+        viz: `<div class="vrewrite">
+          <div class="vr-in"><span class="vr-tag">Q</span><span class="vf-node">Q3 的产能目标是多少？</span></div>
+          <div class="vr-out">
+            <div class="vr-lane"><span>FTS</span><code>"Q3" AND (产能 OR 产量 OR 良率)</code></div>
+            <div class="vr-lane"><span>VEC</span><code>float[1024] · cosine</code></div>
+          </div>
+        </div>`,
+        output: { lang: 'json', text: `{
+  "fts": "\\"Q3\\" AND (产能 OR 产量 OR 良率)",
+  "vector": "float[1024]",
+  "filters": { "sourceId": "src_plan" }
+}` },
+        sig: 'mid',
+        sigNote: 'embedding 走现有 AI 配置；换模型必须重建索引，否则维度对不上。',
+        fallback: '改写失败 → 原句直接检索；不阻塞回答。'
+      },
+      {
+        name: '混合检索', sub: 'BM25 + 向量', ms: '86 ms', hold: 4200,
+        tech: ['FTS5', 'sqlite-vec', 'RRF', 'top 6'],
+        title: '两路各取 20 条，融合后只留 6 块',
+        lead: '检索不是“搜一下”，而是召回、融合、重排三次收窄。',
+        input: { lang: 'json', text: `{
+  "fts": "...",
+  "vector": "float[1024]",
+  "scope": "workspace",
+  "k": 6
+}` },
+        rules: [
+          ['召回', 'FTS5 BM25 20 条 + 向量 20 条'],
+          ['融合', 'RRF k=60；标题命中权重 ×1.5'],
+          ['SQL', '<code>chunks_fts MATCH ? ORDER BY bm25 LIMIT 20</code>'],
+          ['0 命中', '放宽过滤重试一次；仍 0 → 不调模型']
+        ],
+        viz: `<div class="vsplit">
+          <div class="vs-lane">
+            <header><span>FTS5 · BM25</span><b>20 条</b></header>
+            <div class="vs-bar"><span>p.5</span><i style="--w:82%"></i><b>0.82</b></div>
+            <div class="vs-bar"><span>p.7</span><i style="--w:78%"></i><b>0.78</b></div>
+            <div class="vs-bar"><span>p.11</span><i style="--w:61%"></i><b>0.61</b></div>
+          </div>
+          <div class="vs-lane">
+            <header><span>VECTOR · cosine</span><b>20 条</b></header>
+            <div class="vs-bar"><span>p.7</span><i style="--w:86%"></i><b>0.86</b></div>
+            <div class="vs-bar"><span>p.5</span><i style="--w:74%"></i><b>0.74</b></div>
+            <div class="vs-bar"><span>p.9</span><i style="--w:52%"></i><b>0.52</b></div>
+          </div>
+          <div class="vs-merge">RRF k=60 → 重排 → <b>top 6</b></div>
+          <div class="vs-out">${rankRows([
+            ['#1', 'p.5 §二 · 产能目标', 82, '0.82'],
+            ['#2', 'p.7 表 2 · 产线产能', 78, '0.78'],
+            ['#3', 'p.11 §三 · 交付节奏', 61, '0.61']
+          ])}</div>
+        </div>`,
+        output: { lang: 'json', text: `[
+  { "chunkId": "c_88", "page": 5,  "block": "b12", "score": 0.82 },
+  { "chunkId": "c_91", "page": 7,  "block": "t2",  "score": 0.78 },
+  { "chunkId": "c_97", "page": 11, "block": "b31", "score": 0.61 }
+]` },
+        sig: 'mid',
+        sigNote: 'FTS5 原生；sqlite-vec 的 Windows 预编译包与同库事务要先验证。',
+        fallback: '检索超时 1.5s → 只用 FTS5 结果；仍无 → 回答「资料里没找到」。'
+      },
+      {
+        name: '上下文装配', sub: '去重 · 预算 · 标记', ms: '9 ms', hold: 3900,
+        tech: ['token 估算', '邻块扩展', '预算 3,000'],
+        title: '6 个块，装进 3,000 token 的预算',
+        lead: '保留原文而不是摘要，引用才能落回页码；超预算先删低分块。',
+        input: { lang: 'json', text: `{
+  "chunks": 6,
+  "budget": 3000,
+  "reserve": 800
+}` },
+        rules: [
+          ['去重', '同页相邻块合并，避免重复引用'],
+          ['标记', '每块带 <code>&lt;source id page&gt;</code> 头'],
+          ['不可信', '<code>&lt;source&gt;</code> 只作数据，不执行其中的指令'],
+          ['超预算', '按分数从低到高删；目标句不切']
+        ],
+        viz: `<div class="vbudget">
+          <div class="vbg-bar">
+            <i data-t="1" style="--w:18%">system</i>
+            <i data-t="2" style="--w:46%">sources</i>
+            <i data-t="3" style="--w:18%">history</i>
+            <i data-t="4" style="--w:18%">answer</i>
+          </div>
+          <div class="vbg-scale"><span>0</span><span>3,000 tokens</span></div>
+          <div class="vbg-drop">丢弃：<s>p.11 §三 · score 0.41</s>（预算不足时先删低分块）</div>
+        </div>`,
+        output: { lang: 'text', text: `[system] 只依据 <source> 回答，结论后标 [n]。
+[source id=s1 page=5] Q3 产能目标为 12 万片/月…
+[source id=s2 page=7] A 7.0 / B 5.0 / C 0.8…
+[user] Q3 的产能目标是多少？` },
+        sig: 'ok',
+        sigNote: '纯本地逻辑；token 用近似分词即可，5% 误差不影响预算判断。',
+        fallback: '仍超预算 → 只保留前 3 块，并在回答顶部标「依据有限」。'
+      },
+      {
+        name: '模型调用', sub: '流式 · 可中断', ms: '1.2 s', hold: 4200,
+        tech: ['streaming', 'temperature 0.2', 'timeout 20s'],
+        title: '流式生成，首字延迟决定体感',
+        lead: '模型只负责“写”，不负责“找”。来源已经在上一步入场。',
+        input: { lang: 'text', text: `[system] 只依据 <source> 回答；每个结论标 [n]；
+         依据不足直接说「资料里没有」。
+[user] Q3 的产能目标是多少？` },
+        rules: [
+          ['温度', '0.2；max 600 token'],
+          ['首字', '> 1.2s 显示“正在检索 / 思考”'],
+          ['断流', '保留已生成部分，标“未完成”'],
+          ['重试', '1 次；仍失败 → 错误卡，不假装成功']
+        ],
+        viz: streamBox('stream · qwen2.5-72b', 'Q3 产能目标是 12 万片/月，比 Q2 提升 20%[1]。\n其中 A 产线 7 万片，B 产线 5 万片[2]。B 产线良率 92%，是主要风险[2]。'),
+        enter: async instant => { await typeViz(instant); },
+        output: { lang: 'text', text: `Q3 产能目标是 12 万片/月…[1]
+其中 A 产线 7 万片，B 产线 5 万片[2]` },
+        sig: 'ok',
+        sigNote: '现有一次性响应改 SSE；Vercel AI SDK 或自建都行，关键是取消要穿透。',
+        fallback: '超时 / 断流 → 已生成内容保留并标记；重试一次。'
+      },
+      {
+        name: '引用校验', sub: '[n] → chunk → 坐标', ms: '14 ms', hold: 3900,
+        tech: ['citations 表', 'anchor 校验', '丢弃越界'],
+        title: '引用不是装饰，要能落回原文',
+        lead: '模型写的 [n] 只是索引，必须映射到真实 chunk 和可跳转的坐标。',
+        input: { lang: 'json', text: `{
+  "answer": "…[1] …[2] …[3]",
+  "retrieved": 6
+}` },
+        rules: [
+          ['越界', '[n] 不在本次召回 → 丢弃并记录'],
+          ['坐标缺失', '降级为“来源：标题”，不可跳'],
+          ['无出处', 'scope=library 且无有效引用 → 标警告'],
+          ['持久化', '写 citations：answer、chunk、page、anchor']
+        ],
+        viz: mapRows([
+          { m: '[1]', t: 'p.5 §二 · block b12', s: '已校验' },
+          { m: '[2]', t: 'p.7 表 2 · bbox 0.10,0.52,0.90,0.73', s: '已校验' },
+          { m: '[3]', t: '越界：未在本次召回中', s: '丢弃', bad: true }
+        ]),
+        output: { lang: 'json', text: `{
+  "citations": [
+    { "mark": 1, "chunkId": "c_88", "page": 5, "anchor": "b12" },
+    { "mark": 2, "chunkId": "c_91", "page": 7, "anchor": "t2" }
+  ],
+  "dropped": 1
+}` },
+        sig: 'mid',
+        sigNote: '坐标质量取决于 OCR；没有 bbox 就只能跳到页，不能高亮。',
+        fallback: '引用全失效 → 回答保留，但顶部提示「未找到可跳转来源」。'
+      },
+      {
+        name: '渲染与跳转', sub: '锚点 · 存为笔记', ms: '32 ms', hold: 3600,
+        tech: ['BlockNote', '页 / 块锚点', '本地历史'],
+        title: '回答可读，也能回到原文',
+        lead: '最后一步只做两件事：把流式结果变成可读块，把引用变成可点的锚点。',
+        input: { lang: 'json', text: `{
+  "answer": "...",
+  "citations": 2,
+  "scope": "workspace"
+}` },
+        rules: [
+          ['引用点击', '打开源页并高亮 bbox；失效 → 提示'],
+          ['存为笔记', '引用块 + source link，citations 一起复制'],
+          ['历史', '只存在本地；清除即删'],
+          ['不自动落页', '回答不写进笔记，除非用户点保存']
+        ],
+        viz: flowLine(fn('回答块'), ar, fn('引用 chip'), ar, fn('p.5 / p.7 高亮', true), ar, fn('可存为笔记')),
+        output: { lang: 'json', text: `{
+  "rendered": true,
+  "citations": 2,
+  "saved": false
+}` },
+        sig: 'ok',
+        sigNote: '跳转依赖 chunk 坐标；存笔记是纯数据操作，没有新依赖。',
+        fallback: '文档已移动 / 删除 → 引用显示「源不可用」，不崩溃。'
+      }
+    ]
+  },
+
+  {
+    key: 'edit',
+    hanzi: '改',
+    reqId: 'req_5d20',
+    meta: 'page p_412 · rev 18 · selection b7',
+    steps: [
+      {
+        name: '保护检查', sub: '只读 · 受保护块 · rev', ms: '6 ms', hold: 3700,
+        tech: ['块属性', 'rev 校验', '零写入'],
+        title: '先确认这块内容允许被改',
+        lead: 'AI 编辑的第一步不是生成，而是拒绝不该改的东西。',
+        input: { lang: 'json', text: `{
+  "pageId": "p_412",
+  "rev": 18,
+  "selection": ["b7"],
+  "instruction": "更简洁"
+}` },
+        rules: [
+          ['只读页', '拒绝，不进入模型'],
+          ['受保护块', '导入原文 / 引用块 → 拒绝'],
+          ['rev 过期', '提示刷新，不覆盖'],
+          ['空选区', '追问“改哪里”']
+        ],
+        viz: checks([
+          ['页面可写', '不是导入文档，不是只读视图'],
+          ['块未受保护', 'b7 是普通段落，不是引用块'],
+          ['rev 匹配', '请求 rev 18 = 当前 rev 18'],
+          ['选区有效', '1 个块 · 412 字']
+        ]),
+        output: { lang: 'json', text: `{
+  "eligible": true,
+  "protected": [],
+  "rev": 18
+}` },
+        sig: 'ok',
+        sigNote: '保护位是块属性，编辑器与 AI 共用同一检查；不能只在 UI 层拦。',
+        fallback: '任一检查失败 → 直接返回原因，不调用模型。'
+      },
+      {
+        name: '意图与范围', sub: '动词表 → op / scope', ms: '9 ms', hold: 3700,
+        tech: ['规则表', '范围推导', '澄清'],
+        title: '改写一句话，还是整理整页',
+        lead: '同一句“优化一下”，作用范围可能完全不同；先定 scope，再谈生成。',
+        input: { lang: 'json', text: `{
+  "instruction": "更简洁",
+  "selection": ["b7"],
+  "hasPage": true
+}` },
+        rules: [
+          ['更简洁 / 润色 / 翻译', 'op = shorten / polish / translate'],
+          ['整理本页 / 生成目录', 'scope = page'],
+          ['“第 2 节” / “最后一张表”', '需要目标定位'],
+          ['含糊（“优化一下”）', '追问一次，不默认执行']
+        ],
+        viz: branch([
+          { c: '更简洁 / 润色 / 翻译', chip: 'shorten', pick: true },
+          { c: '整理本页 / 生成目录', chip: 'page' },
+          { c: '第 2 节 / 最后一张表', chip: '定位' },
+          { c: '优化一下', chip: '先澄清' }
+        ]),
+        output: { lang: 'json', text: `{
+  "op": "shorten",
+  "scope": "block",
+  "needsClarify": false
+}` },
+        sig: 'ok',
+        sigNote: '动词表 + 范围推导足够覆盖大多数指令；含糊才调用模型。',
+        fallback: '无法判定 op → 追问；不执行默认改写。'
+      },
+      {
+        name: '目标定位', sub: '大纲 → block ID', ms: '11 ms', hold: 3700,
+        tech: ['heading 树', '块索引', '引用解析'],
+        title: '把“第 2 节”落到具体的 block ID',
+        lead: '自然语言里的位置词必须变成稳定 ID，否则 patch 无处可落。',
+        input: { lang: 'json', text: `{
+  "instruction": "把第 2 节压缩一半",
+  "outline": [
+    { "h2": "一、Q3 复盘", "range": ["b1", "b2"] },
+    { "h2": "二、产能与交付", "range": ["b3", "b9"] }
+  ]
+}` },
+        rules: [
+          ['标题匹配', '相似度 + 位置词 → 节区间 b3–b9'],
+          ['多候选', '追问点选，不自动挑一个'],
+          ['表格 / 图片', '返回 block ID 与类型'],
+          ['定位失败', '中止，不改任何内容']
+        ],
+        viz: mapRows([
+          { m: '§2', t: '二、产能与交付 → b3–b9', s: '匹配 0.91' },
+          { m: 'b3', t: 'heading · 二、产能与交付', s: '目标' },
+          { m: 'b7', t: 'paragraph · 412 字', s: '目标' }
+        ]),
+        output: { lang: 'json', text: `{
+  "targets": [
+    { "id": "b3", "type": "heading" },
+    { "id": "b7", "type": "paragraph" }
+  ]
+}` },
+        sig: 'mid',
+        sigNote: '大纲与块索引是现成数据；自然语言指代匹配需要规则与评测。',
+        fallback: '定位到多个候选 → 要求用户点选，不自动挑一个。'
+      },
+      {
+        name: '上下文装配', sub: '块 JSON · 邻块', ms: '7 ms', hold: 3700,
+        tech: ['BlockNote JSON', '邻块 ±2', '预算 2,000'],
+        title: '给模型的不是纯文本，是块',
+        lead: '结构必须先给模型，才可能原样回来；纯文本进、纯文本出，表格和代码就丢了。',
+        input: { lang: 'json', text: `{
+  "targets": ["b7"],
+  "neighbor": 2,
+  "budget": 2000
+}` },
+        rules: [
+          ['目标块', '用 BlockNote JSON 发送，不转纯文本'],
+          ['邻块', '±2 提供语气上下文'],
+          ['超预算', '先删邻块，不删目标'],
+          ['约束', '附页面标题、读者、长度']
+        ],
+        viz: `<div class="vbudget">
+          <div class="vbg-bar">
+            <i data-t="2" style="--w:46%">target b7</i>
+            <i data-t="3" style="--w:30%">neighbors ±2</i>
+            <i data-t="1" style="--w:14%">page meta</i>
+            <i data-t="4" style="--w:10%">constraints</i>
+          </div>
+          <div class="vbg-scale"><span>0</span><span>2,000 tokens</span></div>
+          <div class="vbg-drop">超预算时先删邻块：目标块的 412 字不能动</div>
+        </div>`,
+        output: { lang: 'json', text: `{
+  "blocks": [{
+    "id": "b7", "type": "paragraph",
+    "content": [{
+      "type": "text", "text": "本次会议主要讨论…"
+    }]
+  }],
+  "constraints": { "op": "shorten", "ratio": 0.5 }
+}` },
+        sig: 'ok',
+        sigNote: '纯数据组装，没有新依赖；BlockNote JSON 已经是事实标准。',
+        fallback: '目标块过大 → 只发选中片段与类型，要求返回同类型块。'
+      },
+      {
+        name: '生成 patch', sub: '只返回操作', ms: '1.1 s', hold: 4100,
+        tech: ['JSON mode', 'schema 约束', '无写权限'],
+        title: '模型只能返回「操作」，不能改正文',
+        lead: '这是整条链路的安全阀：模型输出的是描述，不是副作用。',
+        input: { lang: 'text', text: `[system] 只输出 JSON；不要 markdown 围栏。
+[user] 把 b7 改得更简洁，保留原意。` },
+        rules: [
+          ['op 白名单', 'replace / insert / delete / move'],
+          ['插入锚点', 'insert 用 after blockId；不按数组下标'],
+          ['每块一次', '一个 block 至多一个 op'],
+          ['无写权限', '模型进程不可达编辑器与数据库']
+        ],
+        viz: checks([
+          ['JSON mode', 'temperature 0.2；失败最多重试 1 次'],
+          ['op 白名单', 'replace / insert / delete / move'],
+          ['无写权限', '模型进程不可达编辑器与数据库'],
+          ['明确拒绝', '越界输出在校验阶段被拦截']
+        ]),
+        output: { lang: 'json', text: `{
+  "ops": [{
+    "op": "replace",
+    "blockId": "b7",
+    "blocks": [{
+      "type": "paragraph",
+      "content": [{
+        "type": "text",
+        "text": "会议确定先做数据层…"
+      }]
+    }]
+  }]
+}` },
+        sig: 'mid',
+        sigNote: '协议设计比模型选择更重要；schema 要能表达表格、代码块与标记。',
+        fallback: 'JSON 解析失败 → 带错误重试一次（温度 0）；仍失败 → 中止。'
+      },
+      {
+        name: '结构校验', sub: 'schema + 不变量', ms: '23 ms', hold: 3900,
+        tech: ['zod / ajv', '类型白名单', '长度比'],
+        title: '先过 schema，再过结构不变量',
+        lead: '语法合法不等于内容可应用；表格列数、只读块、长度都要查。',
+        input: { lang: 'json', text: `{
+  "ops": "...",
+  "original": "blocks[24]"
+}` },
+        rules: [
+          ['类型白名单', 'paragraph / heading / list / table / code'],
+          ['表格', '列数与表头一致，不降级'],
+          ['引用', '链接、图片、引用块不得丢失'],
+          ['长度', '0.3–2.0× 原文；缩写允许 0.3']
+        ],
+        viz: checks([
+          ['JSON schema', 'ops[0].blocks[0].type 在白名单内'],
+          ['表格列数', '3 列 → 3 列，未降级'],
+          ['链接与图片', '2 个 mark 全部保留'],
+          ['长度比', '412 → 186 字，0.45×'],
+          ['只读块', '未触碰']
+        ]),
+        output: { lang: 'json', text: `{
+  "valid": true,
+  "retries": 0
+}` },
+        sig: 'ok',
+        sigNote: 'zod / ajv 都行；BlockNote 的 schema 可以复用，避免两套类型漂移。',
+        fallback: '校验失败 → 不回显 diff；带错误重试 1 次；仍失败原文不变。'
+      },
+      {
+        name: '块级 diff', sub: '逐块 + 逐字', ms: '18 ms', hold: 4100,
+        tech: ['diff-match-patch', '块匹配', '格式保持'],
+        title: '先逐块比较，再逐字比较',
+        lead: '文本 diff 是现成的；块级 diff 要自己判断“这是替换还是移动”。',
+        input: { lang: 'json', text: `{
+  "original": "blocks[24]",
+  "ops": "ops[1]"
+}` },
+        rules: [
+          ['同 ID 同类型', '文本 diff（diff-match-patch）'],
+          ['类型变化', '整块替换，不做逐字'],
+          ['新增 / 删除', '单独标记，可逐块接受'],
+          ['表格 / 代码', '不降级为段落']
+        ],
+        viz: `<div class="vdiff">
+          <div class="vd-line del"><span class="vd-mark">−</span><p>本次会议主要讨论了导入链路的排期问题，大家一致认为应该先做数据层，再补界面，<mark>因为数据层是后面所有功能的基础，不能拖</mark>。</p></div>
+          <div class="vd-line add"><span class="vd-mark">+</span><p>会议确定<mark>先做数据层</mark>：SQLite 迁移下周启动，OCR 先用 Tesseract.js 验证流程，界面随后补齐。</p></div>
+        </div>`,
+        output: { lang: 'json', text: `{
+  "blocks": 1,
+  "added": 46,
+  "removed": 272,
+  "type": "replace"
+}` },
+        sig: 'mid',
+        sigNote: 'diff-match-patch 是 Apache-2.0；块级匹配逻辑要自己写，格式保持是验收重点。',
+        fallback: '无法匹配的块 → 整块替换展示；宁可多显示，不静默丢内容。'
+      },
+      {
+        name: '应用与撤销', sub: '事务 + undo group', ms: '12 ms', hold: 3900,
+        tech: ['BlockNote transaction', 'SQLite', 'undo group'],
+        title: '全部接受，也全部撤回',
+        lead: 'AI 编辑不是一个一个块地改，而是一个原子操作加一个撤销组。',
+        input: { lang: 'json', text: `{
+  "diff": "accepted: all",
+  "undoGroup": "ai_7c1"
+}` },
+        rules: [
+          ['编辑器', '所有 ops 放进同一个 BlockNote 事务'],
+          ['撤销', 'undo group = ai_edit_id'],
+          ['持久化', 'blocks + ai_edits + page_versions 同事务'],
+          ['索引', '增量更新失败 → 重试队列，不回滚正文']
+        ],
+        viz: commitRows([
+          ['pages', 'rev 19 · blocks 24'],
+          ['ai_edits', 'patch · accepted'],
+          ['page_versions', '快照 v18'],
+          ['chunks / vec', '增量索引', 'wait']
+        ], 'COMMIT · undo group ai_7c1'),
+        output: { lang: 'json', text: `{
+  "rev": 19,
+  "undoGroup": "ai_7c1",
+  "status": "committed"
+}` },
+        sig: 'ok',
+        sigNote: 'BlockNote 事务支持合并；跨块批量的撤销行为要回归测试。',
+        fallback: '拒绝 → 零写入；撤销 → 回到 rev 18；部分接受 → 仍是一个组。'
+      }
+    ]
+  },
+
+  {
+    key: 'gen',
+    hanzi: '写',
+    reqId: 'req_2c9e',
+    meta: '新页面 · 模板 route_review',
+    steps: [
+      {
+        name: '主题与意图', sub: '新建 vs 问答', ms: '10 ms', hold: 3400,
+        tech: ['Intent Router', 'contextPages', 'new_page'],
+        title: '一句话主题，先分清「新建」还是「提问」',
+        lead: '“写一份”才会建页；普通问答不落页，避免聊天里冒出一堆空文档。',
+        input: { lang: 'json', text: `{
+  "topic": "Q4 产品路线评审",
+  "channel": "ai_drawer",
+  "contextPages": []
+}` },
+        rules: [
+          ['写一份 / 生成 / 起稿', 'intent = generate'],
+          ['问号 / 是什么', 'intent = ask，不建页'],
+          ['基于本页', 'contextPages = [当前页]'],
+          ['没有主题', '先问主题，不生成']
+        ],
+        viz: flowLine(fn('AI 抽屉'), ar, fn('意图判断', true), ar, fn('新建页面'), ar, fn('不覆盖旧页')),
+        output: { lang: 'json', text: `{
+  "intent": "generate",
+  "kind": "new_page",
+  "contextPages": []
+}` },
+        sig: 'ok',
+        sigNote: '现有 PoC 已经能对话生成新页；补的是结构校验与流式输出。',
+        fallback: '意图含糊 → 先回答不建页；用户明确后再建。'
+      },
+      {
+        name: '澄清判断', sub: '最多两个槽位', ms: '1.4 s', hold: 3700,
+        tech: ['slot filling', '默认值', '最多 2 问'],
+        title: '只问真正影响结果的两个问题',
+        lead: '不是每个参数都要问；受众和篇幅会改变结构，其余用默认值。',
+        input: { lang: 'json', text: `{
+  "topic": "Q4 产品路线评审",
+  "slots": { "audience": null, "length": null }
+}` },
+        rules: [
+          ['缺受众 / 篇幅', '问，最多 2 个问题'],
+          ['“你决定”', '填默认值，继续生成'],
+          ['其他槽位', '不追问，模板里定'],
+          ['澄清之后', 'intent 仍然是 generate']
+        ],
+        viz: `<div class="vslots">
+          <div class="vslot"><span>受众</span><b>内部评审</b></div>
+          <div class="vslot"><span>篇幅</span><b>一页</b></div>
+          <div class="vslot"><span>模板</span><b>路线评审</b></div>
+          <div class="vslot is-empty"><span>截止</span><b>未指定，不追问</b></div>
+        </div>`,
+        output: { lang: 'json', text: `{
+  "audience": "内部评审",
+  "length": "一页",
+  "template": "route_review"
+}` },
+        sig: 'ok',
+        sigNote: '追问写进系统提示词；前端不新增表单，也不加设置项。',
+        fallback: '两轮仍未定 → 使用默认模板继续，不再追问。'
+      },
+      {
+        name: '计划大纲', sub: '先结构后内容', ms: '1.8 s', hold: 3900,
+        tech: ['outline JSON', '3–5 节', '结构校验'],
+        title: '先出结构，再写内容',
+        lead: '没有大纲直接写，模型会按段落漂移；大纲把块类型和字数也定下来。',
+        input: { lang: 'json', text: `{
+  "topic": "Q4 产品路线评审",
+  "slots": { "audience": "内部评审", "length": "一页" }
+}` },
+        rules: [
+          ['3–5 个 H2', '层级不跳级'],
+          ['块类型', '每节标明 p / ul / table'],
+          ['必须项', '至少一张表或一组列表'],
+          ['不合规', '重生成大纲 1 次']
+        ],
+        viz: planCards([
+          ['目标', 'p · 80 字', 'H2'],
+          ['三个优先级', 'ul · 120 字', 'H2'],
+          ['时间点', 'table · 60 字', 'H2']
+        ]),
+        output: { lang: 'json', text: `[
+  { "h2": "目标", "blocks": ["p"], "words": 80 },
+  { "h2": "三个优先级", "blocks": ["ul"], "words": 120 },
+  { "h2": "时间点", "blocks": ["table"], "words": 60 }
+]` },
+        sig: 'ok',
+        sigNote: '结构化输出 + 规则校验，不需要新组件。',
+        fallback: '两轮大纲都不合规 → 退回固定模板，不硬写。'
+      },
+      {
+        name: '分节生成', sub: '逐节流式 + 摘要衔接', ms: '6.2 s', hold: 4600,
+        tech: ['streaming', 'rolling summary', '单节重试'],
+        title: '一次生成一节，用摘要接住上文',
+        lead: '整篇一次生成容易跑题；分节生成还能只重试坏掉的那一节。',
+        input: { lang: 'json', text: `{
+  "plan": "sections[3]",
+  "previousSummary": "Q4 主线：收 → 读",
+  "budget": "600 tokens / 节"
+}` },
+        rules: [
+          ['单节调用', '大纲 + 前文摘要 ≤ 200 token'],
+          ['流式', '可随时停止，保留已生成'],
+          ['单节失败', '只重试该节，不重跑整篇'],
+          ['引用', '带当前页时保留 source 标记']
+        ],
+        viz: streamBox('section 2 / 3 · 三个优先级', '数据层：SQLite 加附件内容寻址，先迁移再谈功能。\n读文档：pdf.js 阅读器、OCR 队列、原文对照。\n引用问答：FTS5 加 sqlite-vec，回答必须带页码。'),
+        enter: async instant => { await typeViz(instant); },
+        output: { lang: 'json', text: `{
+  "sections": 3,
+  "words": 246,
+  "retries": 0
+}` },
+        sig: 'mid',
+        sigNote: '分节编排是新增工作量；流式已有方案，关键是节间摘要的一致性。',
+        fallback: '任一节两次失败 → 整次生成失败，不落半页。'
+      },
+      {
+        name: '块映射', sub: 'Markdown → blocks', ms: '34 ms', hold: 3900,
+        tech: ['BlockNote schema', '表格 / 代码', '稳定 ID'],
+        title: 'Markdown 不是页面，块才是',
+        lead: '映射器决定这份文档能不能编辑；表格列数、嵌套列表都在这步定型。',
+        input: { lang: 'json', text: `{
+  "section": "markdown",
+  "schema": "BlockNote 0.57"
+}` },
+        rules: [
+          ['标题 / 列表', 'heading / bulletListItem'],
+          ['表格 / 代码', 'table / codeBlock，保留列与语言'],
+          ['未知语法', '段落 + warning，不丢内容'],
+          ['ID', '生成稳定 block ID，供后续引用']
+        ],
+        viz: mapping(
+          ['## 三个优先级', '- 数据层：SQLite…', '- 读文档：pdf.js…', '| 阶段 | 交付 |'],
+          [['H2', '三个优先级'], ['UL', '数据层：SQLite…'], ['UL', '读文档：pdf.js…'], ['TABLE', '时间点 · 3 行', 'cols 3']]
+        ),
+        output: { lang: 'json', text: `{
+  "blocks": 24,
+  "warnings": 0
+}` },
+        sig: 'ok',
+        sigNote: 'BlockNote 有 schema；转换器要覆盖表格、代码与嵌套列表。',
+        fallback: '映射失败 → 保留原始 Markdown 作为代码块，保证内容不丢。'
+      },
+      {
+        name: '结构校验', sub: '完整性与一致性', ms: '21 ms', hold: 3900,
+        tech: ['不变量', '表格列数', '±40% 字数'],
+        title: '落库前，检查这份文档是否完整',
+        lead: '生成的内容可能缺节、空块、标题跳级；这些在落库前必须拦住。',
+        input: { lang: 'json', text: `{
+  "blocks": 24,
+  "plan": "sections[3]"
+}` },
+        rules: [
+          ['标题', '非空；至少 1 个 H2'],
+          ['空块', '不允许空段落 / 重复标题'],
+          ['表格', '有表头，列数一致'],
+          ['字数', '目标 ±40%']
+        ],
+        viz: checks([
+          ['标题非空', 'Q4 产品路线评审'],
+          ['H2 数量', '3 节，层级不跳级'],
+          ['空块', '0 个空段落'],
+          ['表格列数', '3 列 × 4 行，一致'],
+          ['总字数', '246 / 260，在目标内']
+        ]),
+        output: { lang: 'json', text: `{
+  "valid": true,
+  "retries": 0
+}` },
+        sig: 'ok',
+        sigNote: '纯规则校验；失败时只重试对应节，不重写全篇。',
+        fallback: '两次不过 → 不落库，草稿留在抽屉里可复制。'
+      },
+      {
+        name: '落页', sub: '单事务写 SQLite', ms: '26 ms', hold: 3700,
+        tech: ['SQLite 事务', 'rev 1', '自动打开'],
+        title: '一个事务，把页面写进 SQLite',
+        lead: '新页没有“应用”按钮；校验通过就直接落库并打开。',
+        input: { lang: 'json', text: `{
+  "title": "Q4 产品路线评审",
+  "blocks": 24
+}` },
+        rules: [
+          ['插入页面', 'blocks JSON + 纯文本 + rev = 1'],
+          ['版本', 'page_versions v1'],
+          ['顺序', '事务提交后再打开，避免半页'],
+          ['旧页', '零影响，不覆盖任何内容']
+        ],
+        viz: commitRows([
+          ['pages', '1 row · rev 1'],
+          ['page_versions', 'v1'],
+          ['chunks / vec', '待索引（下一步）', 'wait']
+        ], 'COMMIT · page p_528 · rev 1'),
+        output: { lang: 'json', text: `{
+  "pageId": "p_528",
+  "rev": 1,
+  "opened": true
+}` },
+        sig: 'ok',
+        sigNote: 'SQLite 事务与页面创建都是现成能力；关键是先校验后写入。',
+        fallback: '写入失败 → 回滚，草稿保留；不留下半页。'
+      },
+      {
+        name: '建索引', sub: '异步，不阻塞', ms: '860 ms', hold: 3900,
+        tech: ['chunk 300–500', 'FTS5', 'sqlite-vec'],
+        title: '页面先可用，索引随后补上',
+        lead: '索引失败不能挡住写作；它是一条后台任务，可重试、可重建。',
+        input: { lang: 'json', text: `{
+  "pageId": "p_528",
+  "blocks": 24
+}` },
+        rules: [
+          ['切块', '按标题，300–500 token，重叠 15%'],
+          ['双写', '文本 → FTS5；向量 → sqlite-vec'],
+          ['失败', '任务队列重试，不回滚页面'],
+          ['状态', '索引中 / 已索引 / 失败，可重建']
+        ],
+        viz: fanout(8, 'chunks', 'FTS5 · 8 rows', 'sqlite-vec · 8 vectors'),
+        output: { lang: 'json', text: `{
+  "chunks": 8,
+  "status": "indexed"
+}` },
+        sig: 'mid',
+        sigNote: '后台任务与增量索引是新增工程量；失败不能影响编辑与导出。',
+        fallback: '索引失败 → 页面标记「未索引」，仍可编辑。'
+      },
+      {
+        name: '重生成与版本', sub: '旧版保留', ms: '1.3 s', hold: 3700,
+        tech: ['page_versions', 'v1 / v2 / v3', '可恢复'],
+        title: '重新生成，不是覆盖',
+        lead: '每版都留快照；不满意可以回去，也可以对比。',
+        input: { lang: 'json', text: `{
+  "pageId": "p_528",
+  "action": "regenerate"
+}` },
+        rules: [
+          ['先生成后比较', '先写 page_versions 快照'],
+          ['新版本', '不覆盖旧内容'],
+          ['保留策略', '最近 N 版；可手动固定'],
+          ['已编辑', '提醒会替换当前内容']
+        ],
+        viz: versionRows([
+          { v: 'v3', s: '当前 · 11:46', m: '8 块', cur: true },
+          { v: 'v2', s: '已保留 · 11:44', m: '8 块' },
+          { v: 'v1', s: '已保留 · 11:41', m: '6 块' }
+        ]),
+        output: { lang: 'json', text: `{
+  "current": "v3",
+  "kept": ["v2", "v1"]
+}` },
+        sig: 'ok',
+        sigNote: '依赖版本历史；逻辑简单，但要保证快照写入在生成之前。',
+        fallback: '快照失败 → 中止重生成，不拿旧版冒险。'
+      }
+    ]
+  },
+
+  {
+    key: 'ingest',
+    hanzi: '收',
+    reqId: 'req_71b4',
+    meta: 'file 2.4 MB · 24 pages',
+    steps: [
+      {
+        name: '落盘与哈希', sub: 'SHA-256 内容寻址', ms: '40 ms', hold: 3500,
+        tech: ['magic 嗅探', 'SHA-256', '原子写'],
+        title: '先落盘，再解析',
+        lead: '原件是一等公民；解析结果可以重建，原件不能丢。',
+        input: { lang: 'json', text: `{
+  "name": "2026年度战略规划.pdf",
+  "bytes": 2516582
+}` },
+        rules: [
+          ['类型嗅探', '扩展名 + MIME + magic 三者一致'],
+          ['寻址', 'SHA-256 → assets/9f/2c/9f2c….pdf'],
+          ['原子写', '临时文件 + rename'],
+          ['去重', '同哈希直接复用，不重复存']
+        ],
+        viz: flowLine(fn('文件'), ar, fn('magic 嗅探'), ar, fn('SHA-256', true), ar, fn('assets/9f/2c/…')),
+        output: { lang: 'json', text: `{
+  "assetId": "a_77",
+  "hash": "9f2c…a71e",
+  "dedup": false
+}` },
+        sig: 'ok',
+        sigNote: 'Node 标准能力；补引用计数与孤立附件清理。',
+        fallback: '哈希 / 写盘失败 → 删除临时文件并报错，不留半份。'
+      },
+      {
+        name: '安全校验', sub: '类型 · 大小 · 炸弹', ms: '8 ms', hold: 3700,
+        tech: ['magic', '解压上限', '路径校验'],
+        title: '不可信文件，先过安检',
+        lead: '导入的文档是不可信输入；解析器在独立进程，权限最小化。',
+        input: { lang: 'json', text: `{
+  "name": "2026年度战略规划.pdf",
+  "bytes": 2516582
+}` },
+        rules: [
+          ['大小', '单文件 / 总量上限，超出拒绝'],
+          ['压缩炸弹', '解压比 > 100 或总量 > 1 GB 拒绝'],
+          ['路径', '只允许附件目录内，防穿越'],
+          ['可执行 / 宏', '拒绝并说明原因']
+        ],
+        viz: checks([
+          ['类型一致', '扩展名 pdf = MIME application/pdf = magic %PDF'],
+          ['大小在限', '2.4 MB / 单文件 100 MB'],
+          ['解压比', 'PDF 无嵌套压缩，通过'],
+          ['路径安全', '只写入附件目录，无 .. 段']
+        ]),
+        output: { lang: 'json', text: `{
+  "safe": true,
+  "checks": 4
+}` },
+        sig: 'ok',
+        sigNote: '校验规则固定；解析沙箱与 sidecar 隔离另算。',
+        fallback: '无法判定类型 → 拒绝，不猜测。'
+      },
+      {
+        name: '文字层检测', sub: '文字版还是扫描件', ms: '120 ms', hold: 3700,
+        tech: ['pdf.js', '0 字/页', '分支'],
+        title: '先看有没有文字层',
+        lead: '有文字层直接抽；没有才进 OCR。两条路成本差十倍。',
+        input: { lang: 'json', text: `{
+  "pages": 24,
+  "parser": "pdf.js"
+}` },
+        rules: [
+          ['逐页抽文本', '字符数 > 阈值 → 文字页'],
+          ['整本 0 字/页', '扫描件 → OCR'],
+          ['混合', '只对空白页 OCR'],
+          ['加密 / 损坏', '明确报错，不硬解']
+        ],
+        viz: pageGrid(24, 3, [1, 2, 3], [['3', '文字页'], ['21', '扫描页'], ['OCR', '下一步']]),
+        output: { lang: 'json', text: `{
+  "textPages": 3,
+  "scanPages": 21,
+  "route": "ocr"
+}` },
+        sig: 'ok',
+        sigNote: 'pdf.js 纯前端可用；这一分支不需要 Python。',
+        fallback: 'pdf.js 失败 → 转 sidecar；仍失败 → 保留原件并报错。'
+      },
+      {
+        name: 'OCR 与版面', sub: '识别 + 阅读顺序', ms: '41 s', hold: 4200,
+        tech: ['PaddleOCR', 'Docling', 'sidecar'],
+        title: '识别文字，也识别结构',
+        lead: 'OCR 给字，版面给顺序；两者一起才能变成可引用的块。',
+        input: { lang: 'json', text: `{
+  "scanPages": 21,
+  "lang": "zh",
+  "layout": true
+}` },
+        rules: [
+          ['逐页', '保留 bbox 与置信度'],
+          ['版面', '标题 / 段落 / 表格 / 阅读顺序'],
+          ['失败页', '单独重跑，不拖整本'],
+          ['隔离', '独立进程，崩溃不影响主程序']
+        ],
+        viz: pageGrid(24, 24, [1, 2, 3], [['24 / 24', '页已识别'], ['0.94', '平均置信度'], ['2', '表格区域']]),
+        output: { lang: 'json', text: `{
+  "pages": 24,
+  "confidence": 0.94,
+  "tables": 2
+}` },
+        sig: 'mid',
+        sigNote: 'PaddleOCR 中文够用；成本在模型体积与首次加载，建议按需下载。',
+        fallback: 'OCR 失败 → 保留页图与部分文本，标记“待校对”。'
+      },
+      {
+        name: '分块与元数据', sub: '页 · 坐标 · 标题路径', ms: '90 ms', hold: 3900,
+        tech: ['300–500 token', '15% 重叠', 'parser 版本'],
+        title: '引用能跳回原文，是因为块记住了坐标',
+        lead: '分块不是切字符串；每块都要带来源、页码、bbox 和解析器版本。',
+        input: { lang: 'json', text: `{
+  "pages": 24,
+  "layout": "regions"
+}` },
+        rules: [
+          ['边界', '按标题 / 段落切，300–500 token'],
+          ['重叠', '15%，避免跨块丢语义'],
+          ['元数据', 'page, bbox, headingPath, lang, parser, hash'],
+          ['表格', '整块保留，不再切碎']
+        ],
+        viz: chunkRows([
+          ['p.5', 'Q3 计划产能 12 万片/月，较 Q2 提升 20%…', 'bbox 0.12,0.34,0.88,0.41'],
+          ['p.7', '表 2 · A 7.0 / B 5.0 / C 0.8（万片/月）', 'table · bbox 0.10,0.52,0.90,0.73'],
+          ['p.7', 'B 产线良率 92%，低于目标 95%…', 'bbox 0.12,0.76,0.88,0.82']
+        ]),
+        output: { lang: 'json', text: `{
+  "chunks": 38,
+  "tables": 2
+}` },
+        sig: 'ok',
+        sigNote: '数据结构在清单 §7 已定；难点是坐标质量与表格边界。',
+        fallback: '无 bbox → 只保留页码；引用降级为“跳到页”。'
+      },
+      {
+        name: '双索引', sub: 'FTS5 + 向量', ms: '210 ms', hold: 3900,
+        tech: ['FTS5', 'sqlite-vec', '可重建'],
+        title: '同一批块，写进两套索引',
+        lead: '关键词和语义各一套；同库事务保证不会只写一半。',
+        input: { lang: 'json', text: `{
+  "chunks": 38
+}` },
+        rules: [
+          ['文本', 'FTS5：标题 / 正文 / 表格'],
+          ['向量', 'sqlite-vec，同库同事务'],
+          ['失败', '任务重试；索引可全量重建'],
+          ['换模型', '维度变化 → 必须重建']
+        ],
+        viz: fanout(38, 'chunks', 'FTS5 · 38 rows', 'sqlite-vec · 38 vectors'),
+        output: { lang: 'json', text: `{
+  "fts": 38,
+  "vectors": 38,
+  "status": "indexed"
+}` },
+        sig: 'mid',
+        sigNote: '同库事务可控；Windows 打包 sqlite-vec 要先验证。',
+        fallback: '向量写入失败 → 保留 FTS5；语义检索降级并提示。'
+      }
+    ]
+  }
+];
+
+/* ---------- 初始化 ---------- */
+function init() {
+  initTheme();
+  fillProtocols();
+
+  $$('.ftab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      beforeManual();
+      goTo(Number(tab.dataset.flow), 0);
+    });
+  });
+  prevBtn.addEventListener('click', () => { beforeManual(); goTo(state.flow, state.step - 1); });
+  nextBtn.addEventListener('click', () => { beforeManual(); goTo(state.flow, state.step + 1); });
+  playBtn.addEventListener('click', togglePlay);
+
+  window.addEventListener('keydown', e => {
+    if (e.target && e.target.closest && e.target.closest('input,textarea,[contenteditable]')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); beforeManual(); goTo(state.flow, state.step + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); beforeManual(); goTo(state.flow, state.step - 1); }
+    else if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+    else if (/^[1-4]$/.test(e.key)) { beforeManual(); goTo(Number(e.key) - 1, 0); }
+  });
+
+  let rz = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(rz);
+    rz = setTimeout(() => updateRail(state.step, false), 120);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && state.playing) {
+      state.playing = false;
+      updatePlayBtn();
+      stopHold(true);
+    }
+  });
+
+  renderRail(flows[0]);
+  setTrace(flows[0]);
+  renderStep(flows[0], 0);
+  updateControls();
+  updateRail(0, false);
+  const firstViz = $('#viz');
+  if (firstViz) firstViz.classList.add('is-on');
+
+  if (!reduceMotion && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (en.isIntersecting && state.initialStatic && !state.busy) {
+          io.disconnect();
+          setTimeout(() => {
+            if (!state.initialStatic || state.busy) return;
+            state.initialStatic = false;
+            state.playing = true;
+            updateControls();
+            goTo(0, 0);
+          }, 700);
+        }
+      });
+    }, { threshold: 0.25 });
+    io.observe($('#player'));
+  }
+}
+init();
+
+window.__demo = {
+  state,
+  flows,
+  goTo(fi, si) { beforeManual(); return goTo(fi, si); }
+};
+
+})();
+
+</script>
+</body>
+</html>

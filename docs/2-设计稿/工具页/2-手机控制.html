@@ -1,0 +1,2183 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>方寸 · 手机控制 — 高保真重做</title>
+<style>
+/* ============================================================
+   方寸 · 手机控制（工具页高保真重做）
+   结构：一条连接栏 + 一块画面 + 一条悬浮操作坞 + 一个设置抽屉。
+   设计语言沿用 设计语言.html：
+   纸灰底 + 松针绿；暗色纯黑，绿色只做强调。
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  --bg: #f4f5ef;
+  --rail: #eceee6;
+  --surface: #ffffff;
+  --surface-2: #f7f8f3;
+  --ink: #1f2823;
+  --muted: #4b564e;
+  --sub: #5f6b63;
+  --dim: #647068;
+  --line: #dde3da;
+  --line-soft: #e9ede5;
+  --line-strong: #c8d2c8;
+  --hover: #e9ede5;
+  --selected: #dee9e1;
+
+  --pine: #245742;
+  --pine-strong: #173f2f;
+  --pine-soft: #e4efe7;
+  --accent-fill: #245742;
+  --accent-fill-hover: #1b4836;
+  --accent-ink: #ffffff;
+
+  --good: #2d6a4c;
+  --warn: #8a5a1c;
+  --bad: #a33d38;
+  --blue: #3d5c7c;
+  --sand: #795a33;
+  --plum: #5b5478;
+  --slate: #4f5f63;
+
+  --tone-sage: #2d6a4c;
+  --tone-sage-soft: #e4efe7;
+  --tone-sand: #8a6428;
+  --tone-sand-soft: #f4eddc;
+  --tone-blue: #3d5c7c;
+  --tone-blue-soft: #e6edf4;
+  --tone-plum: #5b5478;
+  --tone-plum-soft: #ece9f2;
+  --tone-slate: #4f5f63;
+  --tone-slate-soft: #eaeef0;
+
+  --shadow: 0 1px 2px rgb(24 37 29 / 4%);
+  --shadow-lift: 0 18px 44px rgb(20 32 25 / 18%);
+
+  --r-lg: 12px;
+  --r-md: 9px;
+  --r-sm: 7px;
+
+  --ui: 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft YaHei', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+  --display: 'Segoe UI Variable Display', 'Segoe UI', 'Microsoft YaHei', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+  --mono: 'Cascadia Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', monospace;
+  --serif: 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'SimSun', serif;
+  --ease: cubic-bezier(.2, .7, .3, 1);
+
+  --toast-bg: #203029;
+  --toast-ink: #f2f5f0;
+
+  /* 投屏舞台固定为暗色，不随应用主题翻转 */
+  --stage: #0a0d0c;
+  --stage-line: rgba(255, 255, 255, .09);
+  --stage-ink: #eef4f0;
+  --stage-muted: #8fa39a;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #000000;
+  --rail: #0a0a0a;
+  --surface: #111111;
+  --surface-2: #171717;
+  --ink: #f2f2f2;
+  --muted: #b8b8b8;
+  --sub: #9a9a9a;
+  --dim: #7a7a7a;
+  --line: #2a2a2a;
+  --line-soft: #1d1d1d;
+  --line-strong: #3a3a3a;
+  --hover: #1c1c1c;
+  --selected: #242424;
+
+  --pine: #9bd4b6;
+  --pine-strong: #bde8d2;
+  --pine-soft: #14231b;
+  --accent-fill: #9bd4b6;
+  --accent-fill-hover: #b6e2ca;
+  --accent-ink: #0b1510;
+
+  --good: #84c9a3;
+  --warn: #d8b477;
+  --bad: #e59a95;
+  --blue: #a8c7e8;
+  --sand: #ddbe92;
+  --plum: #c8bfe6;
+  --slate: #aabdc1;
+
+  --tone-sage: #9bd4b6;
+  --tone-sage-soft: #16241c;
+  --tone-sand: #ddbe92;
+  --tone-sand-soft: #241d13;
+  --tone-blue: #a8c7e8;
+  --tone-blue-soft: #141c26;
+  --tone-plum: #c8bfe6;
+  --tone-plum-soft: #1d1928;
+  --tone-slate: #aabdc1;
+  --tone-slate-soft: #181d1f;
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 55%);
+  --shadow-lift: 0 20px 48px rgb(0 0 0 / 65%);
+
+  --toast-bg: #f2f2f2;
+  --toast-ink: #111111;
+
+  --stage: #050505;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font: 500 13.5px/1.55 var(--ui);
+  text-rendering: optimizeLegibility;
+  user-select: none;
+}
+h1, h2, h3, p { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+button { padding: 0; border: 0; background: none; cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+svg { display: block; flex: none; }
+[hidden] { display: none !important; }
+::selection { background: var(--pine-soft); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: rgb(35 42 45 / 16%);
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: rgb(35 42 45 / 28%); background-clip: content-box; }
+html[data-theme='dark'] ::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 14%); background-clip: content-box; }
+html[data-theme='dark'] ::-webkit-scrollbar-thumb:hover { background: rgb(255 255 255 / 24%); background-clip: content-box; }
+
+.icon { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.icon.sm { width: 14px; height: 14px; }
+.icon.xs { width: 12px; height: 12px; }
+.icon.fill { fill: currentColor; stroke: none; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.grow { flex: 1; min-width: 0; }
+
+/* ---------- 评审条（不属于应用） ---------- */
+
+.review {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  height: 46px;
+  padding: 0 14px;
+  border-bottom: 1px solid #232a26;
+  background: #141715;
+  color: #e8ece9;
+}
+.review-brand { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12.5px; font-weight: 600; letter-spacing: .01em; white-space: nowrap; }
+.review-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: #245742;
+  color: #fff;
+  font-family: var(--serif);
+  font-size: 12px;
+}
+.review-tag {
+  padding: 2px 7px;
+  border: 1px solid #2c4437;
+  border-radius: 999px;
+  background: #1a2620;
+  color: #9bd4b6;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .02em;
+}
+.review-tabs {
+  display: flex;
+  gap: 2px;
+  margin: 0 auto;
+  padding: 2px;
+  border: 1px solid #262d29;
+  border-radius: 8px;
+  background: #0e100f;
+}
+.review-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 6px;
+  color: #9aa59e;
+  font-size: 11.5px;
+  white-space: nowrap;
+  transition: background .14s var(--ease), color .14s var(--ease);
+}
+.review-tab i { color: #6f7c74; font: 9.5px var(--mono); font-style: normal; }
+.review-tab:hover { color: #fff; }
+.review-tab[aria-selected='true'] { background: #dfe9e2; color: #141d18; font-weight: 600; }
+.review-tab[aria-selected='true'] i { color: #51665a; }
+.review-right { display: flex; align-items: center; gap: 10px; }
+.review-note { color: #77827b; font-size: 10.5px; white-space: nowrap; }
+.review-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid #2b332e;
+  border-radius: 7px;
+  background: #171b18;
+  color: #c2cbc5;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.review-theme:hover { border-color: #3d4a42; color: #fff; }
+.review-theme .icon { width: 14px; height: 14px; }
+
+/* ---------- 应用外壳 ---------- */
+
+.app { display: flex; flex: 1; flex-direction: column; min-height: 0; background: var(--bg); }
+
+.titlebar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  height: 40px;
+  padding-left: 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--rail);
+  user-select: none;
+}
+.brandmark { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--pine); color: #fff; }
+html[data-theme='dark'] .brandmark { color: #16211b; }
+.brandmark .icon { width: 15px; height: 15px; }
+.brandname { font-size: 13.5px; font-weight: 600; letter-spacing: .1em; }
+.title-divider { width: 1px; height: 14px; margin: 0 2px; background: var(--line-strong); opacity: .7; }
+.title-page { color: var(--sub); font-size: 12px; letter-spacing: .02em; }
+.win-actions { display: flex; height: 100%; margin-left: auto; }
+.win-btn { display: grid; place-items: center; width: 46px; height: 100%; color: var(--muted); transition: background .12s var(--ease), color .12s var(--ease); }
+.win-btn .icon { width: 12px; height: 12px; stroke-width: 1.25; }
+.win-btn:hover { background: var(--hover); color: var(--ink); }
+.win-btn.close:hover { background: #c42b1c; color: #fff; }
+
+.shell { display: grid; flex: 1; grid-template-columns: 212px minmax(0, 1fr); min-height: 0; overflow: hidden; }
+
+/* ---------- 侧栏 ---------- */
+
+.sidebar { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 14px 10px 10px; border-right: 1px solid var(--line); background: var(--rail); }
+.side-scroll { flex: 1; min-height: 0; overflow: auto; }
+.nav-group { display: grid; gap: 2px; }
+.nav-label { margin: 18px 10px 6px; color: var(--sub); font-size: 11.5px; font-weight: 600; letter-spacing: .02em; }
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 35px;
+  padding: 0 9px;
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  text-align: left;
+  transition: background .14s var(--ease), color .14s var(--ease);
+}
+.nav-item:hover { background: var(--hover); color: var(--ink); }
+.nav-item.active { background: var(--selected); color: var(--ink); font-weight: 600; }
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--pine);
+}
+.nav-ico { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--muted); }
+.nav-ico .icon { width: 16px; height: 16px; }
+.nav-item:hover .nav-ico { color: var(--ink); }
+.nav-item.active .nav-ico { color: var(--pine); }
+.nav-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+.nav-count { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--surface); color: var(--sub); font: 11px/18px var(--mono); text-align: center; }
+.nav-state { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dim); }
+.nav-state.good { background: var(--good); }
+.nav-state.warn { background: var(--warn); }
+.nav-state.idle { background: var(--dim); }
+
+.tone-sage { color: var(--tone-sage); }
+.tone-sand { color: var(--tone-sand); }
+.tone-blue { color: var(--tone-blue); }
+.tone-plum { color: var(--tone-plum); }
+.tone-slate { color: var(--tone-slate); }
+
+.side-foot { flex: none; padding-top: 8px; border-top: 1px solid var(--line); }
+.side-local { display: flex; align-items: center; gap: 6px; padding: 7px 9px 2px; color: var(--sub); font-size: 11.5px; }
+.side-local .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--good); }
+
+/* ---------- 工具栏 ---------- */
+
+.workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
+.toolbar { display: flex; flex: none; align-items: center; gap: 10px; height: 54px; padding: 0 26px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.toolbar-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 9px 0 7px;
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  font-size: 12px;
+}
+.toolbar-back:hover { background: var(--hover); color: var(--ink); }
+.toolbar-back .icon { width: 15px; height: 15px; }
+.search-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: clamp(200px, 24vw, 320px);
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--sub);
+  font-size: 12px;
+  text-align: left;
+  transition: border-color .15s var(--ease), background .15s var(--ease);
+}
+.search-trigger:hover { border-color: var(--line-strong); background: var(--surface); color: var(--muted); }
+.search-trigger span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--sub);
+  font: 10.5px/1 var(--mono);
+  white-space: nowrap;
+}
+.toolbar-right { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  transition: background .14s var(--ease), color .14s var(--ease);
+}
+.icon-btn:hover { background: var(--hover); color: var(--ink); }
+.icon-btn.sm { width: 27px; height: 27px; }
+.icon-btn.sm .icon { width: 14px; height: 14px; }
+
+/* ---------- 内容与工具页头 ---------- */
+
+.main { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: auto; scrollbar-gutter: stable; }
+.content { display: flex; flex: 1; flex-direction: column; width: 100%; max-width: 1600px; min-height: 0; margin: 0 auto; padding: 18px 26px 16px; }
+
+.detail-head { display: flex; flex: none; align-items: center; gap: 12px; margin-bottom: 14px; }
+.tool-icon { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 11px; }
+.tool-icon .icon { width: 21px; height: 21px; }
+.tool-icon.phone { background: var(--tone-blue-soft); color: var(--tone-blue); }
+.detail-copy { flex: 1; min-width: 0; }
+.detail-copy h1 { margin: 0; font-family: var(--display); font-size: 24px; font-weight: 600; letter-spacing: -.5px; line-height: 1.2; }
+.detail-copy p { margin: 3px 0 0; overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.detail-actions { display: flex; align-items: center; gap: 6px; }
+.detail-favorite[aria-pressed='true'] { color: var(--pine); }
+.detail-favorite[aria-pressed='true'] .icon { fill: currentColor; }
+
+/* ---------- 通用按钮 ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background .14s var(--ease), border-color .14s var(--ease), color .14s var(--ease), opacity .14s var(--ease);
+}
+.btn:hover { border-color: var(--line-strong); background: var(--hover); }
+.btn .icon { width: 15px; height: 15px; }
+.btn.primary { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--accent-ink); }
+.btn.primary:hover { border-color: var(--accent-fill-hover); background: var(--accent-fill-hover); }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.btn.ghost:hover { background: var(--hover); color: var(--ink); }
+.btn.stop { border-color: var(--line); background: var(--surface-2); color: var(--bad); }
+.btn.stop:hover { border-color: color-mix(in srgb, var(--bad) 34%, var(--line)); background: color-mix(in srgb, var(--bad) 8%, var(--surface-2)); }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 11.5px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- 手机控制页 ---------- */
+
+.phone-page {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 420px;
+}
+
+/* 连接栏：一条就够 */
+.phone-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.device-block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 400px;
+  padding: 2px 8px 2px 2px;
+  border-radius: var(--r-md);
+  text-align: left;
+  transition: background .14s var(--ease);
+}
+.device-block:hover { background: var(--surface-2); }
+.device-ico { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--tone-blue-soft); color: var(--tone-blue); }
+.device-ico .icon { width: 18px; height: 18px; }
+.device-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.device-name { display: flex; align-items: center; gap: 4px; color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.device-name [data-device-name] { overflow: hidden; text-overflow: ellipsis; }
+.device-caret { width: 12px; height: 12px; color: var(--sub); transition: transform .18s var(--ease); }
+.device-block[aria-expanded='true'] .device-caret { transform: rotate(180deg); }
+.device-meta { overflow: hidden; color: var(--sub); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.bar-div { flex: none; width: 1px; height: 24px; background: var(--line); }
+.state-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--sub);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.state-chip i { width: 5px; height: 5px; border-radius: 50%; background: var(--dim); }
+.state-chip.good { background: var(--tone-sage-soft); color: var(--good); }
+.state-chip.good i { background: var(--good); }
+.state-chip.warn { background: var(--tone-sand-soft); color: var(--warn); }
+.state-chip.warn i { background: var(--warn); }
+.state-chip.live i { animation: breathe 2.4s var(--ease) infinite; }
+@keyframes breathe { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent); } 50% { box-shadow: 0 0 0 3px transparent; } }
+.bar-meta { overflow: hidden; color: var(--sub); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.bar-actions { display: flex; flex: none; align-items: center; gap: 6px; margin-left: auto; }
+.act { display: none; align-items: center; gap: 6px; }
+body[data-state='empty'] .act-empty { display: flex; }
+body[data-state='ready'] .act-ready { display: flex; }
+body[data-state='stream'] .act-stream { display: flex; }
+.chip-empty, .chip-ready, .chip-stream, .meta-empty, .meta-ready, .meta-stream { display: none; }
+body[data-state='empty'] .chip-empty, body[data-state='empty'] .meta-empty { display: inline-flex; }
+body[data-state='ready'] .chip-ready, body[data-state='ready'] .meta-ready { display: inline-flex; }
+body[data-state='stream'] .chip-stream, body[data-state='stream'] .meta-stream { display: inline-flex; }
+body[data-state='empty'] .chip-empty, body[data-state='empty'] .meta-empty { display: none; }
+body[data-state='empty'] .bar-div, body[data-state='empty'] .device-caret { display: none; }
+body[data-state='empty'] .device { display: none; }
+
+/* 画面与设置抽屉 */
+.phone-body { position: relative; display: flex; flex: 1; gap: 12px; min-height: 0; }
+
+/* 舞台 */
+.phone-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #1e2723;
+  border-radius: 14px;
+  background: var(--stage);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 3%), var(--shadow);
+  isolation: isolate;
+}
+.phone-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 4.5%) 1px, transparent 0);
+  background-size: 24px 24px;
+  pointer-events: none;
+}
+.phone-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(58% 52% at 50% 44%, rgb(52 110 84 / 16%), transparent 72%);
+  pointer-events: none;
+}
+
+/* 舞台顶部状态 */
+.stage-hud { position: relative; z-index: 3; display: none; flex: none; align-items: center; gap: 8px; height: 40px; padding: 0 16px; color: var(--stage-muted); font-size: 10.5px; }
+body[data-state='ready'] .stage-hud.hud-ready, body[data-state='stream'] .stage-hud.hud-stream { display: flex; }
+.hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--stage-line);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 5%);
+  color: #c9d5ce;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.hud-chip i { width: 5px; height: 5px; border-radius: 50%; background: var(--stage-muted); }
+.hud-chip.live { color: #b9e6ce; }
+.hud-chip.live i { background: #7fd3a8; animation: breathe 2.4s var(--ease) infinite; }
+.hud-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-sep { width: 1px; height: 12px; background: var(--stage-line); }
+
+/* 舞台视口 */
+.stage-viewport { position: relative; z-index: 2; display: flex; flex: 1; align-items: center; justify-content: center; min-height: 0; padding: 4px 18px 8px; }
+
+/* 空态 */
+.stage-empty { display: none; flex-direction: column; align-items: center; width: min(780px, 100%); max-height: 100%; gap: 24px; padding: 8px 16px; overflow: auto; }
+body[data-state='empty'] .stage-empty { display: flex; }
+.empty-hero { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.empty-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border: 1px solid rgb(155 212 182 / 24%);
+  border-radius: 26px;
+  background: radial-gradient(circle at 32% 22%, rgb(155 212 182 / 20%), rgb(155 212 182 / 5%));
+  color: #9bd4b6;
+  box-shadow: 0 0 0 12px rgb(155 212 182 / 3%);
+}
+.empty-art::before {
+  content: '';
+  position: absolute;
+  inset: -22px;
+  border: 1px dashed rgb(155 212 182 / 18%);
+  border-radius: 40px;
+  pointer-events: none;
+}
+.empty-art .icon { width: 37px; height: 37px; stroke-width: 1.35; }
+.empty-kicker { margin-top: 20px; color: #7fa08e; font-size: 10px; font-weight: 600; letter-spacing: .16em; }
+.empty-hero h2 { margin-top: 6px; color: var(--stage-ink); font-family: var(--display); font-size: 21px; font-weight: 600; letter-spacing: -.4px; }
+.empty-hero p { max-width: 440px; margin-top: 7px; color: #93a39b; font-size: 12px; line-height: 1.7; }
+.empty-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  width: 100%;
+  padding-top: 20px;
+  border-top: 1px solid rgb(255 255 255 / 7%);
+}
+.empty-step { display: flex; flex-direction: column; gap: 5px; min-width: 0; text-align: left; }
+.empty-step b { color: #7fa08e; font: 9.5px var(--mono); letter-spacing: .12em; }
+.empty-step strong { color: #dfe8e2; font-size: 12px; font-weight: 600; }
+.empty-step span { color: #8b9b93; font-size: 10.5px; line-height: 1.6; }
+.empty-chev { align-self: center; margin-top: 24px; color: #546b5e; }
+.empty-chev .icon { width: 13px; height: 13px; }
+.empty-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.empty-note { max-width: 560px; color: #6d7f76; font-size: 10px; line-height: 1.7; text-align: center; }
+.on-dark.btn.primary { border-color: #9bd4b6; background: #9bd4b6; color: #0b1510; }
+.on-dark.btn.primary:hover { border-color: #b6e2ca; background: #b6e2ca; }
+.on-dark.btn.ghost { color: #b9c8c0; }
+.on-dark.btn.ghost:hover { background: rgb(255 255 255 / 7%); color: #fff; }
+
+/* 手机机身 */
+.device {
+  position: relative;
+  flex: none;
+  height: min(100%, 560px);
+  aspect-ratio: 9 / 19.2;
+  padding: 6px;
+  border-radius: 30px;
+  background: linear-gradient(180deg, #343c37, #161a18 42%, #0e1110);
+  box-shadow: 0 30px 70px rgb(0 0 0 / 55%), 0 0 0 1px rgb(255 255 255 / 9%);
+  transition: filter .32s var(--ease), opacity .32s var(--ease);
+}
+body[data-state='ready'] .device { filter: brightness(.68) saturate(.85) blur(1.5px); opacity: .92; }
+.device::before { content: ''; position: absolute; top: 22%; right: -2px; width: 2px; height: 10%; border-radius: 2px; background: #2c3430; }
+.device::after { content: ''; position: absolute; top: 19%; left: -2px; width: 2px; height: 16%; border-radius: 2px; background: #2c3430; }
+.device-screen { position: relative; height: 100%; overflow: hidden; border-radius: 24px; background: #0b1511; container-type: size; }
+.punch { position: absolute; z-index: 6; top: 1.8cqh; left: 50%; width: 3.8cqw; height: 3.8cqw; border-radius: 50%; background: #050807; box-shadow: 0 0 0 1px rgb(255 255 255 / 7%); transform: translateX(-50%); }
+
+/* 手机桌面壁纸 */
+.screen-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(90% 55% at 82% 8%, rgb(155 212 182 / 48%), transparent 60%),
+    radial-gradient(80% 60% at 12% 88%, rgb(36 87 66 / 90%), transparent 65%),
+    linear-gradient(155deg, #0b221a 0%, #123a2b 42%, #1f523d 72%, #3f7259 100%);
+}
+.screen-bg::after {
+  content: '';
+  position: absolute;
+  left: -20%;
+  bottom: -18%;
+  width: 150%;
+  height: 55%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 100%, rgb(155 212 182 / 22%), transparent 70%);
+}
+.screen-orb {
+  position: absolute;
+  top: 12%;
+  right: -18%;
+  width: 58%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, rgb(238 247 240 / 50%), rgb(155 212 182 / 12%) 55%, transparent 72%);
+  filter: blur(2px);
+  opacity: .55;
+}
+.screen-orb.alt { top: auto; right: auto; bottom: 24%; left: -30%; width: 72%; opacity: .22; }
+.screen-rings {
+  position: absolute;
+  top: 18%;
+  right: -8%;
+  width: 52%;
+  aspect-ratio: 1;
+  border: 1px solid rgb(241 230 196 / 22%);
+  border-radius: 50%;
+}
+.screen-rings::before,
+.screen-rings::after { content: ''; position: absolute; border: 1px solid rgb(241 230 196 / 16%); border-radius: 50%; }
+.screen-rings::before { inset: 12%; }
+.screen-rings::after { inset: 26%; }
+
+.phone-status { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 2.2cqh 6.5cqw 0; color: #eef4f0; font-size: 4cqw; font-weight: 600; }
+.pstat { display: flex; gap: 1.6cqw; align-items: center; opacity: .92; }
+.pstat svg { width: 5cqw; height: 5cqw; fill: currentColor; }
+
+.phone-clock { position: relative; z-index: 2; padding: 4.6cqh 7.5cqw 0; color: #f2f7f3; }
+.phone-clock strong { display: block; font-family: var(--display); font-size: 14.5cqw; font-weight: 300; letter-spacing: -1.2px; line-height: 1; }
+.phone-clock span { display: block; margin-top: .8cqh; color: rgb(240 247 242 / 72%); font-size: 4cqw; }
+.phone-clock .weather { display: inline-flex; margin-top: 1.8cqh; padding: 1.2cqh 3.2cqw; border-radius: 999px; background: rgb(255 255 255 / 12%); color: #eaf3ed; font-size: 3.6cqw; backdrop-filter: blur(4px); }
+
+.phone-search { position: relative; z-index: 2; display: flex; align-items: center; gap: 2.4cqw; margin: 3.2cqh 6.5cqw 0; padding: 1.7cqh 4.2cqw; border: 1px solid rgb(255 255 255 / 12%); border-radius: 999px; background: rgb(255 255 255 / 10%); color: rgb(245 250 247 / 76%); font-size: 3.8cqw; backdrop-filter: blur(8px); }
+.phone-search .icon { width: 4.4cqw; height: 4.4cqw; }
+
+.phone-apps { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3.4cqh 1cqw; padding: 3.6cqh 5cqw 0; }
+.papp { display: flex; flex-direction: column; align-items: center; gap: 1cqh; min-width: 0; }
+.papp .pico { display: grid; place-items: center; width: 15.5cqw; max-width: 38px; aspect-ratio: 1; border-radius: 4.6cqw; color: #f4faf6; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 13%); }
+.papp .pico .icon { width: 46%; height: 46%; stroke-width: 1.6; }
+.papp span { max-width: 100%; overflow: hidden; color: rgb(245 250 247 / 82%); font-size: 3.7cqw; text-overflow: ellipsis; white-space: nowrap; }
+.pico.c-sage { background: linear-gradient(160deg, #559174, #2d6a4c); }
+.pico.c-blue { background: linear-gradient(160deg, #5d7fa6, #3d5c7c); }
+.pico.c-sand { background: linear-gradient(160deg, #a6824f, #795a33); }
+.pico.c-plum { background: linear-gradient(160deg, #7a7199, #5b5478); }
+.pico.c-slate { background: linear-gradient(160deg, #6b7c80, #4f5f63); }
+
+.phone-dock {
+  position: absolute;
+  z-index: 2;
+  right: 4.6cqw;
+  bottom: 4.6cqh;
+  left: 4.6cqw;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1cqw;
+  padding: 1.7cqh 3cqw;
+  border: 1px solid rgb(255 255 255 / 11%);
+  border-radius: 8.5cqw;
+  background: rgb(16 28 22 / 42%);
+  backdrop-filter: blur(12px);
+}
+.phone-dock .papp .pico { width: 14.5cqw; max-width: 36px; }
+.gesture { position: absolute; z-index: 3; bottom: 1.4cqh; left: 50%; width: 32%; height: 2.6px; border-radius: 999px; background: rgb(255 255 255 / 55%); transform: translateX(-50%); }
+
+/* 已就绪浮层 */
+.ready-overlay {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  left: 50%;
+  display: none;
+  width: min(300px, 78%);
+  padding: 20px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 16px;
+  background: rgb(10 15 12 / 74%);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 50%);
+  color: var(--stage-ink);
+  text-align: center;
+  backdrop-filter: blur(18px) saturate(1.1);
+  transform: translate(-50%, -50%);
+}
+body[data-state='ready'] .ready-overlay { display: block; }
+.ready-ico { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 auto 12px; border: 1px solid rgb(155 212 182 / 28%); border-radius: 13px; background: rgb(155 212 182 / 14%); color: #9bd4b6; }
+.ready-ico .icon { width: 22px; height: 22px; }
+.ready-overlay strong { display: block; font-size: 14.5px; font-weight: 600; }
+.ready-overlay p { margin: 5px 0 15px; color: #a9b8b0; font-size: 11px; }
+.ready-overlay .btn { width: 100%; height: 34px; }
+.ready-note { display: block; margin-top: 11px; color: #7f9088; font-size: 9.5px; }
+.ready-overlay { transition: opacity .18s var(--ease); }
+@media (max-width: 1520px) {
+  body[data-pop='device-pop'] .ready-overlay { opacity: 0; pointer-events: none; }
+}
+
+/* 悬浮操作坞 */
+.stage-dock { position: relative; z-index: 4; display: none; flex: none; align-items: center; justify-content: center; height: 76px; padding-bottom: 8px; }
+body[data-state='stream'] .stage-dock { display: flex; }
+.dock {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 16px;
+  background: rgb(16 21 19 / 78%);
+  box-shadow: 0 18px 44px rgb(0 0 0 / 45%), inset 0 1px 0 rgb(255 255 255 / 5%);
+  backdrop-filter: blur(16px);
+}
+.dock-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 56px;
+  height: 50px;
+  border-radius: 11px;
+  color: #b9c7c0;
+  font-size: 10px;
+  transition: background .14s var(--ease), color .14s var(--ease), transform .1s var(--ease);
+}
+.dock-btn .icon { width: 17px; height: 17px; }
+.dock-btn:hover { background: rgb(255 255 255 / 8%); color: #fff; }
+.dock-btn:active { background: rgb(255 255 255 / 14%); transform: translateY(1px); }
+.dock-btn.accent { color: #9bd4b6; }
+.dock-sep { width: 1px; height: 26px; margin: 0 5px; background: rgb(255 255 255 / 10%); }
+
+/* 设置抽屉 */
+.phone-drawer {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 0;
+  min-width: 0;
+  overflow: hidden;
+  border: 0 solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  opacity: 0;
+  transition: width .26s var(--ease), opacity .18s var(--ease);
+}
+body[data-drawer='open'] .phone-drawer { width: 340px; border-width: 1px; opacity: 1; }
+.drawer-inner { display: flex; flex-direction: column; width: 340px; height: 100%; min-height: 0; }
+.drawer-head { display: flex; flex: none; align-items: flex-start; gap: 10px; padding: 12px 12px 8px 16px; }
+.drawer-head h2 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -.2px; }
+.drawer-head p { margin: 3px 0 0; color: var(--sub); font-size: 10.5px; }
+.drawer-head .icon-btn { margin: -2px -2px 0 auto; }
+.drawer-scroll { flex: 1; min-height: 0; padding: 2px 16px 10px; overflow: auto; }
+.drawer-sec { padding: 8px 0 2px; border-top: 1px solid var(--line-soft); }
+.drawer-sec:first-child { padding-top: 4px; border-top: 0; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+.sec-head h3 { margin: 0; font-size: 12px; font-weight: 600; }
+.sec-head span { color: var(--sub); font-size: 9.5px; }
+
+.preset-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.preset {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 8px 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  text-align: left;
+  transition: border-color .14s var(--ease), background .14s var(--ease);
+}
+.preset:hover { border-color: var(--line-strong); }
+.preset span { color: var(--muted); font-size: 10.5px; }
+.preset strong { margin-top: 3px; color: var(--ink); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.preset em { color: var(--sub); font-size: 9.5px; font-style: normal; }
+.preset .icon { position: absolute; top: 7px; right: 7px; width: 12px; height: 12px; color: var(--pine); opacity: 0; }
+.preset.is-active { border-color: var(--pine); background: var(--pine-soft); }
+.preset.is-active span { color: var(--pine); }
+.preset.is-active .icon { opacity: 1; }
+
+.drawer-field { display: flex; flex-direction: column; gap: 6px; padding: 4px 0; }
+.field-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.field-top span { color: var(--ink); font-size: 11.5px; }
+.field-top em { color: var(--sub); font-size: 9.5px; font-style: normal; }
+.field-line { display: flex; align-items: center; gap: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip-btn {
+  height: 25px;
+  min-width: 30px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+.chip-btn:hover { background: var(--hover); color: var(--ink); }
+.chip-btn.is-active { border-color: var(--pine); background: var(--pine-soft); color: var(--pine); font-weight: 600; }
+.num-wrap { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.num-wrap input {
+  width: 48px;
+  height: 25px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 11px var(--mono);
+  text-align: right;
+}
+.num-wrap span { color: var(--sub); font-size: 9.5px; white-space: nowrap; }
+.num-wrap input::-webkit-outer-spin-button, .num-wrap input::-webkit-inner-spin-button { margin: 0; -webkit-appearance: none; }
+
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; border-top: 1px solid var(--line-soft); }
+.row:first-of-type { border-top: 0; }
+.row-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.row-copy span { color: var(--ink); font-size: 11.5px; }
+.row-copy em { color: var(--sub); font-size: 9.5px; font-style: normal; line-height: 1.5; }
+.select-wrap { position: relative; flex: none; }
+.select-wrap select {
+  height: 28px;
+  padding: 0 24px 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 11px;
+  appearance: none;
+  cursor: pointer;
+}
+.select-wrap .icon { position: absolute; top: 50%; right: 7px; width: 12px; height: 12px; color: var(--sub); pointer-events: none; transform: translateY(-50%); }
+
+.switch { position: relative; flex: none; width: 34px; height: 20px; border-radius: 999px; background: var(--line-strong); cursor: pointer; appearance: none; transition: background .16s var(--ease); }
+.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 22%); transition: transform .16s var(--ease); }
+.switch:checked { background: var(--pine); }
+.switch:checked::after { transform: translateX(14px); }
+
+.drawer-foot { position: relative; flex: none; padding: 8px 16px 10px; border-top: 1px solid var(--line); background: var(--surface-2); }
+.drawer-foot::before { content: ''; position: absolute; top: -18px; right: 0; left: 0; height: 18px; background: linear-gradient(to bottom, transparent, var(--surface-2)); pointer-events: none; }
+.drawer-note { display: flex; align-items: center; gap: 5px; margin-bottom: 6px; color: var(--sub); font-size: 9.5px; line-height: 1.5; }
+.drawer-note .icon { width: 12px; height: 12px; }
+.drawer-buttons { display: flex; gap: 6px; }
+.drawer-buttons .btn { flex: 1; height: 32px; }
+
+/* ---------- 浮层 ---------- */
+
+.pop {
+  position: absolute;
+  z-index: 30;
+  display: none;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lift);
+}
+.pop[data-open='true'] { display: block; animation: pop-in .16s var(--ease); }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px) scale(.995); } to { opacity: 1; transform: none; } }
+.device-pop { top: 68px; left: 0; width: min(392px, calc(100vw - 96px)); }
+.wifi-pop { top: 68px; right: 0; width: min(340px, calc(100vw - 96px)); }
+.more-pop { top: 68px; right: 0; width: 218px; padding: 5px; }
+.pop-head { display: flex; align-items: center; gap: 7px; padding: 11px 12px 8px 14px; }
+.pop-head strong { font-size: 12px; font-weight: 600; }
+.pop-head .count { color: var(--sub); font-size: 10px; }
+.pop-head .icon-btn { margin-left: auto; }
+.dev-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 14px; border-top: 1px solid var(--line-soft); text-align: left; }
+.dev-row:hover { background: var(--surface-2); }
+.dev-row[aria-selected='true'] { background: var(--pine-soft); }
+.dev-row .device-ico { width: 30px; height: 30px; border-radius: 8px; }
+.dev-row .device-ico .icon { width: 16px; height: 16px; }
+.dev-row-copy { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.dev-row-title { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 12px; font-weight: 600; }
+.dev-row-meta { overflow: hidden; color: var(--sub); font-size: 10.5px; text-overflow: ellipsis; white-space: nowrap; }
+.mini-chip { padding: 1px 6px; border-radius: 999px; background: var(--tone-sage-soft); color: var(--good); font-size: 8.5px; font-weight: 500; }
+.mini-chip.idle { border: 1px solid var(--line); background: var(--surface-2); color: var(--sub); }
+.dev-check { width: 17px; height: 17px; color: var(--pine); opacity: 0; }
+.dev-row[aria-selected='true'] .dev-check { opacity: 1; }
+.pop-note { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-top: 1px solid var(--line-soft); color: var(--sub); font-size: 10px; }
+.pop-note .icon { width: 12px; height: 12px; }
+.pop-foot { display: flex; align-items: center; gap: 6px; padding: 8px 10px 8px 14px; border-top: 1px solid var(--line); background: var(--surface-2); }
+.pop-foot .text-btn { color: var(--pine); font-size: 11px; }
+.pop-foot .text-btn:hover { text-decoration: underline; }
+.pop-foot .btn { margin-left: auto; }
+
+.wifi-body { padding: 2px 14px 14px; }
+.wifi-body label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 10.5px; }
+.wifi-input {
+  width: 100%;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: 12px var(--mono);
+}
+.wifi-input:focus { border-color: var(--pine); outline: none; box-shadow: 0 0 0 2px var(--pine-soft); }
+.wifi-input.is-error { border-color: var(--bad); box-shadow: 0 0 0 2px color-mix(in srgb, var(--bad) 12%, transparent); }
+.wifi-hint { margin-top: 6px; color: var(--sub); font-size: 10px; line-height: 1.6; }
+.wifi-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; }
+
+.menu-item { display: flex; align-items: center; gap: 8px; width: 100%; height: 31px; padding: 0 9px; border-radius: 6px; color: var(--ink); font-size: 12px; text-align: left; }
+.menu-item:hover { background: var(--hover); }
+.menu-item .icon { width: 15px; height: 15px; color: var(--sub); }
+.menu-item.danger { color: var(--bad); }
+.menu-sep { height: 1px; margin: 4px 7px; background: var(--line-soft); }
+
+/* ---------- 状态栏与提示 ---------- */
+
+.statusbar { display: flex; flex: none; align-items: center; justify-content: space-between; min-height: 26px; padding: 0 26px; border-top: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.sb-left, .sb-right { display: flex; align-items: center; gap: 7px; }
+.sb-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--good); }
+
+.toast {
+  position: fixed;
+  z-index: 90;
+  top: 154px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--toast-bg);
+  color: var(--toast-ink);
+  font-size: 12px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 25%);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -6px);
+  transition: opacity .18s var(--ease), transform .18s var(--ease);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast .icon { width: 14px; height: 14px; }
+
+/* ---------- 响应式 ---------- */
+
+/* 抽屉在窄窗口改为覆盖：垫一层暗化层，不切割画面 */
+.drawer-scrim { display: none; position: absolute; inset: 0; z-index: 15; background: rgb(4 7 5 / 42%); backdrop-filter: blur(1px); }
+
+@media (max-width: 820px) {
+  .phone-drawer { position: absolute; z-index: 20; top: 0; right: 0; bottom: 0; border-radius: 14px; box-shadow: var(--shadow-lift); }
+  body[data-drawer='open'] .phone-drawer { width: min(340px, 88%); }
+  body[data-drawer='open'] .drawer-scrim { display: block; }
+  .review-tab span { display: none; }
+  .review-tab { padding: 0 9px; }
+  .toolbar-back span { display: none; }
+}
+
+@media (max-width: 1200px) {
+  .shell { grid-template-columns: 64px minmax(0, 1fr); }
+  .sidebar { padding: 12px 8px 10px; }
+  .nav-label, .nav-text, .nav-count { display: none; }
+  .nav-item { justify-content: center; padding: 0; }
+  .nav-item.active::before { display: none; }
+  .side-scroll .nav-group { margin-top: 6px; }
+  .side-local { justify-content: center; }
+  .side-local span { display: none; }
+  .toolbar, .content { padding-right: 20px; padding-left: 20px; }
+  .statusbar { padding: 0 20px; }
+}
+
+@media (max-width: 1080px) {
+  .bar-meta { display: none !important; }
+  .device-block { max-width: 320px; }
+  .review-tag, .review-note { display: none; }
+  .hud-text.opt { display: none; }
+  body[data-drawer='open'] .stage-hud .hud-text:last-child { display: none; }
+}
+
+@media (max-width: 980px) {
+  .search-trigger { width: 190px; }
+  .dock-btn { width: 50px; }
+}
+
+@media (max-width: 840px) {
+  .empty-steps { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .empty-chev { display: none; }
+  .empty-step { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 6px; }
+  .empty-step b { grid-row: 1 / 3; padding-top: 2px; }
+}
+
+@media (max-width: 760px) {
+  .detail-copy p { display: none; }
+  .detail-favorite .txt { display: none; }
+  .search-trigger { display: none; }
+  .phone-bar { flex-wrap: wrap; }
+  .bar-meta { display: none !important; }
+  .device-block { max-width: none; }
+  .bar-actions { margin-left: auto; }
+  .stage-hud { padding: 0 12px; }
+  .hud-text.opt { display: none; }
+  .dock-btn { width: 44px; font-size: 9px; }
+}
+
+@media (max-height: 820px) {
+  .stage-empty { gap: 18px; }
+  .empty-art { width: 70px; height: 70px; border-radius: 22px; }
+  .empty-art::before { inset: -18px; border-radius: 34px; }
+  .empty-kicker { margin-top: 16px; }
+  .empty-hero h2 { font-size: 19px; }
+  .stage-dock { height: 70px; }
+}
+</style>
+</head>
+<body data-state="stream" data-drawer="closed" data-scene="3">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-logo" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.2"/><rect x="9.2" y="9.2" width="5.6" height="5.6" rx="1.3" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.6 12 4l8 6.6V19a1 1 0 0 1-1 1h-4.4v-5.6H9.4V20H5a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.4"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.6 2.5 5.1 5.6.8-4 4 .9 5.6-5-2.7-5 2.7.9-5.6-4-4 5.6-.8z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="6.4"/><path d="m15.4 15.4 4.4 4.4"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h8.4m4.2 0H20M4 17h3.4m4.2 0H20"/><circle cx="14.6" cy="7" r="2"/><circle cx="9.8" cy="17" r="2"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.6" y="9.6" width="4.8" height="4.8" rx="1"/><path d="M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.4a2 2 0 0 1 2-2h3l2 2h6a2 2 0 0 1 2 2v7.2a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M10.6 6h2.8"/><circle cx="12" cy="17.4" r=".9" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.4"/><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5"/></symbol>
+    <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5.2" y="4.6" width="13.6" height="15.4" rx="2"/><path d="M9 4.6V3.4h6v1.2M8.6 9.4h6.8M8.6 13h6.8M8.6 16.6h4.4"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><rect x="3.5" y="6.8" width="17" height="12.2" rx="2.2"/><circle cx="12" cy="13" r="3.6"/><path d="m8.4 6.8 1.3-2h4.6l1.3 2"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3.8 9.4a12.4 12.4 0 0 1 16.4 0M6.8 12.9a8.2 8.2 0 0 1 10.4 0M9.8 16.3a3.8 3.8 0 0 1 4.4 0"/><circle cx="12" cy="19.4" r=".9" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="11.4" rx="2"/><path d="M9.2 20h5.6M12 16.4V20"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3.5 12h4l2.2-6 4.2 12 2.1-6h4.5"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24"><rect x="9" y="3.2" width="6" height="5" rx="1.2"/><rect x="3.2" y="15.8" width="6" height="5" rx="1.2"/><rect x="14.8" y="15.8" width="6" height="5" rx="1.2"/><path d="M12 8.2v3.6M6.2 15.8v-2a2 2 0 0 1 2-2h7.6a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-services" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.8 12h16.4M12 3.5c2.2 2.4 3.3 5.3 3.3 8.5S14.2 18.1 12 20.5c-2.2-2.4-3.3-5.3-3.3-8.5S9.8 5.9 12 3.5z"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8.5 8-5 4 5 4M15.5 8l5 4-5 4M13.5 5l-3 14"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 7h8M8 11h8"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5"/><path d="M18.8 11a7 7 0 0 0-12-3.2L4 11m16 2-2.8 3.2A7 7 0 0 1 5.2 13"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.2 14.3A8.4 8.4 0 0 1 9.7 3.8a8.6 8.6 0 1 0 10.5 10.5z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></symbol>
+    <symbol id="i-window-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-window-max" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="1"/></symbol>
+    <symbol id="i-window-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5m6 6-6-6 6-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.2 4.2L19 7"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.4 5.4 19 12 8.4 18.6z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><rect x="12" y="12" width="7" height="5.5" rx="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m6 6-6-6 6-6"/></symbol>
+    <symbol id="i-tasks" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="5" rx="1.4"/><rect x="4" y="12" width="16" height="5" rx="1.4"/><path d="M8 20h8"/></symbol>
+    <symbol id="i-volume-up" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path d="M16 9v6M13 12h6"/></symbol>
+    <symbol id="i-volume-down" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path d="M13 12h6"/></symbol>
+    <symbol id="i-log" viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8 12h8M8 16h8"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.3" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 11v5.2"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.2"/><circle cx="9" cy="9.6" r="1.7"/><path d="m4.5 17 5-4.6 3.8 3.2 3.1-2.6 3.6 3.2"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M3.8 12h16.4M12 3.6c2.2 2.4 3.3 5.3 3.3 8.4S14.2 18 12 20.4c-2.2-2.4-3.3-5.3-3.3-8.4S9.8 6 12 3.6z"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9.5 17.5V6.2l9-2v11.3"/><circle cx="7.2" cy="17.6" r="2.4"/><circle cx="16.2" cy="15.6" r="2.4"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M4 6.2A2.2 2.2 0 0 1 6.2 4h11.6A2.2 2.2 0 0 1 20 6.2v8.1a2.2 2.2 0 0 1-2.2 2.2H10l-4.6 3.4v-3.4A2.2 2.2 0 0 1 4 14.3z"/><path d="M8.2 8.6h7.6M8.2 12h5"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M9.2 4.5 3.8 6.6v13l5.4-2.1 5.6 2.1 5.4-2.1v-13l-5.4 2.1z"/><path d="M9.2 4.5v13M14.8 6.6v13"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.4V12l3 1.9"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+    <symbol id="i-cloud-sun" viewBox="0 0 24 24"><circle cx="9" cy="8.4" r="3.2"/><path d="M9 2.6v1.8M3.2 8.4H5m1.4-4.4L7.6 5.6M14 8.4h1.8M7.6 11.2l-1.2 1.2"/><path d="M8.6 19.2a3.6 3.6 0 0 1 .4-7.2 4.7 4.7 0 0 1 9 1.4 3 3 0 0 1-.6 5.8z"/></symbol>
+    <symbol id="i-signal" viewBox="0 0 24 24"><path d="M3 18h3.2v-4.2H3zm5.2 0h3.2V9.4H8.2zm5.2 0H16.6V5h-3.2zm5.2 0h3.2V2.2h-3.2z"/></symbol>
+    <symbol id="i-wifi-full" viewBox="0 0 24 24"><path d="M12 19.6 2.4 8.2a14.2 14.2 0 0 1 19.2 0z"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2.5" y="7" width="17" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="4.5" y="9" width="12" height="6" rx="1" fill="currentColor" stroke="none"/><path d="M21.2 10.4v3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<!-- 评审条：只用于设计稿，不属于应用 -->
+<header class="review">
+  <div class="review-brand">
+    <span class="review-mark">方</span>
+    <span>方寸 · 手机控制</span>
+    <span class="review-tag">高保真重做</span>
+  </div>
+  <div class="review-tabs" role="tablist" aria-label="页面状态">
+    <button type="button" class="review-tab" data-scene="1" role="tab" aria-selected="false" title="未连接：三步引导"><i>01</i><span>未连接</span></button>
+    <button type="button" class="review-tab" data-scene="2" role="tab" aria-selected="false" title="已发现设备：多设备选择"><i>02</i><span>已发现</span></button>
+    <button type="button" class="review-tab" data-scene="3" role="tab" aria-selected="true" title="投屏中：悬浮操作坞"><i>03</i><span>投屏中</span></button>
+    <button type="button" class="review-tab" data-scene="4" role="tab" aria-selected="false" title="设置抽屉：画质与声音"><i>04</i><span>设置抽屉</span></button>
+  </div>
+  <div class="review-right">
+    <span class="review-note">2026-11-26 · 仅设计稿</span>
+    <button type="button" class="review-theme" id="review-theme">
+      <svg class="icon" aria-hidden="true"><use id="review-theme-icon" href="#i-moon"/></svg>
+      <span id="review-theme-label">纯黑</span>
+    </button>
+  </div>
+</header>
+
+<div class="app">
+  <header class="titlebar">
+    <span class="brandmark"><svg class="icon" aria-hidden="true"><use href="#i-logo"/></svg></span>
+    <span class="brandname">方寸</span>
+    <span class="title-divider"></span>
+    <span class="title-page">手机控制</span>
+    <div class="win-actions" aria-hidden="true">
+      <span class="win-btn" title="最小化"><svg class="icon"><use href="#i-window-min"/></svg></span>
+      <span class="win-btn" title="最大化"><svg class="icon"><use href="#i-window-max"/></svg></span>
+      <span class="win-btn close" title="关闭"><svg class="icon"><use href="#i-window-close"/></svg></span>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" aria-label="主导航">
+      <div class="side-scroll">
+        <nav class="nav-group" aria-label="工作空间">
+          <button type="button" class="nav-item" data-nav="workbench" title="工作台">
+            <span class="nav-ico"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></span>
+            <span class="nav-text">工作台</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="library" title="收藏">
+            <span class="nav-ico"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></span>
+            <span class="nav-text">收藏</span>
+            <span class="nav-count">8</span>
+          </button>
+        </nav>
+
+        <div class="nav-label">设备互联</div>
+        <nav class="nav-group" aria-label="设备互联">
+          <button type="button" class="nav-item" data-nav="pi" title="树莓派 — 在线">
+            <span class="nav-ico tone-sage"><svg class="icon" aria-hidden="true"><use href="#i-cpu"/></svg></span>
+            <span class="nav-text">树莓派</span>
+            <span class="nav-state good"></span>
+          </button>
+          <button type="button" class="nav-item" data-nav="files" title="文件存储 — 已连接">
+            <span class="nav-ico tone-sand"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg></span>
+            <span class="nav-text">文件存储</span>
+            <span class="nav-state good"></span>
+          </button>
+          <button type="button" class="nav-item active" id="nav-phone-item" data-nav="phone" aria-current="page" title="手机控制 — 投屏中">
+            <span class="nav-ico tone-blue"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>
+            <span class="nav-text">手机控制</span>
+            <span class="nav-state good" id="nav-phone"></span>
+          </button>
+          <button type="button" class="nav-item" data-nav="transfer" title="局域网快传">
+            <span class="nav-ico tone-blue"><svg class="icon" aria-hidden="true"><use href="#i-network"/></svg></span>
+            <span class="nav-text">局域网快传</span>
+          </button>
+        </nav>
+
+        <div class="nav-label">桌面效率</div>
+        <nav class="nav-group" aria-label="桌面效率">
+          <button type="button" class="nav-item" data-nav="wallpaper" title="音乐壁纸 — 显示中">
+            <span class="nav-ico tone-plum"><svg class="icon" aria-hidden="true"><use href="#i-disc"/></svg></span>
+            <span class="nav-text">音乐壁纸</span>
+            <span class="nav-state good"></span>
+          </button>
+          <button type="button" class="nav-item" data-nav="clipboard" title="剪贴板中心">
+            <span class="nav-ico tone-slate"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg></span>
+            <span class="nav-text">剪贴板中心</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="capture" title="截图与识别">
+            <span class="nav-ico tone-sand"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg></span>
+            <span class="nav-text">截图与识别</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="automation" title="快捷任务">
+            <span class="nav-ico tone-plum"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg></span>
+            <span class="nav-text">快捷任务</span>
+          </button>
+        </nav>
+
+        <div class="nav-label">系统与网络</div>
+        <nav class="nav-group" aria-label="系统与网络">
+          <button type="button" class="nav-item" data-nav="monitor" title="系统监控">
+            <span class="nav-ico tone-sage"><svg class="icon" aria-hidden="true"><use href="#i-activity"/></svg></span>
+            <span class="nav-text">系统监控</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="network" title="网络工具箱">
+            <span class="nav-ico tone-blue"><svg class="icon" aria-hidden="true"><use href="#i-network"/></svg></span>
+            <span class="nav-text">网络工具箱</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="services" title="个人服务导航">
+            <span class="nav-ico tone-sage"><svg class="icon" aria-hidden="true"><use href="#i-services"/></svg></span>
+            <span class="nav-text">个人服务导航</span>
+          </button>
+        </nav>
+
+        <div class="nav-label">开发与阅读</div>
+        <nav class="nav-group" aria-label="开发与阅读">
+          <button type="button" class="nav-item" data-nav="devtools" title="开发者工具">
+            <span class="nav-ico tone-slate"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg></span>
+            <span class="nav-text">开发者工具</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="reader" title="阅读器">
+            <span class="nav-ico tone-plum"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span>
+            <span class="nav-text">阅读器</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="side-foot">
+        <button type="button" class="nav-item" data-nav="settings" title="设置">
+          <span class="nav-ico"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></span>
+          <span class="nav-text">设置</span>
+        </button>
+        <div class="side-local">
+          <span class="dot"></span><span>本机工作空间</span>
+        </div>
+      </div>
+    </aside>
+
+    <section class="workspace">
+      <header class="toolbar">
+        <button type="button" class="toolbar-back" data-nav="workbench" title="返回工作台">
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+          <span>工作台</span>
+        </button>
+        <button type="button" class="search-trigger" aria-label="搜索工具和动作">
+          <svg class="icon sm" aria-hidden="true"><use href="#i-search"/></svg>
+          <span>搜索工具和动作</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+        <div class="toolbar-right">
+          <button type="button" class="icon-btn" title="工作台模块">
+            <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="theme-toggle" title="切换为纯黑模式" aria-label="切换主题">
+            <svg class="icon" aria-hidden="true"><use id="toolbar-theme-icon" href="#i-moon"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="content">
+          <header class="detail-head">
+            <span class="tool-icon phone"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>
+            <div class="detail-copy">
+              <h1>手机控制</h1>
+              <p>手机投屏与远程操控 · 支持 USB 与无线连接</p>
+            </div>
+            <div class="detail-actions">
+              <button type="button" class="btn ghost detail-favorite" id="favorite" aria-pressed="true" title="收藏">
+                <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+                <span class="txt">已收藏</span>
+              </button>
+            </div>
+          </header>
+
+          <section class="phone-page" aria-label="手机控制">
+            <!-- 一条连接栏：设备、状态、动作 -->
+            <div class="phone-bar">
+              <button type="button" class="device-block" id="device-block" aria-haspopup="dialog" aria-expanded="false" title="选择设备">
+                <span class="device-ico"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>
+                <span class="device-copy">
+                  <span class="device-name">
+                    <span data-device-name>Pixel 8 Pro</span>
+                    <svg class="device-caret" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                  </span>
+                  <span class="device-meta" data-device-meta>Android 14 · USB</span>
+                </span>
+              </button>
+              <span class="bar-div" aria-hidden="true"></span>
+              <span class="state-chip chip-empty"><i></i>未连接</span>
+              <span class="state-chip good chip-ready"><i></i>已就绪</span>
+              <span class="state-chip good live chip-stream"><i></i>投屏中</span>
+              <span class="bar-meta meta-empty">USB 或无线连接后自动发现</span>
+              <span class="bar-meta meta-ready">画质：均衡 · 60 fps · 8 Mbps</span>
+              <span class="bar-meta meta-stream">1080 × 2400 · H.264 · 8 Mbps</span>
+
+              <div class="bar-actions">
+                <div class="act act-empty">
+                  <button type="button" class="btn ghost open-wifi" title="无线连接">
+                    <svg class="icon" aria-hidden="true"><use href="#i-wifi"/></svg>
+                    <span class="txt">无线连接</span>
+                  </button>
+                  <button type="button" class="btn primary find-device" title="查找手机">
+                    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                    <span class="txt">查找手机</span>
+                  </button>
+                </div>
+                <div class="act act-ready">
+                  <button type="button" class="btn ghost find-device" title="刷新设备列表">
+                    <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+                    <span class="txt">查找设备</span>
+                  </button>
+                  <button type="button" class="btn ghost open-settings" title="画质与设备设置">
+                    <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>
+                    <span class="txt">设置</span>
+                  </button>
+                  <button type="button" class="icon-btn" data-more title="更多操作" aria-label="更多操作">
+                    <svg class="icon" aria-hidden="true"><use href="#i-more"/></svg>
+                  </button>
+                </div>
+                <div class="act act-stream">
+                  <button type="button" class="btn ghost do-popout" title="打开小窗">
+                    <svg class="icon" aria-hidden="true"><use href="#i-pip"/></svg>
+                    <span class="txt">小窗</span>
+                  </button>
+                  <button type="button" class="btn ghost open-settings" title="画质与设备设置">
+                    <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>
+                    <span class="txt">设置</span>
+                  </button>
+                  <button type="button" class="btn stop do-stop" title="停止投屏">
+                    <svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>
+                    <span class="txt">停止投屏</span>
+                  </button>
+                  <button type="button" class="icon-btn" data-more title="更多操作" aria-label="更多操作">
+                    <svg class="icon" aria-hidden="true"><use href="#i-more"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="phone-body">
+              <div class="phone-stage">
+                <div class="stage-hud hud-ready">
+                  <span class="hud-chip"><i></i>等待投屏</span>
+                  <span class="hud-text" data-hud-conn>USB 已连接 · 随时可以开始</span>
+                  <span class="grow"></span>
+                  <span class="hud-text" data-hud-size>1080 × 2400</span>
+                </div>
+                <div class="stage-hud hud-stream">
+                  <span class="hud-chip live"><i></i>投屏中</span>
+                  <span class="hud-text">画面可直接点击操作</span>
+                  <span class="hud-sep" aria-hidden="true"></span>
+                  <span class="hud-text opt">Ctrl+V 粘贴 · Alt+O 关屏</span>
+                  <span class="grow"></span>
+                  <span class="hud-text">1080 × 2400 · H.264 · 8 Mbps</span>
+                </div>
+
+                <div class="stage-viewport">
+                  <div class="stage-empty">
+                    <div class="empty-hero">
+                      <div class="empty-art"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></div>
+                      <span class="empty-kicker">手机控制</span>
+                      <h2>连接手机开始投屏</h2>
+                      <p>USB 调试或无线连接都可以。画面会出现在这里，鼠标和键盘可以直接操作手机，声音也能带回电脑。</p>
+                    </div>
+                    <div class="empty-steps">
+                      <div class="empty-step">
+                        <b>01</b>
+                        <strong>连接手机</strong>
+                        <span>USB 连接并允许调试，或填写手机 IP 无线连接。</span>
+                      </div>
+                      <span class="empty-chev" aria-hidden="true"><svg class="icon"><use href="#i-chevron-right"/></svg></span>
+                      <div class="empty-step">
+                        <b>02</b>
+                        <strong>发现并选择设备</strong>
+                        <span>连接后自动发现，多台设备可以分别投屏。</span>
+                      </div>
+                      <span class="empty-chev" aria-hidden="true"><svg class="icon"><use href="#i-chevron-right"/></svg></span>
+                      <div class="empty-step">
+                        <b>03</b>
+                        <strong>开始投屏</strong>
+                        <span>点「开始投屏」，随后用画面底部的按键直接操作。</span>
+                      </div>
+                    </div>
+                    <p class="empty-note">首次使用需在手机上允许 USB 调试；无线连接需 Android 11+，或先用 USB 开启无线调试。</p>
+                  </div>
+
+                  <div class="device" aria-hidden="true">
+                    <div class="device-screen">
+                      <div class="screen-bg"></div>
+                      <div class="screen-orb"></div>
+                      <div class="screen-orb alt"></div>
+                      <div class="screen-rings"></div>
+                      <span class="punch"></span>
+                      <div class="phone-status">
+                        <span>9:41</span>
+                        <span class="pstat">
+                          <svg aria-hidden="true"><use href="#i-signal"/></svg>
+                          <svg aria-hidden="true"><use href="#i-wifi-full"/></svg>
+                          <svg aria-hidden="true"><use href="#i-battery"/></svg>
+                        </span>
+                      </div>
+                      <div class="phone-clock">
+                        <strong>09:41</strong>
+                        <span>11月26日 周三</span>
+                        <span class="weather">18° 多云</span>
+                      </div>
+                      <div class="phone-search">
+                        <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                        <span>搜索应用、设置与文件</span>
+                      </div>
+                      <div class="phone-apps">
+                        <span class="papp"><span class="pico c-slate"><svg class="icon"><use href="#i-camera"/></svg></span><span>相机</span></span>
+                        <span class="papp"><span class="pico c-blue"><svg class="icon"><use href="#i-image"/></svg></span><span>相册</span></span>
+                        <span class="papp"><span class="pico c-sage"><svg class="icon"><use href="#i-globe"/></svg></span><span>浏览器</span></span>
+                        <span class="papp"><span class="pico c-plum"><svg class="icon"><use href="#i-music"/></svg></span><span>音乐</span></span>
+                        <span class="papp"><span class="pico c-sand"><svg class="icon"><use href="#i-folder"/></svg></span><span>文件</span></span>
+                        <span class="papp"><span class="pico c-slate"><svg class="icon"><use href="#i-settings"/></svg></span><span>设置</span></span>
+                        <span class="papp"><span class="pico c-blue"><svg class="icon"><use href="#i-cloud-sun"/></svg></span><span>天气</span></span>
+                        <span class="papp"><span class="pico c-sage"><svg class="icon"><use href="#i-calendar"/></svg></span><span>日历</span></span>
+                      </div>
+                      <div class="phone-dock">
+                        <span class="papp"><span class="pico c-sage"><svg class="icon"><use href="#i-phone"/></svg></span></span>
+                        <span class="papp"><span class="pico c-blue"><svg class="icon"><use href="#i-message"/></svg></span></span>
+                        <span class="papp"><span class="pico c-sand"><svg class="icon"><use href="#i-map"/></svg></span></span>
+                        <span class="papp"><span class="pico c-plum"><svg class="icon"><use href="#i-clock"/></svg></span></span>
+                      </div>
+                      <span class="gesture"></span>
+                    </div>
+                  </div>
+
+                  <div class="ready-overlay">
+                    <span class="ready-ico"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>
+                    <strong><span data-device-name>Pixel 8 Pro</span> 已就绪</strong>
+                    <p data-device-spec>Android 14 · USB · 1080 × 2400</p>
+                    <button type="button" class="btn primary on-dark start-stream">
+                      <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
+                      开始投屏
+                    </button>
+                    <span class="ready-note">投屏后可用画面底部的快捷按键</span>
+                  </div>
+                </div>
+
+                <div class="stage-dock">
+                  <div class="dock" role="toolbar" aria-label="快捷操作">
+                    <button type="button" class="dock-btn" data-key="返回" title="返回">
+                      <svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span>返回</span>
+                    </button>
+                    <button type="button" class="dock-btn" data-key="主页" title="主页">
+                      <svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span>主页</span>
+                    </button>
+                    <button type="button" class="dock-btn" data-key="最近任务" title="最近任务">
+                      <svg class="icon" aria-hidden="true"><use href="#i-tasks"/></svg><span>最近任务</span>
+                    </button>
+                    <span class="dock-sep" aria-hidden="true"></span>
+                    <button type="button" class="dock-btn" data-key="音量 −" title="音量 −">
+                      <svg class="icon" aria-hidden="true"><use href="#i-volume-down"/></svg><span>音量 −</span>
+                    </button>
+                    <button type="button" class="dock-btn" data-key="音量 ＋" title="音量 ＋">
+                      <svg class="icon" aria-hidden="true"><use href="#i-volume-up"/></svg><span>音量 ＋</span>
+                    </button>
+                    <button type="button" class="dock-btn" data-key="唤醒" title="唤醒手机">
+                      <svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><span>唤醒</span>
+                    </button>
+                    <span class="dock-sep" aria-hidden="true"></span>
+                    <button type="button" class="dock-btn accent" data-open-settings title="画质与设备设置">
+                      <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg><span>设置</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="drawer-scrim" id="drawer-scrim" aria-hidden="true"></div>
+
+              <!-- 设置抽屉：默认收起，不占地方 -->
+              <aside class="phone-drawer" aria-label="画面与设备设置">
+                <div class="drawer-inner">
+                  <header class="drawer-head">
+                    <div>
+                      <h2 id="drawer-title">画面与设备</h2>
+                      <p><span data-device-name>Pixel 8 Pro</span> · <span data-device-meta>Android 14 · USB</span></p>
+                    </div>
+                    <button type="button" class="icon-btn" id="drawer-close" title="收起设置" aria-label="收起设置">
+                      <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+                    </button>
+                  </header>
+
+                  <div class="drawer-scroll">
+                    <section class="drawer-sec">
+                      <div class="sec-head"><h3>画质预设</h3><span>按场景一键切换</span></div>
+                      <div class="preset-grid">
+                        <button type="button" class="preset" data-preset="smooth" data-fps="30" data-mbps="4">
+                          <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+                          <span>流畅</span><strong>30 fps</strong><em>4 Mbps</em>
+                        </button>
+                        <button type="button" class="preset is-active" data-preset="balance" data-fps="60" data-mbps="8">
+                          <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+                          <span>均衡</span><strong>60 fps</strong><em>8 Mbps</em>
+                        </button>
+                        <button type="button" class="preset" data-preset="sharp" data-fps="60" data-mbps="16">
+                          <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+                          <span>清晰</span><strong>60 fps</strong><em>16 Mbps</em>
+                        </button>
+                      </div>
+                    </section>
+
+                    <section class="drawer-sec">
+                      <div class="sec-head"><h3>高级画质</h3><span>按设备独立保存</span></div>
+
+                      <div class="drawer-field">
+                        <div class="field-top"><span>最大帧率</span><em>0 = 不限制</em></div>
+                        <div class="field-line">
+                          <div class="chips" id="fps-chips">
+                            <button type="button" class="chip-btn" data-fps="15">15</button>
+                            <button type="button" class="chip-btn" data-fps="30">30</button>
+                            <button type="button" class="chip-btn is-active" data-fps="60">60</button>
+                            <button type="button" class="chip-btn" data-fps="120">120</button>
+                            <button type="button" class="chip-btn" data-fps="0">不限</button>
+                          </div>
+                          <div class="num-wrap"><input id="fps-input" type="number" min="0" max="120" value="60" aria-label="最大帧率"><span>fps</span></div>
+                        </div>
+                      </div>
+
+                      <div class="drawer-field">
+                        <div class="field-top"><span>视频码率</span><em>1–50 Mbps</em></div>
+                        <div class="field-line">
+                          <div class="chips" id="mbps-chips">
+                            <button type="button" class="chip-btn" data-mbps="4">4</button>
+                            <button type="button" class="chip-btn is-active" data-mbps="8">8</button>
+                            <button type="button" class="chip-btn" data-mbps="16">16</button>
+                            <button type="button" class="chip-btn" data-mbps="32">32</button>
+                          </div>
+                          <div class="num-wrap"><input id="mbps-input" type="number" min="1" max="50" value="8" aria-label="视频码率"><span>Mbps</span></div>
+                        </div>
+                      </div>
+
+                      <div class="row">
+                        <div class="row-copy"><span>视频编码</span><em>H.265 更省带宽，需设备支持</em></div>
+                        <div class="select-wrap">
+                          <select id="codec-select" aria-label="视频编码">
+                            <option value="h264" selected>H.264</option>
+                            <option value="h265">H.265</option>
+                            <option value="av1">AV1</option>
+                          </select>
+                          <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                        </div>
+                      </div>
+
+                      <div class="row">
+                        <div class="row-copy"><span>投屏时保持设备唤醒</span><em>避免长时间投屏时手机自动锁屏</em></div>
+                        <input type="checkbox" class="switch" id="keep-awake" checked aria-label="投屏时保持设备唤醒">
+                      </div>
+                    </section>
+
+                    <section class="drawer-sec">
+                      <div class="sec-head"><h3>声音与屏幕</h3></div>
+                      <div class="row">
+                        <div class="row-copy"><span>电脑播放声音</span><em>手机声音从电脑输出</em></div>
+                        <input type="checkbox" class="switch" id="audio-switch" checked aria-label="电脑播放声音">
+                      </div>
+                      <div class="row">
+                        <div class="row-copy"><span>控制时关闭屏幕</span><em>手机熄屏，投屏与控制不受影响</em></div>
+                        <input type="checkbox" class="switch" id="screen-switch" aria-label="控制时关闭屏幕">
+                      </div>
+                      <div class="row">
+                        <div class="row-copy"><span>小窗模式</span><em>置顶小窗，边看边做别的事</em></div>
+                        <button type="button" class="btn sm do-popout" id="drawer-popout">打开小窗</button>
+                      </div>
+                    </section>
+                  </div>
+
+                  <footer class="drawer-foot">
+                    <p class="drawer-note">
+                      <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+                      <span id="drawer-note">投屏中修改会立即生效</span>
+                    </p>
+                    <div class="drawer-buttons">
+                      <button type="button" class="btn ghost" id="reset-quality">恢复默认</button>
+                      <button type="button" class="btn primary" id="apply-quality">应用画质</button>
+                    </div>
+                  </footer>
+                </div>
+              </aside>
+            </div>
+
+            <!-- 设备选择浮层 -->
+            <div class="pop device-pop" id="device-pop" role="dialog" aria-label="选择设备">
+              <div class="pop-head">
+                <strong>已连接设备</strong><span class="count">2 台</span>
+                <button type="button" class="icon-btn sm" id="refresh-devices" title="刷新设备列表" aria-label="刷新设备列表">
+                  <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+                </button>
+              </div>
+              <button type="button" class="dev-row" data-device="pixel" aria-selected="true">
+                <span class="device-ico"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>
+                <span class="dev-row-copy">
+                  <span class="dev-row-title">Pixel 8 Pro <span class="mini-chip">已选择</span></span>
+                  <span class="dev-row-meta">Android 14 · USB · 1080 × 2400 · 就绪</span>
+                </span>
+                <svg class="icon dev-check" aria-hidden="true"><use href="#i-check"/></svg>
+              </button>
+              <button type="button" class="dev-row" data-device="xiaomi" aria-selected="false">
+                <span class="device-ico"><svg class="icon" aria-hidden="true"><use href="#i-wifi"/></svg></span>
+                <span class="dev-row-copy">
+                  <span class="dev-row-title">Xiaomi 14 <span class="mini-chip idle">就绪</span></span>
+                  <span class="dev-row-meta">Android 15 · Wi-Fi · 192.168.1.42 · 1200 × 2670</span>
+                </span>
+                <svg class="icon dev-check" aria-hidden="true"><use href="#i-check"/></svg>
+              </button>
+              <div class="pop-note">
+                <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+                USB 与无线设备都会自动出现在这里
+              </div>
+              <div class="pop-foot">
+                <button type="button" class="text-btn open-wifi">无线连接</button>
+                <button type="button" class="btn sm" id="pop-start-all">
+                  <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>
+                  全部投屏
+                </button>
+              </div>
+            </div>
+
+            <!-- 无线连接浮层 -->
+            <div class="pop wifi-pop" id="wifi-pop" role="dialog" aria-label="无线连接">
+              <div class="pop-head">
+                <strong>无线连接</strong>
+                <button type="button" class="icon-btn sm" id="wifi-close" title="关闭" aria-label="关闭">
+                  <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+                </button>
+              </div>
+              <div class="wifi-body">
+                <label for="wifi-address">手机 IP 或 IP:5555</label>
+                <input class="wifi-input" id="wifi-address" type="text" placeholder="192.168.1.42" spellcheck="false" autocomplete="off">
+                <p class="wifi-hint" id="wifi-hint">手机与电脑需在同一网络；Android 11+ 可直接无线调试。</p>
+                <div class="wifi-actions">
+                  <button type="button" class="btn ghost" id="wifi-cancel">取消</button>
+                  <button type="button" class="btn primary" id="wifi-connect">
+                    <svg class="icon" aria-hidden="true"><use href="#i-wifi"/></svg>
+                    连接
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 更多操作 -->
+            <div class="pop more-pop" id="more-pop" role="menu" aria-label="更多操作">
+              <button type="button" class="menu-item" data-menu="all-stream"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>全部投屏</button>
+              <button type="button" class="menu-item" data-menu="all-popout"><svg class="icon" aria-hidden="true"><use href="#i-pip"/></svg>全部小窗</button>
+              <button type="button" class="menu-item" data-menu="find"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>查找设备</button>
+              <div class="menu-sep" aria-hidden="true"></div>
+              <button type="button" class="menu-item danger" data-menu="all-stop"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>全部断开</button>
+              <div class="menu-sep" aria-hidden="true"></div>
+              <button type="button" class="menu-item" data-menu="diagnostics"><svg class="icon" aria-hidden="true"><use href="#i-log"/></svg>诊断日志</button>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="statusbar">
+        <div class="sb-left"><span class="sb-dot" aria-hidden="true"></span><span>本机 · 手机控制</span></div>
+        <div class="sb-right"><span id="sb-summary">设备 2 台 · 投屏中 1 台</span></div>
+      </footer>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+  <span id="toast-text"></span>
+</div>
+<script>
+(() => {
+  const $ = (selector, root = document) => root.querySelector(selector)
+  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector))
+  const body = document.body
+
+  const devices = {
+    pixel: {
+      name: 'Pixel 8 Pro',
+      short: 'Android 14 · USB',
+      spec: 'Android 14 · USB · 1080 × 2400',
+      size: '1080 × 2400',
+      type: 'USB',
+    },
+    xiaomi: {
+      name: 'Xiaomi 14',
+      short: 'Android 15 · Wi-Fi',
+      spec: 'Android 15 · Wi-Fi · 1200 × 2670',
+      size: '1200 × 2670',
+      type: 'Wi-Fi',
+    },
+  }
+  const codecNames = { h264: 'H.264', h265: 'H.265', av1: 'AV1' }
+  const presetNames = { smooth: '流畅', balance: '均衡', sharp: '清晰', custom: '自定义' }
+
+  let current = 'pixel'
+  let state = 'stream'
+  let drawerOpen = false
+  let scene = 3
+  let quality = { fps: 60, mbps: 8, codec: 'h264', keepAwake: true }
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
+
+  let toastTimer = null
+  function toast(text) {
+    const el = $('#toast')
+    $('#toast-text').textContent = text
+    el.classList.add('show')
+    window.clearTimeout(toastTimer)
+    toastTimer = window.setTimeout(() => el.classList.remove('show'), 2200)
+  }
+
+  function presetFor(fps, mbps) {
+    if (fps === 30 && mbps === 4) return 'smooth'
+    if (fps === 60 && mbps === 8) return 'balance'
+    if (fps === 60 && mbps === 16) return 'sharp'
+    return 'custom'
+  }
+
+  function syncQuality() {
+    const { fps, mbps } = quality
+    $('#fps-input').value = String(fps)
+    $('#mbps-input').value = String(mbps)
+    $$('#fps-chips .chip-btn').forEach((chip) => {
+      chip.classList.toggle('is-active', Number(chip.dataset.fps) === fps)
+    })
+    $$('#mbps-chips .chip-btn').forEach((chip) => {
+      chip.classList.toggle('is-active', Number(chip.dataset.mbps) === mbps)
+    })
+    const preset = presetFor(fps, mbps)
+    $$('.preset').forEach((button) => {
+      button.classList.toggle('is-active', button.dataset.preset === preset)
+    })
+    const fpsLabel = fps === 0 ? '不限帧率' : `${fps} fps`
+    $('.meta-ready').textContent = `画质：${presetNames[preset]} · ${fpsLabel} · ${mbps} Mbps`
+    const summary = `${devices[current].size} · ${codecNames[quality.codec]} · ${mbps} Mbps`
+    $('.meta-stream').textContent = summary
+    $$('[data-hud-size]').forEach((el) => {
+      el.textContent = devices[current].size
+    })
+    const hudTexts = $$('.hud-stream .hud-text')
+    if (hudTexts.length > 0) hudTexts[hudTexts.length - 1].textContent = summary
+  }
+
+  function syncDeviceText() {
+    const empty = state === 'empty'
+    const device = devices[current]
+    $$('[data-device-name]').forEach((el) => {
+      el.textContent = empty ? '未发现设备' : device.name
+    })
+    $$('[data-device-meta]').forEach((el) => {
+      el.textContent = empty ? '等待连接' : device.short
+    })
+    $$('[data-device-spec]').forEach((el) => {
+      el.textContent = empty ? 'USB 或无线连接后自动发现' : device.spec
+    })
+    $$('[data-hud-conn]').forEach((el) => {
+      el.textContent = `${device.type} 已连接 · 随时可以开始`
+    })
+    $$('.dev-row').forEach((row) => {
+      const selected = row.dataset.device === current
+      row.setAttribute('aria-selected', String(selected))
+      const chip = row.querySelector('.mini-chip')
+      if (chip !== null) {
+        chip.textContent = selected ? '已选择' : '就绪'
+        chip.classList.toggle('idle', !selected)
+      }
+    })
+  }
+
+  function closePops(except) {
+    ;['device-pop', 'wifi-pop', 'more-pop'].forEach((id) => {
+      if (id === except) return
+      const pop = document.getElementById(id)
+      if (pop !== null) pop.dataset.open = 'false'
+    })
+    if (except !== 'device-pop') $('#device-block').setAttribute('aria-expanded', 'false')
+    body.dataset.pop = except ?? ''
+  }
+
+  function openPop(id) {
+    closePops(id)
+    const pop = document.getElementById(id)
+    if (pop !== null) pop.dataset.open = 'true'
+    if (id === 'device-pop') $('#device-block').setAttribute('aria-expanded', 'true')
+    body.dataset.pop = id
+  }
+
+  function togglePop(id) {
+    const pop = document.getElementById(id)
+    if (pop !== null && pop.dataset.open === 'true') closePops()
+    else openPop(id)
+  }
+
+  function applyState() {
+    body.dataset.state = state
+    body.dataset.drawer = drawerOpen ? 'open' : 'closed'
+    syncDeviceText()
+    syncQuality()
+
+    const nav = $('#nav-phone')
+    nav.className = `nav-state ${state === 'empty' ? 'idle' : state === 'ready' ? 'warn' : 'good'}`
+    $('#nav-phone-item').title =
+      state === 'empty' ? '手机控制 — 未连接' : state === 'ready' ? '手机控制 — 已发现设备' : '手机控制 — 投屏中'
+    $('#sb-summary').textContent =
+      state === 'empty' ? '设备 0 台 · 未投屏' : state === 'ready' ? '设备 2 台 · 待投屏' : '设备 2 台 · 投屏中 1 台'
+
+    $('#drawer-title').textContent = state === 'stream' ? '画面与设备' : '画质设置'
+    $('#drawer-note').textContent = state === 'stream' ? '投屏中修改会立即生效' : '保存后，下次投屏生效'
+    $('#apply-quality').textContent = state === 'stream' ? '应用画质' : '保存设置'
+    const popout = $('#drawer-popout')
+    popout.disabled = state !== 'stream'
+    popout.title = state === 'stream' ? '' : '投屏后才能打开小窗'
+
+    if (state === 'empty') {
+      drawerOpen = false
+      body.dataset.drawer = 'closed'
+      closePops()
+    }
+  }
+
+  function setActiveTab(n) {
+    $$('.review-tab').forEach((tab) => {
+      tab.setAttribute('aria-selected', String(Number(tab.dataset.scene) === n))
+    })
+  }
+
+  const sceneMap = {
+    1: { state: 'empty', drawer: false, pop: null },
+    2: { state: 'ready', drawer: false, pop: 'device-pop' },
+    3: { state: 'stream', drawer: false, pop: null },
+    4: { state: 'stream', drawer: true, pop: null },
+  }
+
+  function setScene(n) {
+    const target = sceneMap[n]
+    scene = n
+    state = target.state
+    drawerOpen = target.drawer
+    body.dataset.scene = String(n)
+    closePops()
+    applyState()
+    if (target.pop !== null) openPop(target.pop)
+    setActiveTab(n)
+  }
+
+  function openSettings() {
+    if (state === 'empty') return
+    closePops()
+    drawerOpen = true
+    applyState()
+    if (scene === 3 || scene === 4) {
+      scene = 4
+      setActiveTab(4)
+    }
+  }
+
+  function closeSettings() {
+    drawerOpen = false
+    applyState()
+    if (scene === 4) {
+      scene = 3
+      setActiveTab(3)
+    }
+  }
+
+  function startStream() {
+    if (state !== 'ready') return
+    toast(`正在连接 ${devices[current].name}…`)
+    const buttons = $$('.start-stream, .find-device')
+    buttons.forEach((button) => {
+      button.disabled = true
+    })
+    window.setTimeout(() => {
+      buttons.forEach((button) => {
+        button.disabled = false
+      })
+      setScene(3)
+      toast('已开始投屏')
+    }, 800)
+  }
+
+  function findDevices() {
+    if (state !== 'empty') {
+      toast('设备列表已刷新')
+      return
+    }
+    toast('正在查找手机…')
+    const buttons = $$('.find-device')
+    buttons.forEach((button) => {
+      button.disabled = true
+    })
+    window.setTimeout(() => {
+      buttons.forEach((button) => {
+        button.disabled = false
+      })
+      if (state === 'empty') setScene(2)
+      toast('已发现 2 台设备')
+    }, 900)
+  }
+
+  function connectWifi() {
+    const input = $('#wifi-address')
+    const value = input.value.trim()
+    if (value === '') {
+      input.classList.add('is-error')
+      $('#wifi-hint').textContent = '请输入手机 IP，例如 192.168.1.42'
+      input.focus()
+      return
+    }
+    toast(`正在连接 ${value}…`)
+    window.setTimeout(() => {
+      closePops()
+      setScene(2)
+      toast(`已连接 ${value}${value.includes(':') ? '' : ':5555'}`)
+    }, 900)
+  }
+
+  // 评审条
+  $$('.review-tab').forEach((tab) => {
+    tab.addEventListener('click', () => setScene(Number(tab.dataset.scene)))
+  })
+
+  // 主题
+  function setTheme(theme) {
+    const dark = theme === 'dark'
+    document.documentElement.dataset.theme = theme
+    $('#review-theme-label').textContent = dark ? '浅色' : '纯黑'
+    for (const id of ['review-theme-icon', 'toolbar-theme-icon']) {
+      const use = document.getElementById(id)
+      if (use !== null) use.setAttribute('href', dark ? '#i-sun' : '#i-moon')
+    }
+    $('#theme-toggle').title = dark ? '切换为浅色模式' : '切换为纯黑模式'
+  }
+  $('#review-theme').addEventListener('click', () => {
+    setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')
+  })
+  $('#theme-toggle').addEventListener('click', () => {
+    setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')
+  })
+
+  // 设备与连接
+  $('#device-block').addEventListener('click', (event) => {
+    event.stopPropagation()
+    if (state === 'empty') {
+      toast('先查找手机，或使用无线连接')
+      return
+    }
+    togglePop('device-pop')
+  })
+
+  $$('.dev-row').forEach((row) => {
+    row.addEventListener('click', () => {
+      current = row.dataset.device
+      syncDeviceText()
+      syncQuality()
+      closePops()
+      toast(`已选择 ${devices[current].name}`)
+    })
+  })
+
+  $('#refresh-devices').addEventListener('click', () => toast('设备列表已刷新'))
+
+  $$('.find-device').forEach((button) => {
+    button.addEventListener('click', findDevices)
+  })
+
+  $('#pop-start-all').addEventListener('click', () => {
+    closePops()
+    setScene(3)
+    toast('已开始 2 台设备投屏')
+  })
+
+  // 更多菜单
+  $$('[data-more]').forEach((button) => {
+    button.addEventListener('click', (event) => {
+      event.stopPropagation()
+      togglePop('more-pop')
+    })
+  })
+
+  $$('.menu-item').forEach((item) => {
+    item.addEventListener('click', () => {
+      const action = item.dataset.menu
+      closePops()
+      if (action === 'all-stream') {
+        setScene(3)
+        toast('已开始 2 台设备投屏')
+      } else if (action === 'all-popout') {
+        toast('2 台设备已切到小窗')
+      } else if (action === 'find') {
+        findDevices()
+      } else if (action === 'all-stop') {
+        if (state === 'stream') setScene(2)
+        toast('已断开全部设备')
+      } else if (action === 'diagnostics') {
+        toast('正在打开诊断日志…')
+      }
+    })
+  })
+
+  // 无线连接
+  $$('.open-wifi').forEach((button) => {
+    button.addEventListener('click', (event) => {
+      event.stopPropagation()
+      openPop('wifi-pop')
+      window.setTimeout(() => $('#wifi-address').focus(), 40)
+    })
+  })
+  $('#wifi-close').addEventListener('click', () => closePops())
+  $('#wifi-cancel').addEventListener('click', () => closePops())
+  $('#wifi-connect').addEventListener('click', connectWifi)
+  $('#wifi-address').addEventListener('input', () => {
+    $('#wifi-address').classList.remove('is-error')
+    $('#wifi-hint').textContent = '手机与电脑需在同一网络；Android 11+ 可直接无线调试。'
+  })
+  $('#wifi-address').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') connectWifi()
+  })
+
+  // 投屏开始 / 停止 / 小窗
+  $$('.start-stream').forEach((button) => {
+    button.addEventListener('click', startStream)
+  })
+  $$('.do-stop').forEach((button) => {
+    button.addEventListener('click', () => {
+      setScene(2)
+      toast('已停止投屏')
+    })
+  })
+  $$('.do-popout').forEach((button) => {
+    button.addEventListener('click', () => toast('已切到小窗模式'))
+  })
+
+  // 设置抽屉
+  $$('.open-settings, [data-open-settings]').forEach((button) => {
+    button.addEventListener('click', openSettings)
+  })
+  $('#drawer-close').addEventListener('click', closeSettings)
+  $('#drawer-scrim').addEventListener('click', closeSettings)
+
+  // 画质
+  $$('.preset').forEach((button) => {
+    button.addEventListener('click', () => {
+      quality.fps = Number(button.dataset.fps)
+      quality.mbps = Number(button.dataset.mbps)
+      syncQuality()
+      toast(`已选择「${presetNames[button.dataset.preset]}」预设`)
+    })
+  })
+  $$('#fps-chips .chip-btn').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      quality.fps = Number(chip.dataset.fps)
+      syncQuality()
+    })
+  })
+  $$('#mbps-chips .chip-btn').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      quality.mbps = Number(chip.dataset.mbps)
+      syncQuality()
+    })
+  })
+  $('#fps-input').addEventListener('change', (event) => {
+    const value = Number(event.target.value)
+    if (!Number.isFinite(value)) return
+    quality.fps = clamp(Math.round(value), 0, 120)
+    syncQuality()
+  })
+  $('#mbps-input').addEventListener('change', (event) => {
+    const value = Number(event.target.value)
+    if (!Number.isFinite(value)) return
+    quality.mbps = clamp(Math.round(value), 1, 50)
+    syncQuality()
+  })
+  $('#codec-select').addEventListener('change', (event) => {
+    quality.codec = event.target.value
+    syncQuality()
+  })
+  $('#apply-quality').addEventListener('click', () => {
+    syncQuality()
+    toast(state === 'stream' ? '画质已应用' : '画质设置已保存，下次投屏生效')
+  })
+  $('#reset-quality').addEventListener('click', () => {
+    quality = { fps: 60, mbps: 8, codec: 'h264', keepAwake: true }
+    $('#codec-select').value = 'h264'
+    $('#keep-awake').checked = true
+    syncQuality()
+    toast('已恢复默认画质')
+  })
+
+  $('#audio-switch').addEventListener('change', (event) => {
+    toast(event.target.checked ? '电脑播放声音已开启' : '电脑播放声音已关闭')
+  })
+  $('#screen-switch').addEventListener('change', (event) => {
+    toast(event.target.checked ? '已关闭手机屏幕 · Alt+O 可切换' : '手机屏幕已点亮')
+  })
+  $('#keep-awake').addEventListener('change', (event) => {
+    quality.keepAwake = event.target.checked
+  })
+
+  // 快捷按键
+  $$('.dock-btn[data-key]').forEach((button) => {
+    button.addEventListener('click', () => {
+      toast(`已发送「${button.dataset.key}」到 ${devices[current].name}`)
+    })
+  })
+
+  // 收藏
+  const favorite = $('#favorite')
+  favorite.addEventListener('click', () => {
+    const pressed = favorite.getAttribute('aria-pressed') !== 'true'
+    favorite.setAttribute('aria-pressed', String(pressed))
+    favorite.querySelector('.txt').textContent = pressed ? '已收藏' : '收藏'
+    toast(pressed ? '已收藏「手机控制」' : '已取消收藏')
+  })
+
+  // 其它导航只做提示：本稿只覆盖手机控制页
+  $$('[data-nav]').forEach((item) => {
+    if (item.dataset.nav === 'phone') return
+    item.addEventListener('click', () => toast('本稿只重做「手机控制」页，其它页面保持现状'))
+  })
+
+  // 点击空白收起浮层
+  document.addEventListener('click', (event) => {
+    if (event.target.closest('.review') !== null) return
+    if (event.target.closest('.pop') !== null) return
+    if (event.target.closest('#device-block') !== null) return
+    if (event.target.closest('[data-more]') !== null) return
+    if (event.target.closest('.open-wifi') !== null) return
+    closePops()
+  })
+
+  // 评审快捷键：1–4 切状态，T 切主题，Esc 收起浮层
+  document.addEventListener('keydown', (event) => {
+    if (event.target.matches('input, select, textarea') === true) return
+    if (['1', '2', '3', '4'].includes(event.key)) {
+      setScene(Number(event.key))
+      return
+    }
+    if (event.key.toLowerCase() === 't') {
+      setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')
+      return
+    }
+    if (event.key === 'Escape') closePops()
+  })
+
+  applyState()
+  body.dataset.scene = String(scene)
+  setActiveTab(scene)
+})()
+</script>
+<script src="0-嵌入.js"></script>
+</body>
+</html>

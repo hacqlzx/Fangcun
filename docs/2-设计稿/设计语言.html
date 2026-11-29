@@ -1,0 +1,1148 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>方寸 · 设计语言</title>
+<style>
+/* ============================================================
+   方寸设计语言
+   纸灰底 + 松针绿；暗色为纯黑，绿色只做强调。
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  --bg: #f4f5ef;
+  --rail: #eceee6;
+  --surface: #ffffff;
+  --surface-2: #f7f8f3;
+  --ink: #1f2823;
+  --muted: #4b564e;
+  --sub: #5f6b63;
+  --dim: #647068;
+  --line: #dde3da;
+  --line-soft: #e9ede5;
+  --line-strong: #c8d2c8;
+  --hover: #e9ede5;
+  --selected: #dee9e1;
+
+  --pine: #245742;
+  --pine-strong: #173f2f;
+  --pine-soft: #e4efe7;
+  --accent-fill: #245742;
+  --accent-fill-hover: #1b4836;
+  --accent-ink: #ffffff;
+
+  --good: #2d6a4c;
+  --warn: #8a5a1c;
+  --bad: #a33d38;
+  --blue: #3d5c7c;
+  --sand: #795a33;
+  --plum: #5b5478;
+  --slate: #4f5f63;
+
+  --tone-sage: #2d6a4c;
+  --tone-sage-soft: #e4efe7;
+  --tone-sand: #8a6428;
+  --tone-sand-soft: #f4eddc;
+  --tone-blue: #3d5c7c;
+  --tone-blue-soft: #e6edf4;
+  --tone-plum: #5b5478;
+  --tone-plum-soft: #ece9f2;
+  --tone-slate: #4f5f63;
+  --tone-slate-soft: #eaeef0;
+
+  --shadow: 0 1px 2px rgb(24 37 29 / 4%);
+  --shadow-lift: 0 18px 44px rgb(20 32 25 / 18%);
+
+  --r-lg: 12px;
+  --r-md: 9px;
+  --r-sm: 7px;
+
+  --ui: 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft YaHei', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+  --display: 'Segoe UI Variable Display', 'Segoe UI', 'Microsoft YaHei', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+  --mono: 'Cascadia Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', monospace;
+  --serif: 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'SimSun', serif;
+  --ease: cubic-bezier(.2, .7, .3, 1);
+
+  --toast-bg: #203029;
+  --toast-ink: #f2f5f0;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* 纯黑：表面只用中性灰阶 */
+  --bg: #000000;
+  --rail: #0a0a0a;
+  --surface: #111111;
+  --surface-2: #171717;
+  --ink: #f2f2f2;
+  --muted: #b8b8b8;
+  --sub: #9a9a9a;
+  --dim: #7a7a7a;
+  --line: #2a2a2a;
+  --line-soft: #1d1d1d;
+  --line-strong: #3a3a3a;
+  --hover: #1c1c1c;
+  --selected: #242424;
+
+  --pine: #9bd4b6;
+  --pine-strong: #bde8d2;
+  --pine-soft: #14231b;
+  --accent-fill: #9bd4b6;
+  --accent-fill-hover: #b6e2ca;
+  --accent-ink: #0b1510;
+
+  --good: #84c9a3;
+  --warn: #d8b477;
+  --bad: #e59a95;
+  --blue: #a8c7e8;
+  --sand: #ddbe92;
+  --plum: #c8bfe6;
+  --slate: #aabdc1;
+
+  --tone-sage: #9bd4b6;
+  --tone-sage-soft: #16241c;
+  --tone-sand: #ddbe92;
+  --tone-sand-soft: #241d13;
+  --tone-blue: #a8c7e8;
+  --tone-blue-soft: #141c26;
+  --tone-plum: #c8bfe6;
+  --tone-plum-soft: #1d1928;
+  --tone-slate: #aabdc1;
+  --tone-slate-soft: #181d1f;
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 55%);
+  --shadow-lift: 0 20px 48px rgb(0 0 0 / 65%);
+
+  --toast-bg: #f2f2f2;
+  --toast-ink: #111111;
+}
+
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 500 13.5px/1.6 var(--ui);
+  text-rendering: optimizeLegibility;
+  user-select: text;
+}
+a { color: var(--pine); text-decoration: none; }
+a:hover { color: var(--pine-strong); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3, h4, p { margin: 0; }
+code, kbd, .mono { font-family: var(--mono); }
+[hidden] { display: none !important; }
+::selection { background: var(--pine-soft); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: rgb(35 42 45 / 16%);
+  background-clip: content-box;
+}
+html[data-theme='dark'] ::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 16%); background-clip: content-box; }
+
+/* ---------- 顶栏 ---------- */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  padding: 0 26px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+}
+.brand { display: flex; align-items: center; gap: 9px; color: var(--ink); font-weight: 600; letter-spacing: .5px; }
+.brand:hover { color: var(--ink); }
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--bg);
+  font-family: var(--serif);
+  font-size: 13px;
+}
+.crumb { color: var(--muted); font-size: 12px; }
+.crumb::before { content: '/'; margin-right: 10px; color: var(--line-strong); }
+.top-spacer { flex: 1; }
+.top-link { color: var(--muted); font-size: 11.5px; }
+.top-link:hover { color: var(--ink); }
+.theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+}
+.theme-btn:hover { border-color: var(--line-strong); color: var(--ink); }
+
+/* ---------- 布局 ---------- */
+
+.layout {
+  display: grid;
+  grid-template-columns: 204px minmax(0, 1fr);
+  gap: 38px;
+  width: min(1280px, 100%);
+  margin: 0 auto;
+  padding: 34px 30px 72px;
+}
+.side { position: sticky; top: 84px; align-self: start; }
+.side nav { display: flex; flex-direction: column; gap: 1px; }
+.side a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.side a:hover { background: var(--hover); color: var(--ink); }
+.side a.active { background: var(--selected); color: var(--ink); font-weight: 600; }
+.side a span { color: var(--dim); font: 10px var(--mono); }
+.side-foot {
+  margin-top: 20px;
+  padding: 12px 10px 0;
+  border-top: 1px solid var(--line);
+  color: var(--sub);
+  font-size: 10px;
+  line-height: 1.8;
+}
+.doc { min-width: 0; }
+.doc > section { margin-top: 46px; scroll-margin-top: 78px; }
+.doc > section:first-child { margin-top: 0; }
+.section-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+.section-head h2 { font-size: 18px; font-weight: 600; letter-spacing: -.3px; }
+.section-head span { color: var(--dim); font: 10px var(--mono); }
+.lead { max-width: 720px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+.lead + .lead { margin-top: 6px; }
+
+/* ---------- Hero ---------- */
+
+.hero { padding: 8px 0 2px; }
+.hero h1 {
+  font-family: var(--display);
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -1.4px;
+  line-height: 1.15;
+}
+.hero p { max-width: 680px; margin-top: 12px; color: var(--muted); font-size: 13px; line-height: 1.8; }
+.hero-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 10.5px;
+}
+.chip i { width: 5px; height: 5px; border-radius: 50%; background: var(--pine); }
+
+/* ---------- 原则 ---------- */
+
+.principle-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.principle {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.principle span { color: var(--dim); font: 10px var(--mono); }
+.principle h3 { margin: 8px 0 6px; font-size: 13px; font-weight: 600; }
+.principle p { color: var(--muted); font-size: 11px; line-height: 1.7; }
+
+/* ---------- 色彩 ---------- */
+
+.palette-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 18px 0 8px; }
+.palette-title strong { font-size: 12px; font-weight: 600; }
+.palette-title span { color: var(--sub); font-size: 10.5px; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(142px, 1fr)); gap: 9px; }
+.swatch-card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.swatch { height: 54px; background: var(--sw); border-bottom: 1px solid var(--line-soft); }
+.swatch-meta { padding: 7px 10px 8px; }
+.swatch-meta strong { display: block; font-size: 10.5px; font-weight: 600; }
+.swatch-meta span { display: block; margin-top: 2px; color: var(--sub); font: 9.5px/1.4 var(--mono); }
+.swatch-note { margin-top: 8px; color: var(--sub); font-size: 10.5px; line-height: 1.7; }
+.tone-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.tone {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+}
+.tone i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+/* ---------- 字体 ---------- */
+
+.type-table { overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.type-row { display: grid; grid-template-columns: 132px 1fr 150px; gap: 16px; padding: 14px 16px; border-top: 1px solid var(--line-soft); align-items: baseline; }
+.type-row:first-child { border-top: 0; }
+.type-row .label { color: var(--sub); font: 10px var(--mono); }
+.type-row .sample { min-width: 0; }
+.type-row .value { color: var(--sub); font: 9.5px/1.6 var(--mono); text-align: right; }
+.type-display { font-family: var(--display); font-size: 27px; font-weight: 600; letter-spacing: -.7px; }
+.type-h2 { font-size: 14px; font-weight: 600; }
+.type-body { font-size: 13.5px; }
+.type-caption { color: var(--muted); font-size: 11.5px; }
+.type-micro { color: var(--sub); font-size: 10.5px; letter-spacing: .08em; }
+.type-mono { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.stack-list { display: flex; flex-direction: column; gap: 10px; }
+.stack-item { display: grid; grid-template-columns: 112px 1fr; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.stack-item strong { font-size: 11px; font-weight: 600; }
+.stack-item code { display: block; margin-top: 3px; color: var(--sub); font-size: 9.5px; }
+.stack-item p { color: var(--muted); font-size: 11px; line-height: 1.7; }
+
+/* ---------- 间距 / 圆角 ---------- */
+
+.scale { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; padding: 18px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.scale-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.scale-block { width: 44px; border-radius: 3px; background: var(--pine-soft); border: 1px solid var(--pine); }
+.scale-item span { color: var(--sub); font: 9px var(--mono); }
+.radius-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.radius {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 54px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--sub);
+  font: 9.5px var(--mono);
+}
+.radius.r1 { border-radius: var(--r-lg); }
+.radius.r2 { border-radius: var(--r-md); }
+.radius.r3 { border-radius: var(--r-sm); }
+.radius.r4 { border-radius: 999px; }
+
+/* ---------- 边框 / 阴影 ---------- */
+
+.rule-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.rule-card { padding: 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.rule-card h3 { font-size: 12px; font-weight: 600; }
+.rule-card p { margin-top: 5px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+.rule-card .sample-box { margin-top: 12px; padding: 14px; border-radius: var(--r-md); background: var(--surface-2); }
+.rule-card .sample-box.hairline { border: 1px solid var(--line); }
+.rule-card .sample-box.lifted { box-shadow: var(--shadow-lift); background: var(--surface); }
+
+/* ---------- 组件 ---------- */
+
+.component-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.demo { padding: 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.demo.wide { grid-column: 1 / -1; }
+.demo-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.demo-head h3 { font-size: 12px; font-weight: 600; }
+.demo-head span { color: var(--dim); font: 9.5px var(--mono); }
+.demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.demo-note { margin-top: 12px; color: var(--sub); font-size: 10px; line-height: 1.7; }
+.icon-spec { display: inline-flex; flex-direction: column; align-items: center; gap: 5px; width: 48px; color: var(--muted); font-size: 9px; }
+.icon-spec svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.icon-spec:hover { color: var(--ink); }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 500;
+  transition: background .14s var(--ease), border-color .14s var(--ease), color .14s var(--ease);
+}
+.btn:hover { border-color: var(--line-strong); background: var(--hover); }
+.btn.primary { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--accent-ink); }
+.btn.primary:hover { border-color: var(--accent-fill-hover); background: var(--accent-fill-hover); }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.btn.ghost:hover { background: var(--hover); color: var(--ink); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--muted);
+}
+.icon-btn:hover { border-color: var(--line-strong); color: var(--ink); }
+.icon-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.search-demo { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); color: var(--sub); font-size: 11px; }
+.search-demo svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.search-demo input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 11px; }
+.search-demo kbd { padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--sub); font: 9px var(--mono); }
+.seg { display: inline-flex; padding: 2px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); }
+.seg button { min-height: 24px; padding: 0 9px; border: 0; border-radius: 5px; background: none; color: var(--muted); font-size: 10.5px; }
+.seg button[aria-pressed='true'] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
+.status { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: 10.5px; }
+.status i { width: 5px; height: 5px; border-radius: 50%; background: var(--good); }
+.status.warn i { background: var(--warn); }
+.status.bad i { background: var(--bad); }
+.status.muted i { background: var(--dim); }
+.tag { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 9px; border-radius: 999px; background: var(--surface-2); color: var(--sub); font-size: 10.5px; white-space: nowrap; }
+.tag i { width: 5px; height: 5px; border-radius: 50%; background: var(--dim); }
+.tag.good { background: var(--tone-sage-soft); color: var(--good); }
+.tag.good i { background: var(--good); }
+.tag.warn { background: var(--tone-sand-soft); color: var(--warn); }
+.tag.warn i { background: var(--warn); }
+.tag.accent { background: var(--pine-soft); color: var(--pine); }
+.tag.accent i { background: var(--pine); }
+.menu-demo { width: 190px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow-lift); }
+.menu-item { display: flex; width: 100%; height: 31px; align-items: center; gap: 8px; padding: 0 9px; border-radius: 6px; background: none; color: var(--ink); font-size: 10.5px; text-align: left; }
+.menu-item:hover { background: var(--hover); }
+.menu-item .ico { display: grid; flex: none; place-items: center; color: var(--sub); }
+.menu-item.danger { color: var(--bad); }
+.menu-sep { height: 1px; margin: 4px 7px; background: var(--line-soft); }
+.switch { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10.5px; cursor: pointer; }
+.switch input { position: absolute; opacity: 0; pointer-events: none; }
+.switch .track { position: relative; width: 26px; height: 15px; border-radius: 9px; background: var(--line-strong); transition: background .18s var(--ease); }
+.switch .track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: var(--surface); transition: transform .18s var(--ease); }
+.switch input:checked + .track { background: var(--pine); }
+.switch input:checked + .track::after { transform: translateX(11px); }
+.switch input:focus-visible + .track { outline: 2px solid var(--pine); outline-offset: 2px; }
+.check { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10.5px; }
+.check input { accent-color: var(--pine); }
+.field-demo { display: flex; flex-direction: column; gap: 5px; width: 100%; }
+.field-demo span { color: var(--muted); font-size: 10.5px; }
+.field-demo input { min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font-size: 11px; outline: 0; }
+.field-demo input:focus { border-color: var(--pine); }
+.field-demo small { color: var(--sub); font-size: 9.5px; }
+
+.btn.danger { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); background: transparent; color: var(--bad); }
+.btn.danger:hover { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, var(--surface)); }
+.btn.link { min-height: 0; padding: 0; border-color: transparent; background: none; color: var(--pine); font-size: 10.5px; }
+.btn.link:hover { background: none; text-decoration: underline; }
+
+.tabs-demo { display: flex; align-items: center; gap: 4px; padding: 4px 6px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.tabs-demo button { height: 24px; padding: 0 10px; border-radius: 6px; background: none; color: var(--muted); font-size: 10.5px; }
+.tabs-demo button[aria-selected='true'] { background: var(--pine-soft); color: var(--pine); font-weight: 600; }
+
+.table-demo { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 10.5px; }
+.table-demo th { height: 28px; padding: 0 9px; border-bottom: 1px solid var(--line); background: var(--surface-2); color: var(--sub); font-weight: 500; text-align: left; }
+.table-demo td { height: 30px; overflow: hidden; padding: 0 9px; border-bottom: 1px solid var(--line-soft); text-overflow: ellipsis; white-space: nowrap; }
+.table-demo tr:last-child td { border-bottom: 0; }
+.table-demo tbody tr:hover { background: var(--surface-2); }
+.table-demo .right { text-align: right; }
+.table-demo .download { color: var(--pine); }
+
+.tree-demo { display: flex; flex-direction: column; gap: 1px; font-size: 10.5px; }
+.tree-demo-node { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 7px; border-radius: 6px; color: var(--muted); }
+.tree-demo-node:hover { background: var(--hover); color: var(--ink); }
+.tree-demo-node.active { background: var(--selected); color: var(--ink); font-weight: 600; }
+.tree-demo-node .caret { width: 14px; flex: none; color: var(--dim); }
+.tree-demo-node .ico { display: grid; width: 14px; flex: none; place-items: center; color: var(--tone-sand); }
+.tree-demo-node .ico.file { color: var(--tone-slate); }
+.tree-demo-node .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-demo-node .badge { margin-left: auto; color: var(--dim); font: 9px var(--mono); }
+.tree-demo-children { display: flex; flex-direction: column; gap: 1px; margin-left: 12px; padding-left: 17px; }
+.tree-demo-children > div { position: relative; }
+.tree-demo-children > div::before { content: ''; position: absolute; top: 0; bottom: -1px; left: -17px; width: 0; border-left: 1px solid var(--line); }
+.tree-demo-children > div:last-child::before { bottom: calc(100% - 14px); }
+.tree-demo-children > div::after { content: ''; position: absolute; top: 14px; left: -17px; width: 17px; height: 0; border-top: 1px solid var(--line); }
+.tool-demo { display: flex; align-items: center; gap: 10px; padding: 13px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.tool-demo-main { display: flex; flex: 1; flex-direction: column; gap: 10px; min-width: 0; }
+.tool-demo-head { display: flex; align-items: flex-start; gap: 9px; }
+.tool-demo-art { display: grid; flex: none; place-items: center; width: 88px; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: var(--tone-sage-soft); color: var(--tone-sage); }
+.tool-demo-art svg { width: 100%; height: 100%; }
+.glyph { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--tone-sage-soft); color: var(--tone-sage); }
+.glyph svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tool-demo-copy { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.tool-demo-copy strong { font-size: 12px; font-weight: 600; }
+.tool-demo-copy span { overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.tool-demo-star { color: var(--pine); font-size: 13px; }
+.tool-demo-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 9px; border-top: 1px solid var(--line-soft); color: var(--muted); font-size: 9.5px; }
+.tool-demo-foot b { color: var(--pine); font-weight: 600; }
+.fav-strip { display: flex; flex-wrap: wrap; gap: 8px; }
+.fav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 8px 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.fav-pill .glyph { width: 24px; height: 24px; border-radius: 6px; }
+.fav-pill .glyph svg { width: 13px; height: 13px; }
+.fav-pill .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--good); }
+.fav-pill .dot.muted { background: var(--dim); }
+.fav-pill-star { color: var(--pine); font-size: 11px; }
+.fav-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+.fav-more:hover { border-color: var(--line-strong); color: var(--ink); }
+.mini-panel { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; }
+.mini-panel header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.mini-panel header strong { font-size: 12px; font-weight: 600; }
+.mini-panel header span { color: var(--sub); font-size: 14px; }
+.mini-panel-body { display: flex; flex-direction: column; gap: 9px; padding: 12px; }
+.mini-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 10.5px; }
+.mini-row strong { color: var(--ink); font-weight: 600; }
+.toast-demo { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: var(--r-sm); background: var(--toast-bg); color: var(--toast-ink); font-size: 10.5px; box-shadow: var(--shadow-lift); }
+.state-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.state-box { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; min-height: 138px; padding: 14px; border: 1px dashed var(--line-strong); border-radius: var(--r-md); background: var(--surface-2); }
+.state-box strong { font-size: 11px; font-weight: 600; }
+.state-box p { color: var(--muted); font-size: 10.5px; line-height: 1.65; }
+.state-box .btn { margin-top: auto; min-height: 28px; font-size: 10px; }
+.state-box.error { border-style: solid; border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); }
+.state-box.error strong { color: var(--bad); }
+.skeleton { display: flex; flex-direction: column; gap: 8px; width: 100%; padding-top: 4px; }
+.skeleton i { display: block; width: 100%; height: 9px; border-radius: 4px; background: linear-gradient(90deg, var(--line-soft), var(--hover), var(--line-soft)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.skeleton i:nth-child(2) { width: 82%; }
+.skeleton i:nth-child(3) { width: 58%; }
+.kbd-demo { display: inline-flex; gap: 4px; }
+.kbd-demo kbd { padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); color: var(--sub); font: 9.5px var(--mono); }
+.dont { border-style: dashed; }
+.dont .sample-box { background: var(--pine-soft); }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  .skeleton i { animation: none; }
+}
+
+/* ---------- 布局 ---------- */
+
+.break-table { width: 100%; border-collapse: collapse; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.break-table th, .break-table td { padding: 10px 13px; border-top: 1px solid var(--line-soft); text-align: left; font-size: 11px; }
+.break-table th { border-top: 0; color: var(--sub); font-size: 10px; font-weight: 600; }
+.break-table td:first-child { color: var(--ink); font-family: var(--mono); font-size: 10px; }
+.break-table td { color: var(--muted); }
+.shell-demo { display: grid; grid-template-columns: 92px 1fr; height: 150px; margin-top: 12px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg); }
+.shell-rail { display: flex; flex-direction: column; gap: 6px; padding: 10px 8px; border-right: 1px solid var(--line); background: var(--rail); }
+.shell-rail i { width: 100%; height: 9px; border-radius: 3px; background: var(--line); }
+.shell-rail i:first-child { background: var(--selected); }
+.shell-main { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.shell-bar { height: 14px; border-radius: 3px; background: var(--surface); border: 1px solid var(--line); }
+.shell-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 6px; flex: 1; }
+.shell-grid i { border-radius: 5px; border: 1px solid var(--line); background: var(--surface); }
+
+/* ---------- 动效 ---------- */
+
+.motion-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.motion {
+  flex: 1 1 180px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.motion strong { font-size: 11px; font-weight: 600; }
+.motion code { display: block; margin-top: 4px; color: var(--sub); font-size: 9.5px; }
+.motion p { margin-top: 6px; color: var(--muted); font-size: 10.5px; }
+
+/* ---------- 令牌表 ---------- */
+
+.token-table { width: 100%; border-collapse: collapse; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); }
+.token-table th, .token-table td { padding: 8px 12px; border-top: 1px solid var(--line-soft); text-align: left; font-size: 10.5px; }
+.token-table th { border-top: 0; color: var(--sub); font-size: 9.5px; font-weight: 600; }
+.token-table code { font-size: 9.5px; color: var(--ink); }
+.token-table td { color: var(--muted); }
+.code-block { margin-top: 12px; padding: 16px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); color: var(--muted); font: 10px/1.8 var(--mono); white-space: pre; }
+
+/* ---------- Footer ---------- */
+
+.footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; color: var(--sub); font-size: 10.5px; }
+.footer a { color: var(--muted); }
+.footer a:hover { color: var(--ink); }
+
+@media (max-width: 1080px) {
+  .principle-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .component-grid, .rule-grid { grid-template-columns: minmax(0, 1fr); }
+  .type-row { grid-template-columns: 100px 1fr; }
+  .type-row .value { display: none; }
+}
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 22px 18px 56px; }
+  .side { position: static; order: -1; }
+  .side nav { flex-direction: row; flex-wrap: wrap; gap: 4px; }
+  .side a span { display: none; }
+  .side-foot { display: none; }
+  .hero h1 { font-size: 32px; }
+  .top-link { display: none; }
+  .principle-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 760px) {
+  .state-grid { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="设计终稿.html"><span class="brand-mark">方</span>方寸</a>
+  <span class="crumb">设计语言</span>
+  <span class="top-spacer"></span>
+  <a class="top-link" href="设计终稿.html">查看应用设计稿 →</a>
+  <button type="button" class="theme-btn" id="theme-btn">切换深色</button>
+</header>
+
+<div class="layout">
+  <aside class="side">
+    <nav aria-label="设计语言目录">
+      <a class="active" href="#principles"><span>01</span>设计原则</a>
+      <a href="#color"><span>02</span>色彩</a>
+      <a href="#type"><span>03</span>字体</a>
+      <a href="#space"><span>04</span>间距与圆角</a>
+      <a href="#elevation"><span>05</span>边框与阴影</a>
+      <a href="#components"><span>06</span>组件</a>
+      <a href="#layout"><span>07</span>布局与断点</a>
+      <a href="#motion"><span>08</span>动效</a>
+      <a href="#a11y"><span>09</span>无障碍</a>
+      <a href="#tokens"><span>10</span>令牌映射</a>
+    </nav>
+    <div class="side-foot">纯黑暗色 · 松绿强调<br>2026-11-26 · 设计标准</div>
+  </aside>
+
+  <main class="doc">
+    <section class="hero" id="top">
+      <h1>方寸设计语言</h1>
+      <p>一套为桌面工具箱而生的界面语言：纸灰底、松针绿、清晰的状态与克制的层级。所有组件先回答“现在怎么样”，再给出动作。</p>
+      <div class="hero-meta">
+        <span class="chip"><i></i>浅色 · 纯黑暗色</span>
+        <span class="chip"><i></i>桌面优先 · 860–1920</span>
+        <span class="chip"><i></i>中文优先 · Segoe UI / 微软雅黑</span>
+      </div>
+    </section>
+
+    <section id="principles">
+      <div class="section-head"><h2>设计原则</h2><span>01</span></div>
+      <p class="lead">四条原则决定取舍。遇到新场景时，先按顺序检查：状态是否清楚、层级是否必要、线条是否过多、同类组件是否只有一种做法。</p>
+      <div class="principle-grid" style="margin-top:14px">
+        <article class="principle"><span>01</span><h3>状态先行</h3><p>先显示在线、连接、播放或传输状态，再给入口。用户不需要点开才知道发生了什么。</p></article>
+        <article class="principle"><span>02</span><h3>少即是快</h3><p>一屏只保留需要判断的信息。次要动作收进侧板，主操作保持一个。</p></article>
+        <article class="principle"><span>03</span><h3>工具感</h3><p>1px 线、等宽数字、短动效。装饰让位于读数与操作，界面像仪表而不是海报。</p></article>
+        <article class="principle"><span>04</span><h3>一致</h3><p>同一组件只出现一种形态。按钮、状态、侧板和卡片在所有工具里保持同一套语法。</p></article>
+      </div>
+    </section>
+
+    <section id="color">
+      <div class="section-head"><h2>色彩</h2><span>02</span></div>
+      <p class="lead">浅色是纸灰与松针绿；暗色是纯黑与中性灰，绿色只做强调，不给表面染色。状态色只用于状态，不用来装饰。</p>
+
+      <div class="palette-title"><strong>浅色 · 基础色</strong><span>paper &amp; pine</span></div>
+      <div class="swatches">
+        <div class="swatch-card"><div class="swatch" style="--sw:#f4f5ef"></div><div class="swatch-meta"><strong>画布</strong><span>--bg · #f4f5ef</span></div></div>
+        <div class="swatch-card"><div class="swatch" style="--sw:#eceee6"></div><div class="swatch-meta"><strong>侧栏</strong><span>--rail · #eceee6</span></div></div>
+        <div class="swatch-card"><div class="swatch" style="--sw:#ffffff"></div><div class="swatch-meta"><strong>卡面</strong><span>--surface · #ffffff</span></div></div>
+        <div class="swatch-card"><div class="swatch" style="--sw:#f7f8f3"></div><div class="swatch-meta"><strong>次级面</strong><span>--surface-2 · #f7f8f3</span></div></div>
+        <div class="swatch-card"><div class="swatch" style="--sw:#1f2823"></div><div class="swatch-meta"><strong>正文</strong><span>--ink · #1f2823</span></div></div>
+        <div class="swatch-card"><div class="swatch" style="--sw:#4b564e"></div><div class="swatch-meta"><strong>次级文字</strong><span>--muted · #4b564e</span></div></div>
+        <div class="swatch-card"><div class="swatch" style="--sw:#5f6b63"></div><div class="swatch-meta"><strong>辅助文字</strong><span>--sub · #5f6b63</span></div></div>
+        <div class="swatch-card"><div class="swatch" style="--sw:#dde3da"></div><div class="swatch-meta"><strong>描边</strong><span>--line · #dde3da</span></div></div>
+        <div class="swatch-card"><div class="swatch" style="--sw:#245742"></div><div class="swatch-meta"><strong>松针绿</strong><span>--pine · #245742</span></div></div>
+        <div class="swatch-card"><div class="swatch" style="--sw:#e4efe7"></div><div class="swatch-meta"><strong>绿色浅底</strong><span>--pine-soft · #e4efe7</span></div></div>
+      </div>
+
+      <div class="palette-title"><strong>暗色 · 纯黑</strong><span>black &amp; neutral</span></div>
+      <div class="swatches">
+        <div class="swatch-card"><div class="swatch" style="--sw:#000000"></div><div class="swatch-meta"><strong>画布</strong><span>--bg · #000000</span></div></div>
+        <div class="swatch-card"><div class="swatch" style="--sw:#0a0a0a"></div><div class="swatch-meta"><strong>侧栏</strong><span>--rail · #0a0a0a</span></div></div>
+        <div class="swatch-card"><div class="swatch" style="--sw:#111111"></div><div class="swatch-meta"><strong>卡面</strong><span>--surface · #111111</span></div></div>
+        <div class="swatch-card"><div class="swatch" style="--sw:#171717"></div><div class="swatch-meta"><strong>次级面</strong><span>--surface-2 · #171717</span></div></div>
+        <div class="swatch-card"><div class="swatch" style="--sw:#f2f2f2"></div><div class="swatch-meta"><strong>正文</strong><span>--ink · #f2f2f2</span></div></div>
+        <div class="swatch-card"><div class="swatch" style="--sw:#b8b8b8"></div><div class="swatch-meta"><strong>次级文字</strong><span>--muted · #b8b8b8</span></div></div>
+        <div class="swatch-card"><div class="swatch" style="--sw:#9a9a9a"></div><div class="swatch-meta"><strong>辅助文字</strong><span>--sub · #9a9a9a</span></div></div>
+        <div class="swatch-card"><div class="swatch" style="--sw:#2a2a2a"></div><div class="swatch-meta"><strong>描边</strong><span>--line · #2a2a2a</span></div></div>
+        <div class="swatch-card"><div class="swatch" style="--sw:#9bd4b6"></div><div class="swatch-meta"><strong>松针绿</strong><span>--pine · #9bd4b6</span></div></div>
+        <div class="swatch-card"><div class="swatch" style="--sw:#14231b"></div><div class="swatch-meta"><strong>绿色浅底</strong><span>--pine-soft · #14231b</span></div></div>
+      </div>
+      <p class="swatch-note">暗色规则：基础面只用 #000 / #0a0a0a / #111 / #171717；绿色只出现在主按钮、焦点环、关键状态与图标强调上。不要把卡片、侧栏或页面背景染成绿色。</p>
+
+      <div class="palette-title"><strong>状态色</strong><span>semantic</span></div>
+      <div class="tone-row">
+        <span class="tone" style="background:var(--tone-sage-soft);color:var(--tone-sage)"><i></i>正常 / 在线</span>
+        <span class="tone" style="background:var(--tone-sand-soft);color:var(--tone-sand)"><i></i>等待 / 注意</span>
+        <span class="tone" style="background:var(--tone-blue-soft);color:var(--tone-blue)"><i></i>进行中 / 信息</span>
+        <span class="tone" style="background:var(--tone-plum-soft);color:var(--tone-plum)"><i></i>桌面 / 媒体</span>
+        <span class="tone" style="background:var(--tone-slate-soft);color:var(--tone-slate)"><i></i>中性 / 未知</span>
+        <span class="tone" style="background:color-mix(in srgb, var(--bad) 12%, var(--surface));color:var(--bad)"><i></i>错误 / 连接失败</span>
+      </div>
+      <p class="swatch-note">状态必须同时有文字或图标，不能只靠颜色。红色只用于错误，不作为装饰。</p>
+      <p class="swatch-note">浅色下辅助文字（--sub）对纸灰底约 5.1:1，可用于辅助标签；正文、按钮与状态文案使用 --ink / --muted（≥ 6.5:1）。</p>
+
+      <div class="palette-title"><strong>工具插画 · 六组</strong><span>illustration only</span></div>
+      <div class="tone-row">
+        <span class="tone" style="background:#e7ecf5;color:#718db5"><i></i>蓝 · blue</span>
+        <span class="tone" style="background:#f1ede4;color:#ae9365"><i></i>沙 · sand</span>
+        <span class="tone" style="background:#e7eee9;color:#739c83"><i></i>灰绿 · sage</span>
+        <span class="tone" style="background:#eeebf3;color:#9685b1"><i></i>淡紫 · lavender</span>
+        <span class="tone" style="background:#e6eeee;color:#709a9a"><i></i>青 · teal</span>
+        <span class="tone" style="background:#e8ecf0;color:#7d92a9"><i></i>石板 · slate</span>
+      </div>
+      <p class="swatch-note">插画色只用于全部工具卡的 13 张场景插画，不用于按钮、状态或页面底色；深色下使用对应降低明度的深色变体。</p>
+    </section>
+
+    <section id="type">
+      <div class="section-head"><h2>字体</h2><span>03</span></div>
+      <p class="lead">中文优先，Windows 上用 Segoe UI + 微软雅黑；数字用等宽字体对齐读数。标题用 600，正文 500，辅助标签 500；不用 700 或中间字重，靠字号、字距和颜色建立层级，避免雅黑合成发虚。</p>
+      <div class="type-table" style="margin-top:14px">
+        <div class="type-row"><span class="label">Display / 27</span><span class="sample type-display">工作台</span><span class="value">600 · -0.7px · 1.2</span></div>
+        <div class="type-row"><span class="label">Heading / 14</span><span class="sample type-h2">已收藏 · 树莓派</span><span class="value">600 · -0.2px</span></div>
+        <div class="type-row"><span class="label">Body / 13.5</span><span class="sample type-body">树莓派在线，文件存储已连接；手机未连接，壁纸正在播放。</span><span class="value">500 · 1.55</span></div>
+        <div class="type-row"><span class="label">Caption / 11.5</span><span class="sample type-caption">查看温度、CPU 与网络状态</span><span class="value">500 · 1.6</span></div>
+        <div class="type-row"><span class="label">Micro / 10.5</span><span class="sample type-micro">编码 · 大小 · 只读</span><span class="value">600 · +0.08em</span></div>
+        <div class="type-row"><span class="label">Mono / 12.5</span><span class="sample type-mono">46.2°C · 216.3 GiB · 1080×2400</span><span class="value">tabular-nums</span></div>
+      </div>
+      <div class="stack-list" style="margin-top:12px">
+        <div class="stack-item"><div><strong>界面字体</strong><code>--ui</code></div><p>Segoe UI Variable Text → Segoe UI → 微软雅黑 → 微软雅黑 UI → PingFang SC。用于正文、控件与导航，正文 500。</p></div>
+        <div class="stack-item"><div><strong>展示字体</strong><code>--display</code></div><p>用于页面标题与数字大标题，字重 600，字距轻微收紧。</p></div>
+        <div class="stack-item"><div><strong>等宽字体</strong><code>--mono</code></div><p>Cascadia Mono → Consolas。用于温度、容量、时间、路径与编码，始终开启 tabular-nums。</p></div>
+        <div class="stack-item"><div><strong>衬线字体</strong><code>--serif</code></div><p>宋体 / Noto Serif SC，只用于壁纸歌名等氛围内容，不用于界面控件。</p></div>
+      </div>
+    </section>
+
+    <section id="space">
+      <div class="section-head"><h2>间距与圆角</h2><span>04</span></div>
+      <p class="lead">4px 基准。卡片内边距 18，卡片间距 14；紧凑模式分别降到 14 / 10，舒展模式升到 22 / 18。区块间距保持 22，不随密度变化。</p>
+      <div class="scale" style="margin-top:14px">
+        <div class="scale-item"><div class="scale-block" style="height:4px"></div><span>4</span></div>
+        <div class="scale-item"><div class="scale-block" style="height:8px"></div><span>8</span></div>
+        <div class="scale-item"><div class="scale-block" style="height:12px"></div><span>12</span></div>
+        <div class="scale-item"><div class="scale-block" style="height:16px"></div><span>16</span></div>
+        <div class="scale-item"><div class="scale-block" style="height:24px"></div><span>24</span></div>
+        <div class="scale-item"><div class="scale-block" style="height:32px"></div><span>32</span></div>
+      </div>
+      <div class="radius-row">
+        <div class="radius r1">12 · 卡片</div>
+        <div class="radius r2">9 · 控件</div>
+        <div class="radius r3">7 · 标记</div>
+        <div class="radius r4">999 · 药丸</div>
+      </div>
+    </section>
+
+    <section id="elevation">
+      <div class="section-head"><h2>边框与阴影</h2><span>05</span></div>
+      <p class="lead">先用 1px 线分层，再考虑阴影。阴影只给浮层：侧板、命令面板、Toast。卡片默认没有投影。</p>
+      <div class="rule-grid" style="margin-top:14px">
+        <article class="rule-card"><h3>1px 线是默认分隔</h3><p>卡片、表格、区块都用 1px 描边；内部再分层用更浅的 --line-soft。</p><div class="sample-box hairline">1px 描边 · 不叠加阴影</div></article>
+        <article class="rule-card dont"><h3>不要同时描边和重投影</h3><p>浮层可以用阴影，但不要给每张卡片都加投影，页面会显得脏。</p><div class="sample-box lifted">浮层：shadow-lift</div></article>
+      </div>
+    </section>
+
+    <section id="components">
+      <div class="section-head"><h2>组件</h2><span>06</span></div>
+      <p class="lead">组件只有一套语法：主操作最多一个，状态用文字 + 点，开关与分段控件保持 26–34px 高。Button / IconButton / Table / Tree / Tabs / Segmented / Tag / Input / Checkbox / Switch 由 <code>shared/ui</code> 统一导出，工具页不再各写一套。下面所有示例都可以随主题切换。</p>
+
+      <div class="component-grid" style="margin-top:14px">
+        <article class="demo">
+          <div class="demo-head"><h3>按钮</h3><span>height 32</span></div>
+          <div class="demo-row">
+            <button class="btn primary" type="button">保存并连接</button>
+            <button class="btn" type="button">仅保存</button>
+            <button class="btn ghost" type="button">取消</button>
+            <button class="btn danger" type="button">删除</button>
+            <button class="btn link" type="button">下载</button>
+            <button class="btn" type="button" disabled>不可用</button>
+          </div>
+        </article>
+
+        <article class="demo">
+          <div class="demo-head"><h3>图标</h3><span>18 · 1.6px</span></div>
+          <div class="demo-row">
+            <span class="icon-spec"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg><span>刷新</span></span>
+            <span class="icon-spec"><svg viewBox="0 0 24 24"><path d="M4 7h8m4 0h4M4 17h4m4 0h8"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>设置</span></span>
+            <span class="icon-spec"><svg viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg><span>文件</span></span>
+            <span class="icon-spec"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M11 18h2"/></svg><span>手机</span></span>
+            <span class="icon-spec"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8m-4-4v4"/></svg><span>桌面</span></span>
+            <span class="icon-spec"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6L3.3 9.4l6-.9Z"/></svg><span>收藏</span></span>
+            <span class="icon-spec"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.2 4.2"/></svg><span>搜索</span></span>
+            <span class="icon-spec"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg><span>模块</span></span>
+          </div>
+          <p class="demo-note">线性图标，1.6px 描边、圆头圆角；控件内 15–16px，卡片内 16–18px。着色只跟随文字色或语义色，不用彩色填充。</p>
+        </article>
+
+        <article class="demo">
+          <div class="demo-head"><h3>图标按钮 / 状态</h3><span>28–30</span></div>
+          <div class="demo-row">
+            <button class="icon-btn" type="button" aria-label="刷新"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>
+            <button class="icon-btn" type="button" aria-label="设置"><svg viewBox="0 0 24 24"><path d="M4 7h8m4 0h4M4 17h4m4 0h8"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+            <span class="status"><i></i>在线</span>
+            <span class="status warn"><i></i>等待连接</span>
+            <span class="status muted"><i></i>未启动</span>
+          </div>
+        </article>
+
+        <article class="demo">
+          <div class="demo-head"><h3>标签</h3><span>height 24 · pill</span></div>
+          <div class="demo-row">
+            <span class="tag"><i></i>未启动</span>
+            <span class="tag">桌面已挂载</span>
+            <span class="tag good"><i></i>播放中</span>
+            <span class="tag warn"><i></i>等待播放</span>
+            <span class="tag accent"><i></i>已连接</span>
+          </div>
+          <p class="demo-note">Tag 只读展示，不承担点击；实时状态用呼吸圆点，不闪整块背景。2–5 个互斥选项请用 Segment。</p>
+        </article>
+
+        <article class="demo">
+          <div class="demo-head"><h3>菜单行</h3><span>height 31</span></div>
+          <div class="menu-demo" role="menu" aria-label="示例菜单">
+            <button class="menu-item" type="button" role="menuitem"><span class="ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 11v6m-3-3h6"/></svg></span>新建子工作区</button>
+            <button class="menu-item" type="button" role="menuitem"><span class="ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 20 3.5-1 10-10-2.5-2.5-10 10z"/><path d="m13.5 8.5 2.5 2.5"/></svg></span>重命名工作区</button>
+            <div class="menu-sep"></div>
+            <button class="menu-item danger" type="button" role="menuitem"><span class="ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 7h14M9 7V4.5h6V7m-8 0 1 13h8l1-13"/></svg></span>删除工作区</button>
+          </div>
+          <p class="demo-note">浮层容器由各页自己定位；菜单行统一 31px 高，危险动作只用 danger，分组用分隔线。</p>
+        </article>
+
+        <article class="demo">
+          <div class="demo-head"><h3>搜索</h3><span>Ctrl K</span></div>
+          <div class="search-demo"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.2 4.2"/></svg><input placeholder="搜索工具…" aria-label="搜索工具"><kbd>Ctrl K</kbd></div>
+        </article>
+
+        <article class="demo">
+          <div class="demo-head"><h3>分段控件</h3><span>28</span></div>
+          <div class="seg" data-demo-seg role="group" aria-label="筛选">
+            <button type="button" aria-pressed="true">全部</button>
+            <button type="button" aria-pressed="false">设备互联</button>
+            <button type="button" aria-pressed="false">桌面效率</button>
+            <button type="button" aria-pressed="false">系统与网络</button>
+            <button type="button" aria-pressed="false">开发与阅读</button>
+          </div>
+          <p style="margin-top:9px;color:var(--sub);font-size:10px">筛选只影响下方列表，不改变全局状态。</p>
+        </article>
+
+        <article class="demo">
+          <div class="demo-head"><h3>页签</h3><span>height 26 · container 34</span></div>
+          <div class="tabs-demo" role="tablist" aria-label="服务器页签">
+            <button type="button" role="tab" aria-selected="true">概览</button>
+            <button type="button" role="tab" aria-selected="false">文件</button>
+            <span style="flex:1"></span>
+            <span style="color:var(--sub);font-size:9.5px;white-space:nowrap">最近更新 19:18:11</span>
+          </div>
+          <p class="demo-note">页签容器与说明、操作按钮同框；说明用 10.5px，操作沿用 Button 32。切换只换内容区，不改页面标题。</p>
+        </article>
+
+        <article class="demo wide">
+          <div class="demo-head"><h3>表格</h3><span>header 32 · row 34 · sticky</span></div>
+          <table class="table-demo">
+            <colgroup><col><col style="width:92px"><col style="width:150px"><col style="width:90px"><col style="width:64px"></colgroup>
+            <thead><tr><th>名称</th><th>类型</th><th>修改时间</th><th class="right">大小</th><th></th></tr></thead>
+            <tbody>
+              <tr><td>notes</td><td>文件夹</td><td>11-28 19:02</td><td class="right">—</td><td class="right"></td></tr>
+              <tr><td>README.md</td><td>文件</td><td>11-28 18:40</td><td class="right">12.4 KB</td><td class="right"><span class="download">下载</span></td></tr>
+              <tr><td>servers.log</td><td>文件</td><td>11-28 17:15</td><td class="right">1.8 MB</td><td class="right"><span class="download">下载</span></td></tr>
+            </tbody>
+          </table>
+          <p class="demo-note">表格铺满面板、表头 sticky、条目在面板内滚动；列宽用固定值，名称列自适应。空列表在表体内居中，不另起空态卡。</p>
+        </article>
+
+        <article class="demo wide">
+          <div class="demo-head"><h3>树</h3><span>row 28–31 · guides optional</span></div>
+          <div class="tree-demo" role="tree" aria-label="笔记工作区">
+            <div class="tree-demo-node active" role="treeitem" aria-expanded="true">
+              <span class="caret">▾</span>
+              <span class="ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span>
+              <span class="name">工作</span>
+              <span class="badge">3</span>
+            </div>
+            <div class="tree-demo-children">
+              <div>
+                <div class="tree-demo-node" role="treeitem" aria-expanded="false">
+                  <span class="caret">▸</span>
+                  <span class="ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span>
+                  <span class="name">方寸项目</span>
+                </div>
+              </div>
+              <div>
+                <div class="tree-demo-node" role="treeitem" aria-selected="false">
+                  <span class="caret"></span>
+                  <span class="ico file"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3.5h7l5 5v12H6z"/><path d="M13 3.5v5h5"/></svg></span>
+                  <span class="name">项目周报</span>
+                </div>
+              </div>
+              <div>
+                <div class="tree-demo-node" role="treeitem" aria-selected="false">
+                  <span class="caret"></span>
+                  <span class="ico file"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3.5h7l5 5v12H6z"/><path d="M13 3.5v5h5"/></svg></span>
+                  <span class="name">会议纪要</span>
+                </div>
+              </div>
+            </div>
+            <div class="tree-demo-node" role="treeitem" aria-expanded="false">
+              <span class="caret">▸</span>
+              <span class="ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span>
+              <span class="name">个人</span>
+            </div>
+          </div>
+          <p class="demo-note">树行 28（阅读器）或 31（笔记）；子级缩进 14，启用 guides 时改为 12 + 17 并画竖干与直角分支线。文件行保留无箭头占位，标题不左右跳。</p>
+        </article>
+
+        <article class="demo">
+          <div class="demo-head"><h3>开关与复选</h3><span>26 × 15</span></div>
+          <div class="demo-row">
+            <label class="switch"><input type="checkbox" checked><span class="track"></span>桌面显示</label>
+            <label class="switch"><input type="checkbox"><span class="track"></span>自动刷新</label>
+            <label class="check"><input type="checkbox" checked>记住密码</label>
+          </div>
+          <p style="margin-top:12px;color:var(--sub);font-size:10px">开关用于即时生效的设置；复选框用于提交时统一保存。</p>
+        </article>
+
+        <article class="demo">
+          <div class="demo-head"><h3>输入框</h3><span>height 32</span></div>
+          <label class="field-demo"><span>存储根目录</span><input value="/home/rainbow/share"><small>服务器上的绝对路径</small></label>
+        </article>
+
+        <article class="demo">
+          <div class="demo-head"><h3>工具卡</h3><span>collection</span></div>
+          <div class="tool-demo">
+            <div class="tool-demo-main">
+              <div class="tool-demo-head"><span class="glyph"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M9 3v2m6-2v2M9 19v2m6-2v2M3 9h2m-2 6h2m14-6h2m-2 6h2"/></svg></span><div class="tool-demo-copy"><strong>树莓派</strong><span>查看温度、CPU 与网络状态</span></div><span class="tool-demo-star">★</span></div>
+              <div class="tool-demo-foot"><span>● 在线 · 46.2°C</span><b>打开 →</b></div>
+            </div>
+            <span class="tool-demo-art" aria-hidden="true"><svg viewBox="0 0 160 160" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="15" y="32" width="130" height="99" rx="9" fill="var(--tone-sage-soft)" stroke="var(--tone-sage)"/><path d="M15 50h130" stroke="var(--tone-sage)"/><rect x="25" y="60" width="51" height="29" rx="5" fill="var(--tone-sage-soft)" stroke="var(--tone-sage)" opacity=".7"/><rect x="83" y="60" width="52" height="29" rx="5" fill="var(--tone-sage-soft)" stroke="var(--tone-sage)" opacity=".7"/><path d="M35 77h8l6-10 7 10 11-5m26 5h29M31 114l13-7 13 5 15-10 13 8 15-6 13 5 16-10" stroke="var(--tone-sage)" stroke-width="2.4"/></svg></span>
+          </div>
+          <p class="demo-note">全部工具卡带 88–112px 场景插画，位于卡片右侧，沿用既有工具插画；收藏快捷行不显示插画，保持一行密度。</p>
+        </article>
+
+        <article class="demo wide">
+          <div class="demo-head"><h3>收藏快捷行</h3><span>one row · expandable</span></div>
+          <div class="fav-strip">
+            <span class="fav-pill"><span class="glyph"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M9 3v2m6-2v2M9 19v2m6-2v2M3 9h2m-2 6h2m14-6h2m-2 6h2"/></svg></span>树莓派<i class="dot"></i><span class="fav-pill-star">★</span></span>
+            <span class="fav-pill"><span class="glyph" style="background:var(--tone-sand-soft);color:var(--tone-sand)"><svg viewBox="0 0 24 24"><path d="M3.5 7.4a2 2 0 0 1 2-2h3l2 2h6a2 2 0 0 1 2 2v7.2a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2z"/></svg></span>文件存储<i class="dot"></i><span class="fav-pill-star">★</span></span>
+            <span class="fav-pill"><span class="glyph" style="background:var(--tone-plum-soft);color:var(--tone-plum)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.4"/><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5"/></svg></span>音乐壁纸<i class="dot"></i><span class="fav-pill-star">★</span></span>
+            <span class="fav-pill"><span class="glyph" style="background:var(--tone-slate-soft);color:var(--tone-slate)"><svg viewBox="0 0 24 24"><path d="m8.5 8-5 4 5 4M15.5 8l5 4-5 4M13.5 5l-3 14"/></svg></span>开发者工具<i class="dot muted"></i><span class="fav-pill-star">★</span></span>
+            <button class="fav-more" type="button">展开 4 个 <svg viewBox="0 0 24 24" style="width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6"><path d="m6 9.5 6 6 6-6"/></svg></button>
+          </div>
+          <p class="demo-note">收藏默认只占一行，按容器宽度放 4–8 个；超出部分折叠成「展开 N 个」，展开后就地换行，不跳页。</p>
+        </article>
+
+        <article class="demo">
+          <div class="demo-head"><h3>轻量侧板</h3><span>360</span></div>
+          <div class="mini-panel">
+            <header><strong>连接设置</strong><span>×</span></header>
+            <div class="mini-panel-body">
+              <div class="mini-row"><span>主机</span><strong class="mono">192.168.1.7</strong></div>
+              <div class="mini-row"><span>用户</span><strong>rainbow</strong></div>
+              <div class="mini-row"><span>记住密码</span><label class="switch"><input type="checkbox" checked><span class="track"></span></label></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="demo">
+          <div class="demo-head"><h3>提示与快捷键</h3><span>toast / kbd</span></div>
+          <div class="demo-row">
+            <span class="toast-demo">✓ 已收藏「树莓派」</span>
+            <span class="kbd-demo"><kbd>Esc</kbd><kbd>Enter</kbd><kbd>Ctrl K</kbd></span>
+          </div>
+        </article>
+
+        <article class="demo wide">
+          <div class="demo-head"><h3>状态条 / 状态栏</h3><span>32–40</span></div>
+          <div class="demo-row" style="justify-content:space-between;border:1px solid var(--line);border-radius:var(--r-md);padding:8px 12px;background:var(--surface-2)">
+            <span class="status"><i></i>13 个工具 · 1 个设备未连接</span>
+            <span style="color:var(--sub);font:9.5px var(--mono)">最近更新 19:18:11</span>
+          </div>
+        </article>
+
+        <article class="demo wide">
+          <div class="demo-head"><h3>空态 / 加载 / 错误</h3><span>state</span></div>
+          <div class="state-grid">
+            <div class="state-box">
+              <strong>还没有收藏</strong>
+              <p>在工具卡右上角点星标，常用工具会固定在这里。</p>
+              <button class="btn" type="button">去全部工具</button>
+            </div>
+            <div class="state-box">
+              <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+              <p>正在读取树莓派状态…</p>
+            </div>
+            <div class="state-box error">
+              <strong>连接失败</strong>
+              <p>检查地址与网络后重试，已有数据不会丢失。</p>
+              <button class="btn" type="button">重试</button>
+            </div>
+          </div>
+          <p class="demo-note">空态给下一步，加载保留布局骨架，错误给原因与重试；三者都不隐藏页面标题与返回路径。</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="layout">
+      <div class="section-head"><h2>布局与断点</h2><span>07</span></div>
+      <p class="lead">应用外壳是 40px 标题栏 + 212px 侧栏 + 内容区。内容最大 1552px，居中；窗口基准 1440×900（DIP），默认就能看到完整 12 列 bento；小屏按工作区四周留 40px 收敛，最小 860×600。</p>
+      <div class="shell-demo" aria-hidden="true">
+        <div class="shell-rail"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="shell-main"><div class="shell-bar"></div><div class="shell-grid"><i></i><i></i><i></i><i></i></div></div>
+      </div>
+      <table class="break-table" style="margin-top:12px">
+        <thead><tr><th>断点</th><th>行为</th></tr></thead>
+        <tbody>
+          <tr><td>≥ 1360px</td><td>工作台 12 列 bento：树莓派 8 列，壁纸 4 列跨两行</td></tr>
+          <tr><td>&lt; 1360px</td><td>工作台双列：壁纸跨两行，文件 / 手机在右，快捷与最近并排</td></tr>
+          <tr><td>≤ 999px</td><td>侧栏收成 56px 图标栏，菜单改为抽屉</td></tr>
+          <tr><td>≤ 760px</td><td>工作台单列；收藏页单列；顶栏只保留搜索与主题</td></tr>
+          <tr><td>≥ 1101px</td><td>收藏页 / 工具目录 3 列；收藏快捷行 4–8 个，保持一行</td></tr>
+          <tr><td>761–1100px</td><td>工具目录 2 列；收藏快捷行按可用宽度减少列数</td></tr>
+        </tbody>
+      </table>
+      <p class="lead" style="margin-top:10px">响应式时先堆叠、再减列，不缩小字号；10px 是辅助文字下限，主要读数保持 12px 以上。主要操作永远不隐藏。收藏快捷行按容器宽度放 4–8 个，默认只占一行，超出部分用「展开 N 个」就地换行。</p>
+    </section>
+
+    <section id="motion">
+      <div class="section-head"><h2>动效</h2><span>08</span></div>
+      <p class="lead">动效只用来解释状态变化，不负责表演。所有过渡使用同一条缓动曲线。</p>
+      <div class="motion-row" style="margin-top:14px">
+        <div class="motion"><strong>悬停 / 焦点</strong><code>140ms · --ease</code><p>按钮、卡片、导航的背景与描边。</p></div>
+        <div class="motion"><strong>控件状态</strong><code>180ms · --ease</code><p>开关、分段、输入框、主题切换。</p></div>
+        <div class="motion"><strong>面板 / 页面</strong><code>380–520ms · --ease</code><p>侧板、壁纸歌词滚动、页面切换。</p></div>
+      </div>
+      <p class="lead" style="margin-top:10px">减少动效：`prefers-reduced-motion: reduce` 时去掉过渡，只保留即时状态变化。</p>
+    </section>
+
+    <section id="a11y">
+      <div class="section-head"><h2>无障碍</h2><span>09</span></div>
+      <div class="stack-list">
+        <div class="stack-item"><div><strong>焦点可见</strong><code>2px pine</code></div><p>所有可交互元素获得 2px 松绿焦点环，偏移 2px；不要用 outline: none。</p></div>
+        <div class="stack-item"><div><strong>键盘</strong><code>Ctrl K / Esc / Enter</code></div><p>搜索聚焦、关闭浮层、确认操作；侧板打开时 Esc 关闭，关闭后焦点回到触发按钮。</p></div>
+        <div class="stack-item"><div><strong>状态不只靠颜色</strong><code>dot + text</code></div><p>在线 / 等待 / 错误都配文字；开关与分段使用 aria-pressed，收起状态不隐藏主操作。</p></div>
+        <div class="stack-item"><div><strong>尺寸</strong><code>28 / 34</code></div><p>图标按钮至少 28px，主要控件 34px；高密度下不缩小可点击区域。</p></div>
+      </div>
+    </section>
+
+    <section id="tokens">
+      <div class="section-head"><h2>令牌映射</h2><span>10</span></div>
+      <p class="lead">设计稿使用短令牌名，应用里统一加 `--fc-` 前缀。暗色的纯黑方案是本次设计标准；`shared/ui` 已按本节落地，令牌值以本节为准。</p>
+      <table class="token-table" style="margin-top:14px">
+        <thead><tr><th>设计令牌</th><th>应用变量</th><th>目标浅色</th><th>目标暗色</th></tr></thead>
+        <tbody>
+          <tr><td><code>--bg</code></td><td><code>--fc-bg</code></td><td>#f4f5ef</td><td>#000000</td></tr>
+          <tr><td><code>--rail</code></td><td><code>--fc-sidebar</code></td><td>#eceee6</td><td>#0a0a0a</td></tr>
+          <tr><td><code>--surface</code></td><td><code>--fc-surface</code></td><td>#ffffff</td><td>#111111</td></tr>
+          <tr><td><code>--surface-2</code></td><td><code>--fc-surface-2</code></td><td>#f7f8f3</td><td>#171717</td></tr>
+          <tr><td><code>--ink</code></td><td><code>--fc-text</code></td><td>#1f2823</td><td>#f2f2f2</td></tr>
+          <tr><td><code>--muted</code></td><td><code>--fc-muted</code></td><td>#4b564e</td><td>#b8b8b8</td></tr>
+          <tr><td><code>--line</code></td><td><code>--fc-line</code></td><td>#dde3da</td><td>#2a2a2a</td></tr>
+          <tr><td><code>--pine</code></td><td><code>--fc-accent</code></td><td>#245742</td><td>#9bd4b6</td></tr>
+          <tr><td><code>--good</code></td><td><code>--fc-good</code></td><td>#2d6a4c</td><td>#84c9a3</td></tr>
+          <tr><td><code>--warn</code></td><td><code>--fc-warn</code></td><td>#8a5a1c</td><td>#d8b477</td></tr>
+          <tr><td><code>--bad</code></td><td><code>--fc-bad</code></td><td>#a33d38</td><td>#e59a95</td></tr>
+        </tbody>
+      </table>
+      <pre class="code-block">:root {
+  --fc-bg: #f4f5ef;
+  --fc-sidebar: #eceee6;
+  --fc-surface: #ffffff;
+  --fc-surface-2: #f7f8f3;
+  --fc-text: #1f2823;
+  --fc-muted: #4b564e;
+  --fc-line: #dde3da;
+  --fc-accent: #245742;
+}
+
+[data-theme='dark'] {
+  --fc-bg: #000000;
+  --fc-sidebar: #0a0a0a;
+  --fc-surface: #111111;
+  --fc-surface-2: #171717;
+  --fc-text: #f2f2f2;
+  --fc-muted: #b8b8b8;
+  --fc-line: #2a2a2a;
+  --fc-accent: #9bd4b6;
+}</pre>
+    </section>
+
+    <footer class="footer">
+      <span>方寸设计语言 · 2026-11-26</span>
+      <span><a href="设计终稿.html">应用设计稿</a> · <a href="设计稿索引.md">设计索引</a></span>
+    </footer>
+  </main>
+</div>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  const themeButton = document.getElementById('theme-btn');
+  const applyTheme = (theme) => {
+    root.dataset.theme = theme;
+    themeButton.textContent = theme === 'dark' ? '切换浅色' : '切换深色';
+    themeButton.setAttribute('aria-label', theme === 'dark' ? '切换浅色模式' : '切换深色模式');
+  };
+  themeButton.addEventListener('click', () => {
+    applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+  });
+
+  // 分段控件示例
+  document.querySelectorAll('[data-demo-seg]').forEach((group) => {
+    group.addEventListener('click', (event) => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      group.querySelectorAll('button').forEach((item) => {
+        item.setAttribute('aria-pressed', String(item === button));
+      });
+    });
+  });
+
+  // 目录高亮：取滚动位置上方最近的章节
+  const links = [...document.querySelectorAll('.side a')];
+  const sections = links
+    .map((link) => document.querySelector(link.getAttribute('href')))
+    .filter(Boolean);
+  const setActiveSection = () => {
+    let current = sections[0];
+    sections.forEach((section) => {
+      if (section.getBoundingClientRect().top <= 140) current = section;
+    });
+    links.forEach((link) => {
+      link.classList.toggle('active', link.getAttribute('href') === '#' + current.id);
+    });
+  };
+  window.addEventListener('scroll', setActiveSection, { passive: true });
+  setActiveSection();
+})();
+</script>
+</body>
+</html>
