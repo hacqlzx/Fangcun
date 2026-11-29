@@ -1,0 +1,55 @@
+{
+  "name": "@fangcun/notes",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./plugin": "./src/main/plugin.ts",
+    "./ui": "./src/ui/index.tsx",
+    "./ui/styles.css": "./src/ui/styles.css"
+  },
+  "fangcun": {
+    "id": "notes",
+    "name": "笔记",
+    "desc": "块编辑器与本地笔记",
+    "group": "develop",
+    "keywords": "笔记 文档 块 编辑器 写作 Markdown Notion",
+    "icon": "note",
+    "palette": "sage",
+    "tone": "sage",
+    "status": "本地草稿",
+    "order": 115,
+    "uiExport": "NotesPage",
+    "sdk": "^1.0.0",
+    "communication": {
+      "publishes": [],
+      "subscribes": [
+        "ai.config.changed"
+      ],
+      "provides": [],
+      "consumes": [
+        "ai.config"
+      ]
+    },
+    "permissions": [],
+    "requires": [],
+    "optional": []
+  },
+  "dependencies": {
+    "@blocknote/core": "catalog:",
+    "@blocknote/mantine": "catalog:",
+    "@blocknote/react": "catalog:",
+    "@mantine/core": "catalog:",
+    "@mantine/hooks": "catalog:"
+  },
+  "devDependencies": {
+    "@fangcun/contracts": "workspace:*",
+    "@fangcun/plugin-sdk": "workspace:*",
+    "@fangcun/ui": "workspace:*",
+    "@types/react": "catalog:",
+    "electron": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "vitest": "catalog:"
+  }
+}
