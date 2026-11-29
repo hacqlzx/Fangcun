@@ -1,0 +1,502 @@
+.transfer-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: calc(100dvh - 242px);
+  min-height: 500px;
+}
+.transfer-page h2,
+.transfer-page h3,
+.transfer-page p {
+  margin: 0;
+}
+/* ---------- 提示 ---------- */
+.transfer-toast {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 8;
+  max-width: min(420px, 80%);
+  padding: 8px 12px;
+  border: 1px solid var(--fc-line-strong);
+  border-radius: 8px;
+  background: var(--fc-surface);
+  box-shadow: var(--fc-shadow-lift);
+  color: var(--fc-text);
+  font-size: 12px;
+}
+.transfer-toast.error {
+  border-color: color-mix(in srgb, var(--fc-bad) 42%, var(--fc-line));
+  color: var(--fc-bad);
+}
+.transfer-error {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--fc-bad) 36%, var(--fc-line));
+  border-radius: var(--fc-radius);
+  background: color-mix(in srgb, var(--fc-bad) 7%, var(--fc-surface));
+  color: var(--fc-bad);
+  font-size: 12px;
+}
+.transfer-error strong {
+  font-weight: 600;
+}
+.transfer-hint {
+  color: var(--fc-sub);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+/* ---------- 顶部连接条 ---------- */
+.transfer-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  box-shadow: var(--fc-shadow);
+}
+.transfer-qr-thumb {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 148px;
+  height: 148px;
+  padding: 8px;
+  border: 1px solid var(--fc-line-soft);
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: var(--fc-shadow-lift);
+}
+.transfer-qr-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.transfer-qr-thumb.empty {
+  border-style: dashed;
+  background: var(--fc-surface-2);
+  box-shadow: none;
+  color: var(--fc-sub);
+  font-size: 12px;
+  text-align: center;
+}
+.transfer-head-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.transfer-head-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.transfer-head-top h2 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.transfer-head-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.transfer-head-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.transfer-url-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.transfer-url-row code {
+  overflow: hidden;
+  max-width: 340px;
+  padding: 7px 10px;
+  border: 1px solid var(--fc-line-soft);
+  border-radius: 8px;
+  background: var(--fc-surface-2);
+  color: var(--fc-text);
+  font-family: var(--fc-font-mono);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.transfer-code-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px 5px 10px;
+  border: 1px solid var(--fc-line-soft);
+  border-radius: 8px;
+  background: var(--fc-surface-2);
+}
+.transfer-code-row > span {
+  color: var(--fc-sub);
+  font-size: 11.5px;
+}
+.transfer-code-row strong {
+  font-family: var(--fc-font-mono);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+.transfer-address-row {
+  display: flex;
+  align-items: center;
+  min-width: 180px;
+}
+.transfer-address-row > div {
+  flex: 1;
+  min-width: 0;
+}
+/* ---------- 设置面板 ---------- */
+.transfer-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.transfer-setting-dir {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.transfer-setting-dir code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: 8px 10px;
+  border: 1px solid var(--fc-line-soft);
+  border-radius: 8px;
+  background: var(--fc-surface-2);
+  color: var(--fc-text);
+  font-family: var(--fc-font-mono);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* ---------- 主体 ---------- */
+.transfer-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 12px;
+  min-height: 0;
+}
+.transfer-card {
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  box-shadow: var(--fc-shadow);
+}
+.transfer-chat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+/* ---------- 设备标签页 ---------- */
+.transfer-chat-tabs {
+  margin: 10px 12px 0;
+}
+/* ---------- 对话流 ---------- */
+.transfer-thread {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px 20px;
+  overflow-y: auto;
+}
+.transfer-thread-empty {
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--fc-sub);
+  font-size: 12px;
+  text-align: center;
+}
+.transfer-thread-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  border-radius: 14px;
+  background: var(--fc-accent-soft);
+  color: var(--fc-good);
+}
+.transfer-thread-empty strong {
+  color: var(--fc-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.transfer-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: min(78%, 480px);
+}
+.transfer-msg.in {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+.transfer-msg.out {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+.transfer-bubble {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px 8px 12px;
+  border: 1px solid var(--fc-line-soft);
+  border-radius: 4px 13px 13px 13px;
+  background: var(--fc-surface-2);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.transfer-msg.out .transfer-bubble {
+  border-radius: 13px 4px 13px 13px;
+  border-color: color-mix(in srgb, var(--fc-good) 22%, var(--fc-line-soft));
+  background: var(--fc-accent-soft);
+}
+.transfer-bubble > span {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.transfer-bubble-copy {
+  flex: none;
+  opacity: 0;
+  transition: opacity 0.12s var(--fc-ease);
+}
+.transfer-msg:hover .transfer-bubble-copy,
+.transfer-bubble-copy:focus-visible {
+  opacity: 1;
+}
+.transfer-msg-meta {
+  color: var(--fc-sub);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+.transfer-file-msg {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 260px;
+  padding: 10px 12px;
+  border: 1px solid var(--fc-line-soft);
+  border-radius: 12px;
+  background: var(--fc-surface-2);
+}
+.transfer-msg.out .transfer-file-msg {
+  border-color: color-mix(in srgb, var(--fc-good) 22%, var(--fc-line-soft));
+  background: var(--fc-accent-soft);
+}
+.transfer-file-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--fc-surface);
+  color: var(--fc-muted);
+  box-shadow: inset 0 0 0 1px var(--fc-line-soft);
+}
+.transfer-file-icon.upload {
+  color: var(--fc-good);
+}
+.transfer-file-icon.download {
+  color: var(--fc-tone-blue);
+}
+.transfer-file-main,
+.transfer-file-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.transfer-file-name {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.transfer-file-meta {
+  color: var(--fc-sub);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.transfer-file-error {
+  color: var(--fc-bad);
+  font-size: 11px;
+}
+.transfer-progress {
+  height: 5px;
+  margin-top: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fc-line-strong) 24%, transparent);
+  box-shadow: inset 0 0 0 1px var(--fc-line-soft);
+}
+.transfer-progress-fill {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--fc-good);
+  transition: width 0.2s var(--fc-ease);
+}
+.transfer-progress-fill.waiting {
+  background: var(--fc-line-strong);
+}
+.transfer-progress-fill.failed {
+  background: var(--fc-bad);
+}
+.transfer-progress-fill.cancelled {
+  background: var(--fc-line-strong);
+}
+.transfer-file-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  opacity: 0.65;
+  transition: opacity 0.12s var(--fc-ease);
+}
+.transfer-file-msg:hover .transfer-file-actions,
+.transfer-file-row:hover .transfer-file-actions,
+.transfer-file-actions:focus-within {
+  opacity: 1;
+}
+/* ---------- 文件列表 ---------- */
+.transfer-files {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.transfer-files-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--fc-line-soft);
+  color: var(--fc-sub);
+  font-size: 12px;
+  font-weight: 600;
+}
+.transfer-files-speed {
+  margin-left: auto;
+  color: var(--fc-good);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.transfer-files-clear {
+  margin-left: auto;
+}
+.transfer-files-speed + .transfer-files-clear {
+  margin-left: 0;
+}
+.transfer-files-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.transfer-files-empty {
+  padding: 28px 12px;
+  color: var(--fc-sub);
+  font-size: 11.5px;
+  text-align: center;
+}
+.transfer-file-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--fc-line-soft);
+}
+.transfer-file-row .transfer-file-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+/* ---------- 输入栏 ---------- */
+.transfer-chat-composer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--fc-line-soft);
+}
+.transfer-chat-composer .fc-input {
+  flex: 1;
+  min-width: 0;
+}
+/* ---------- 响应式 ---------- */
+@media (max-width: 1180px) {
+  .transfer-grid {
+    grid-template-columns: minmax(0, 1fr) 260px;
+  }
+}
+@media (max-width: 980px) {
+  .transfer-head {
+    flex-wrap: wrap;
+  }
+
+  .transfer-head-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 840px) {
+  .transfer-page {
+    height: auto;
+    min-height: 0;
+  }
+
+  .transfer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .transfer-chat {
+    min-height: 480px;
+  }
+
+  .transfer-thread {
+    max-height: 360px;
+  }
+
+  .transfer-files {
+    max-height: 260px;
+  }
+
+  .transfer-url-row code {
+    max-width: 220px;
+  }
+}

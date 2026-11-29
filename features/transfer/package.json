@@ -1,0 +1,46 @@
+{
+  "name": "@fangcun/transfer",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./main": "./src/main/index.ts",
+    "./plugin": "./src/main/plugin.ts",
+    "./ui": "./src/ui/index.tsx",
+    "./ui/styles.css": "./src/ui/styles.css"
+  },
+  "fangcun": {
+    "id": "transfer",
+    "name": "局域网快传",
+    "desc": "同一 Wi-Fi 下与手机互传文件与文字",
+    "group": "devices",
+    "keywords": "局域网 快传 传输 文件 文本 Wi-Fi 扫码",
+    "icon": "transfer",
+    "palette": "blue",
+    "tone": "blue",
+    "status": "未开启",
+    "order": 35,
+    "uiExport": "TransferPage",
+    "sdk": "^1.0.0",
+    "communication": {
+      "publishes": ["transfer.status.changed"],
+      "subscribes": [],
+      "provides": ["transfer.status"],
+      "consumes": []
+    },
+    "permissions": ["network:tcp", "files:write"],
+    "requires": [],
+    "optional": []
+  },
+  "devDependencies": {
+    "@fangcun/contracts": "workspace:*",
+    "@fangcun/ipc": "workspace:*",
+    "@fangcun/ui": "workspace:*",
+    "@types/qrcode": "catalog:",
+    "@types/react": "catalog:",
+    "electron": "catalog:",
+    "qrcode": "catalog:",
+    "react": "catalog:",
+    "vitest": "catalog:"
+  }
+}
