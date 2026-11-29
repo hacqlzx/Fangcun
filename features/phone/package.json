@@ -1,0 +1,52 @@
+{
+  "name": "@fangcun/phone",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./main": "./src/main/index.ts",
+    "./plugin": "./src/main/plugin.ts",
+    "./ui": "./src/ui/index.tsx",
+    "./widgets": "./src/widgets/index.tsx",
+    "./status": "./src/widgets/use-status.ts",
+    "./window": "./src/window/index.tsx",
+    "./audio": "./src/audio/index.ts",
+    "./ui/styles.css": "./src/ui/styles.css",
+    "./window/styles.css": "./src/window/styles.css"
+  },
+  "fangcun": {
+    "id": "phone",
+    "name": "手机控制",
+    "desc": "在电脑上查看和操作手机屏幕",
+    "group": "devices",
+    "keywords": "Android 安卓 鸿蒙 ADB HDC scrcpy 投屏",
+    "icon": "phone",
+    "palette": "blue",
+    "tone": "blue",
+    "status": "未连接设备",
+    "order": 30,
+    "uiExport": "PhonePage",
+    "sdk": "^1.0.0",
+    "widgets": [{ "id": "phone", "export": "PhoneWidget", "span": 4, "order": 40 }],
+    "communication": {
+      "publishes": [],
+      "subscribes": [],
+      "provides": [],
+      "consumes": []
+    },
+    "permissions": [],
+    "requires": [],
+    "optional": []
+  },
+  "devDependencies": {
+    "@fangcun/contracts": "workspace:*",
+    "@fangcun/ipc": "workspace:*",
+    "@fangcun/platform": "workspace:*",
+    "@fangcun/ui": "workspace:*",
+    "@types/react": "catalog:",
+    "electron": "catalog:",
+    "react": "catalog:",
+    "vitest": "catalog:",
+    "zod": "catalog:"
+  }
+}

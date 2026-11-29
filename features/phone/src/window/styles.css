@@ -1,0 +1,103 @@
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #0b0d0e;
+  color: #dbe3e5;
+  font:
+    12px/1.5 'Segoe UI',
+    'Microsoft YaHei UI',
+    sans-serif;
+  user-select: none;
+  overflow: hidden;
+}
+
+.mirror-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.mirror-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 4px 0 10px;
+  border-bottom: 1px solid #232a2c;
+  background: #14191a;
+  -webkit-app-region: drag;
+}
+
+.mirror-device {
+  display: grid;
+  place-items: center;
+  color: #93a1a6;
+}
+
+.mirror-title {
+  flex: 0 1 auto;
+  overflow: hidden;
+  color: #cfd8da;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mirror-spacer {
+  flex: 1;
+}
+
+.mirror-btn {
+  display: grid;
+  width: 30px;
+  height: 26px;
+  place-items: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #9aa7ab;
+  -webkit-app-region: no-drag;
+}
+
+.mirror-btn:hover {
+  background: #232b2d;
+  color: #e2e8e9;
+}
+
+.mirror-btn-active {
+  background: #223330;
+  color: #b9e2d6;
+}
+
+.mirror-btn-active:hover {
+  background: #2a403c;
+  color: #dcf5ee;
+}
+
+.mirror-btn-close:hover {
+  background: #b65350;
+  color: #ffffff;
+}
+
+.mirror-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: 4px;
+  background: #000000;
+}
+
+.mirror-body .phone-screen {
+  flex: 1;
+  padding: 0;
+  background: #000000;
+}
+
+.mirror-body .phone-canvas-slot {
+  inset: 0;
+}
