@@ -21,6 +21,7 @@
     "status": "未开启",
     "order": 35,
     "uiExport": "TransferPage",
+    "platforms": ["desktop"],
     "sdk": "^1.0.0",
     "communication": {
       "publishes": ["transfer.status.changed"],
