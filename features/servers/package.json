@@ -1,0 +1,53 @@
+{
+  "name": "@fangcun/servers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./main": "./src/main/index.ts",
+    "./plugin": "./src/main/plugin.ts",
+    "./ui": "./src/ui/index.tsx",
+    "./widgets": "./src/widgets/index.tsx",
+    "./status": "./src/widgets/use-status.ts",
+    "./ui/styles.css": "./src/ui/styles.css"
+  },
+  "fangcun": {
+    "id": "servers",
+    "name": "服务器",
+    "desc": "多台服务器的状态与文件",
+    "group": "devices",
+    "keywords": "服务器 状态 CPU 内存 磁盘 负载 SFTP SSH NAS 远程 文件 上传 下载 树莓派",
+    "icon": "server",
+    "palette": "sand",
+    "tone": "sand",
+    "status": "等待连接",
+    "order": 10,
+    "uiExport": "ServersPage",
+    "sdk": "^1.0.0",
+    "widgets": [{ "id": "servers", "export": "ServersWidget", "span": 8, "order": 10 }],
+    "communication": {
+      "publishes": ["servers.connection.changed", "servers.status.changed"],
+      "subscribes": [],
+      "provides": ["servers.state"],
+      "consumes": []
+    },
+    "permissions": ["network:tcp", "secret:read", "secret:write"],
+    "requires": [],
+    "optional": []
+  },
+  "devDependencies": {
+    "@fangcun/contracts": "workspace:*",
+    "@fangcun/ipc": "workspace:*",
+    "@fangcun/platform": "workspace:*",
+    "@fangcun/plugin-sdk": "workspace:*",
+    "@fangcun/ui": "workspace:*",
+    "@types/react": "catalog:",
+    "@types/ssh2": "catalog:",
+    "electron": "catalog:",
+    "react": "catalog:",
+    "vitest": "catalog:"
+  },
+  "dependencies": {
+    "ssh2": "catalog:"
+  }
+}

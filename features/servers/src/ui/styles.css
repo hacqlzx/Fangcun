@@ -1,0 +1,744 @@
+.files-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.files-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.files-spacer {
+  flex: 1;
+}
+.files-profile-select {
+  min-height: var(--fc-control-h);
+  max-width: 240px;
+  padding: 4px 8px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius-control);
+  background: var(--fc-surface);
+  color: var(--fc-text);
+  font: inherit;
+  font-size: 12px;
+}
+.files-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-height: 26px;
+  /* 容量文字与表格内容右缘对齐，避开滚动条槽。 */
+  padding-right: 10px;
+  font-size: 12px;
+  color: var(--fc-muted);
+}
+.files-crumb-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.fc-button.files-crumb {
+  padding: 2px 5px;
+  color: var(--fc-accent);
+  font-size: 12px;
+}
+.fc-button.files-crumb:hover:not(:disabled) {
+  background: var(--fc-hover);
+  text-decoration: none;
+}
+.files-crumb-sep {
+  color: var(--fc-sub);
+}
+.files-capacity {
+  color: var(--fc-sub);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.files-progress {
+  display: grid;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+}
+.files-progress-label {
+  color: var(--fc-muted);
+  font-size: 11px;
+}
+.files-progress-bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--fc-hover);
+}
+.files-progress-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--fc-accent);
+  transition: width 0.15s var(--fc-ease);
+}
+.files-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fc-text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.files-name:hover {
+  color: var(--fc-accent);
+}
+.files-name-icon {
+  font-size: 12px;
+}
+.files-message {
+  min-height: 28px;
+  padding: 4px 0;
+  color: var(--fc-muted);
+  font-size: 12px;
+}
+.files-message-error {
+  color: var(--fc-warn);
+}
+.files-settings {
+  display: grid;
+  gap: 12px;
+}
+.files-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.files-hint {
+  margin: 0;
+  color: var(--fc-sub);
+  font-size: 11px;
+}
+.files-preview {
+  display: grid;
+  gap: 8px;
+}
+.files-preview-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.files-preview-meta .files-hint {
+  min-width: 0;
+}
+.files-preview-content {
+  margin: 0;
+  padding: 12px;
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--fc-line);
+  border-radius: 7px;
+  background: var(--fc-surface-2);
+  color: var(--fc-text);
+  font: 12px/1.7 Consolas, 'Courier New', monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+.files-preview-content.is-nowrap {
+  white-space: pre;
+  word-break: normal;
+}
+/* ---------- 服务器页：目录 + 概览 / 文件 ---------- */
+/* 占满工具页剩余高度：列表、卡片与负载图随窗口拉长，避免底部大片留白。 */
+.content:has(.servers-page) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.content:has(.servers-page) .servers-page {
+  flex: 1;
+}
+.servers-page {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: 226px minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  overflow: hidden;
+}
+.servers-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  overflow: hidden;
+}
+.servers-list-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 12px 8px;
+  color: var(--fc-text);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.servers-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--fc-surface-2);
+  color: var(--fc-sub);
+  font: 10.5px/18px var(--fc-font-mono);
+}
+.servers-add-icon {
+  margin-left: auto;
+}
+.servers-list-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 0 8px 8px;
+  overflow: auto;
+}
+.servers-list-empty {
+  margin: 8px 6px;
+  color: var(--fc-sub);
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+.servers-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 8px;
+  border-radius: var(--fc-radius-mark);
+  text-align: left;
+}
+.servers-item:hover {
+  background: var(--fc-hover);
+}
+.servers-item.is-active {
+  background: var(--fc-selected);
+}
+.servers-item-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+.servers-item-name {
+  overflow: hidden;
+  color: var(--fc-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.servers-item-host {
+  overflow: hidden;
+  color: var(--fc-sub);
+  font: 10.5px/1.4 var(--fc-font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.servers-item-state {
+  flex: none;
+  color: var(--fc-sub);
+  font-size: 10.5px;
+}
+.servers-item-state.is-good {
+  color: var(--fc-good);
+}
+.servers-add {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 0 10px 10px;
+  height: 30px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius-mark);
+  background: var(--fc-surface-2);
+  color: var(--fc-accent);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.servers-add:hover {
+  border-color: var(--fc-line-strong);
+  background: var(--fc-hover);
+}
+.servers-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  gap: 12px;
+}
+.servers-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+}
+.servers-head-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 180px;
+  gap: 2px;
+}
+.servers-head-copy h2 {
+  margin: 0;
+  color: var(--fc-text);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+.servers-head-copy span {
+  overflow: hidden;
+  color: var(--fc-sub);
+  font: 11px/1.5 var(--fc-font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.servers-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.servers-overview {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.servers-status-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius-control);
+  background: var(--fc-surface-2);
+  color: var(--fc-muted);
+  font-size: 11.5px;
+}
+.servers-status-note strong {
+  color: var(--fc-text);
+}
+.servers-status-note span {
+  flex: 1;
+  min-width: 200px;
+}
+.servers-status-note.is-error {
+  border-color: color-mix(in srgb, var(--fc-bad) 32%, var(--fc-line));
+}
+.servers-status-note.is-error strong {
+  color: var(--fc-bad);
+}
+.servers-cards {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.servers-card {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 6px;
+  min-width: 0;
+  min-height: 140px;
+  padding: 10px 12px 8px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+}
+.servers-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  color: var(--fc-sub);
+  font-size: 10.5px;
+}
+.servers-card header span:first-child {
+  flex: none;
+  color: var(--fc-text);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.servers-card header span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.servers-card-value {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  min-height: 30px;
+}
+.servers-card-value strong {
+  color: var(--fc-text);
+  white-space: nowrap;
+  font-family: var(--fc-font-display);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.6px;
+  font-variant-numeric: tabular-nums;
+}
+.servers-card-value span {
+  overflow: hidden;
+  color: var(--fc-sub);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.servers-spark {
+  align-self: end;
+  width: 100%;
+  height: 46px;
+  overflow: visible;
+}
+.servers-spark-line {
+  fill: none;
+  stroke: var(--fc-accent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.servers-spark-wait {
+  stroke: var(--fc-line-strong);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+.servers-card footer {
+  display: flex;
+  grid-row: 4;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  color: var(--fc-sub);
+  font-size: 10.5px;
+}
+.servers-card footer span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.servers-card footer span:last-child {
+  flex: none;
+  white-space: nowrap;
+}
+.servers-bar {
+  align-self: end;
+  overflow: hidden;
+  height: 5px;
+  border-radius: 4px;
+  background: var(--fc-hover);
+}
+.servers-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--fc-accent);
+  transition: width 0.5s var(--fc-ease);
+}
+.servers-kv {
+  display: flex;
+  align-self: end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  color: var(--fc-sub);
+  font-size: 10.5px;
+}
+.servers-kv span:first-child {
+  flex: none;
+}
+.servers-kv span:last-child {
+  overflow: hidden;
+  color: var(--fc-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.servers-net {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.servers-net div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.servers-net span {
+  color: var(--fc-sub);
+  font-size: 10.5px;
+}
+.servers-net strong {
+  color: var(--fc-text);
+  font: 13px/1.4 var(--fc-font-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.servers-conn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 30px;
+}
+.servers-conn .mono {
+  overflow: hidden;
+  color: var(--fc-muted);
+  font: 10.5px/1.4 var(--fc-font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.servers-load-card {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr auto;
+  gap: 6px;
+  min-width: 0;
+  min-height: 160px;
+  padding: 10px 12px 8px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+}
+.servers-load-card header {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.servers-load-title {
+  flex: none;
+  color: var(--fc-text);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.servers-load-note {
+  overflow: hidden;
+  color: var(--fc-sub);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.servers-load-values {
+  display: flex;
+  align-self: start;
+  align-items: flex-end;
+  gap: 18px;
+  min-width: 0;
+}
+.servers-load-values div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+.servers-load-values span {
+  color: var(--fc-sub);
+  font-size: 10.5px;
+}
+.servers-load-values strong {
+  color: var(--fc-text);
+  font: 500 18px/1.2 var(--fc-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.servers-load-spark {
+  align-self: stretch;
+  width: 100%;
+  height: 100%;
+  min-height: 54px;
+  /* 避免 viewBox 宽高比把负载面板的最小高度撑大。 */
+  contain: size;
+  overflow: visible;
+}
+/* 负载图的参考网格，横线不随纵向拉伸变粗。 */
+.servers-load-grid line {
+  stroke: var(--fc-line-soft);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  vector-effect: non-scaling-stroke;
+}
+.servers-load-area {
+  fill: color-mix(in srgb, var(--fc-accent) 12%, transparent);
+  stroke: none;
+}
+.servers-load-card footer {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--fc-sub);
+  font-size: 10.5px;
+}
+.servers-load-card footer span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.servers-load-card footer span:last-child {
+  flex: none;
+  white-space: nowrap;
+}
+.servers-footnote {
+  margin: 0;
+  color: var(--fc-sub);
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+/* 空状态行不占高度，左栏才能和右侧内容底边对齐。 */
+.servers-main > .files-message:empty {
+  min-height: 0;
+  padding: 0;
+}
+.servers-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 56px 20px;
+  border: 1px dashed var(--fc-line-strong);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  text-align: center;
+}
+.servers-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--fc-accent-soft);
+  color: var(--fc-accent);
+}
+
+.servers-empty h2 {
+  margin: 0;
+  color: var(--fc-text);
+  font-size: 16px;
+  font-weight: 600;
+}
+.servers-empty p {
+  max-width: 360px;
+  margin: 0;
+  color: var(--fc-sub);
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+/* 文件页固定在视口高度内，条目多时在面板内滚动，不把整页撑长。 */
+.servers-files {
+  /* 表格列宽：窄窗只改这三列，名称列自适应。 */
+  --files-col-kind: 92px;
+  --files-col-modified: 150px;
+  --files-col-size: 90px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+/* 文件面板铺满剩余高度，条目多时在面板内滚动。 */
+.servers-files > .fc-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.servers-files > .fc-panel > .fc-panel-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+@media (max-width: 1180px) {
+  .servers-page {
+    grid-template-columns: 196px minmax(0, 1fr);
+  }
+  .servers-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .servers-files {
+    --files-col-kind: 84px;
+    --files-col-modified: 132px;
+    --files-col-size: 80px;
+  }
+}
+@media (max-width: 900px) {
+  /* 单列时恢复自然高度，避免列表与主区被纵向拉伸。 */
+  .content:has(.servers-page) {
+    display: block;
+    height: auto;
+  }
+  .servers-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .servers-list {
+    min-height: 0;
+    max-height: 220px;
+  }
+  .servers-list-scroll {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    overflow: auto;
+  }
+  .servers-item {
+    width: auto;
+    min-width: 150px;
+  }
+  .servers-add {
+    margin-top: 0;
+  }
+}
+@media (max-width: 640px) {
+  .servers-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
