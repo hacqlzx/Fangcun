@@ -26,6 +26,7 @@
     "status": "未连接设备",
     "order": 30,
     "uiExport": "PhonePage",
+    "platforms": ["desktop"],
     "sdk": "^1.0.0",
     "widgets": [{ "id": "phone", "export": "PhoneWidget", "span": 4, "order": 40 }],
     "communication": {
