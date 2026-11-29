@@ -1,0 +1,52 @@
+{
+  "name": "@fangcun/wallpaper",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./main": "./src/main/index.ts",
+    "./plugin": "./src/main/plugin.ts",
+    "./ui": "./src/ui/index.tsx",
+    "./widgets": "./src/widgets/index.tsx",
+    "./status": "./src/widgets/use-status.ts",
+    "./window": "./src/window/index.tsx",
+    "./window/styles.css": "./src/window/styles.css",
+    "./ui/styles.css": "./src/ui/styles.css"
+  },
+  "fangcun": {
+    "id": "wallpaper",
+    "name": "音乐壁纸",
+    "desc": "把 QQ 音乐的封面和歌词放到桌面上",
+    "group": "desktop",
+    "keywords": "QQ 音乐 LRC QRC wallpaper 歌词 壁纸",
+    "icon": "disc",
+    "palette": "blue",
+    "tone": "plum",
+    "status": "等待状态更新",
+    "order": 40,
+    "uiExport": "WallpaperPage",
+    "sdk": "^1.0.0",
+    "widgets": [
+      { "id": "wallpaper", "export": "WallpaperWidget", "span": 4, "rowSpan": 2, "order": 20 }
+    ],
+    "communication": {
+      "publishes": [],
+      "subscribes": [],
+      "provides": [],
+      "consumes": []
+    },
+    "permissions": [],
+    "requires": [],
+    "optional": []
+  },
+  "devDependencies": {
+    "@fangcun/contracts": "workspace:*",
+    "@fangcun/ipc": "workspace:*",
+    "@fangcun/platform": "workspace:*",
+    "@fangcun/ui": "workspace:*",
+    "@types/react": "catalog:",
+    "electron": "catalog:",
+    "react": "catalog:",
+    "vitest": "catalog:"
+  }
+}

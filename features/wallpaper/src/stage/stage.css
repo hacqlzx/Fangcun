@@ -1,0 +1,187 @@
+/* ============================================================
+   工具页中间的纯歌词滚动面板。
+   桌面壁纸窗仍使用 window/styles.css，样式与行为不受影响。
+   ============================================================ */
+
+.wp-cover-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wp-lyrics-panel {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background:
+    radial-gradient(54% 86% at 86% 4%, var(--fc-accent-soft), transparent 64%),
+    var(--fc-surface);
+  box-shadow: var(--fc-shadow);
+  container-type: size;
+  isolation: isolate;
+}
+
+.wp-lyrics-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 0 clamp(24px, 7.2cqw, 120px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 84%, transparent 100%);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 12%,
+    #000 84%,
+    transparent 100%
+  );
+}
+
+.wp-lyrics-track {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2cqh;
+  will-change: transform;
+  transition: transform 0.55s cubic-bezier(0.22, 0.6, 0.25, 1);
+}
+
+.wp-lyric-line {
+  margin: 0;
+  color: var(--fc-dim);
+  font-size: clamp(15px, 1.5cqw, 22px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.8;
+  opacity: 0.4;
+  overflow-wrap: anywhere;
+  transition:
+    color 0.35s var(--fc-ease),
+    opacity 0.35s var(--fc-ease),
+    font-size 0.35s var(--fc-ease);
+}
+
+.wp-lyric-line.is-near {
+  color: var(--fc-sub);
+  opacity: 0.72;
+}
+
+.wp-lyric-line.is-current {
+  color: var(--fc-text);
+  font-size: clamp(19px, 2cqw, 30px);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  opacity: 1;
+}
+
+.wp-word {
+  white-space: pre-wrap;
+}
+
+.wp-word.is-active {
+  background-image: linear-gradient(
+    to right,
+    var(--fc-accent) 0%,
+    var(--fc-accent) var(--wp-fill, 0%),
+    var(--fc-dim) var(--wp-fill, 0%),
+    var(--fc-dim) 100%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* ---------- 空态 / 等待播放 / 无歌词 ---------- */
+
+.wp-lyrics-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  text-align: center;
+}
+
+.wp-lyrics-badge {
+  position: relative;
+  display: grid;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 16px;
+  place-items: center;
+  border: 1px solid var(--fc-line);
+  border-radius: 50%;
+  background: var(--fc-surface-2);
+  color: var(--fc-accent);
+}
+
+.wp-lyrics-badge.is-waiting::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 1px solid color-mix(in srgb, var(--fc-accent) 22%, transparent);
+  border-radius: 50%;
+  animation: wp-lyrics-ring 3s var(--fc-ease) infinite;
+}
+
+@keyframes wp-lyrics-ring {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.96);
+  }
+
+  50% {
+    opacity: 0.8;
+    transform: scale(1.03);
+  }
+}
+
+.wp-lyrics-state strong {
+  color: var(--fc-text);
+  font-family: var(--fc-font-display);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.1px;
+}
+
+.wp-lyrics-state p {
+  max-width: 440px;
+  margin: 7px 0 0;
+  color: var(--fc-sub);
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+.wp-lyrics-state .fc-button {
+  margin-top: 18px;
+}
+
+.wp-lyrics-state.is-quiet strong {
+  color: var(--fc-muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.wp-lyrics-state.is-quiet p {
+  color: var(--fc-dim);
+  font-size: 11.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wp-lyrics-track,
+  .wp-lyric-line {
+    transition: none;
+  }
+
+  .wp-lyrics-badge.is-waiting::after {
+    animation: none;
+  }
+}

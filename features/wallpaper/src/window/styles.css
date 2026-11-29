@@ -1,0 +1,144 @@
+:root {
+  color-scheme: light;
+  --paper: #e5e4e8;
+  --ink: #252626;
+  --muted: #646269;
+  --lyric-muted: #7e7e80;
+  --lyric-near: #505153;
+  --sung: #806017;
+  --unsung: #505153;
+  --placeholder: #929194;
+  --detail: #6c6556;
+  --artist-opacity: 1;
+  --lyric-opacity: .64;
+  --near-opacity: .86;
+  --hairline: #79715e38;
+  --ghost-line: #777d8b0d;
+  --ambient-start: #e4e3e8;
+  --ambient-end: #e7e5e3;
+  --glow-strength: .28;
+  --wash-strength: .07;
+  --record-brightness: 1;
+  --grain-opacity: .24;
+  --record-surface: radial-gradient(circle, #ceab41 0 46%, #f0d67c 47%, #e8cb67 60%, #e8cf76 69%, #c5a444 70%, #e1c15c 71%, #e8d383 73%, #c6aa50 74%, #e5d080 76%, #d5ba62 96%, #ac9141 97.6%, #e5ce78 98.2%, #c3a746 99.4%);
+  --record-edge: #f8eaa07a;
+  --groove-shadow: #9472241a;
+  --groove-highlight: #ffedb525;
+  --groove-reflection: conic-gradient(from 20deg, #fff5b800, #ffefaf28 12%, #85672114 22%, #fff4b837 35%, #fff5b800 48%, #9f7b2e16 67%, #fff5b833 78%, #fff5b800);
+  --record-light: radial-gradient(circle at 38% 30%, #ffe9b112, transparent 55%, #38240e21 100%), linear-gradient(127deg, #ffffff0a 10%, #fff9d121 27%, transparent 46%, #b08b270e 78%);
+  --glow: 228, 196, 113;
+  --record-size: min(88vh, 84vw);
+  --lyrics-size: clamp(18px, 1.85vh, 40px);
+  --lyric-height: 1.9;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #181a1d;
+  --ink: #e5e2dc;
+  --muted: #97999d;
+  --lyric-muted: #8b8e94;
+  --lyric-near: #babcc1;
+  --sung: #edc25b;
+  --unsung: #c5c5c7;
+  --placeholder: #81848b;
+  --detail: #9e9583;
+  --artist-opacity: .9;
+  --lyric-opacity: .5;
+  --near-opacity: .8;
+  --hairline: #bbb3a42b;
+  --ghost-line: #d3d9e00b;
+  --ambient-start: #17191d;
+  --ambient-end: #22201e;
+  --glow-strength: .1;
+  --wash-strength: .045;
+  --record-brightness: .83;
+  --grain-opacity: .3;
+  --record-surface: radial-gradient(circle, #151618 0 46%, #34363a 47%, #202226 60%, #2d3034 69%, #0b0d0f 70%, #34373b 71%, #24272a 73%, #0c0e10 74%, #34373a 76%, #1d2024 96%, #0b0d0f 97.6%, #4a4e53 98.2%, #101215 99.4%);
+  --record-edge: #a6adb53d;
+  --groove-shadow: #00000066;
+  --groove-highlight: #c7cbd41f;
+  --groove-reflection: conic-gradient(from 20deg, #ffffff00, #d8dce32b 12%, #00000024 22%, #e8ecf038 35%, #ffffff00 48%, #00000033 67%, #c6cbd433 78%, #ffffff00);
+  --record-light: radial-gradient(circle at 38% 30%, #cdd3dd10, transparent 55%, #00000029 100%), linear-gradient(127deg, #ffffff08 10%, #cbd1db1c 27%, transparent 46%, #00000018 78%);
+}
+* { box-sizing: border-box; }
+html, body, #root { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--paper); color: var(--ink); font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif; -webkit-font-smoothing: antialiased; user-select: none; }
+.wallpaper { position: relative; width: 100%; height: 100%; isolation: isolate; overflow: hidden; pointer-events: none; }
+.ambient { position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at 98% 18%, rgba(var(--glow), var(--glow-strength)), transparent 48%), radial-gradient(ellipse at 17% 82%, rgba(var(--glow), var(--wash-strength)), transparent 52%), linear-gradient(115deg, var(--ambient-start) 0%, var(--paper) 48%, var(--ambient-end) 100%); }
+.record-stage { position: absolute; width: var(--record-size); height: var(--record-size); right: calc(var(--record-size) * -.43); top: calc(var(--record-size) * -.39); border-radius: 50%; isolation: isolate; filter: brightness(var(--record-brightness)); }
+.record-stage::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: url('./assets/film-grain.png') repeat; opacity: var(--grain-opacity); mix-blend-mode: soft-light; pointer-events: none; }
+.record { position: absolute; inset: 0; border-radius: 50%; background: var(--record-surface); box-shadow: 0 1px 1px #00000020, inset 0 0 0 1px var(--record-edge); will-change: transform; }
+.grooves { position: absolute; inset: 0; border-radius: inherit; opacity: .66; background: repeating-radial-gradient(circle at center, transparent 0 2px, var(--groove-shadow) 2.4px 2.9px, var(--groove-highlight) 3.1px 4px, transparent 4.3px 6.6px), var(--groove-reflection); }
+.label { position: absolute; width: 72%; height: 72%; top: 14%; left: 14%; border-radius: 50%; overflow: hidden; background: #c5b49b; box-shadow: 0 0 0 1px #6750202b; }
+.label img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(.87) contrast(.97); }
+.label::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 2px #00000010; background: linear-gradient(120deg, #ffffff12, transparent 45%, #00000008); }
+.record-light { position: absolute; inset: 0; border-radius: 50%; background: var(--record-light); }
+.music { position: absolute; top: 17.5%; left: 9.9%; width: 43%; height: 77%; }
+.track { min-height: 8.6vh; }
+h1 { margin: 0; font-size: clamp(28px, 3.15vh, 68px); line-height: 1.4; letter-spacing: .055em; font-weight: 400; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; max-width: 40vw; }
+#artist { margin: .75vh 0 0; color: var(--muted); opacity: var(--artist-opacity); font-size: clamp(13px, 1.25vh, 28px); letter-spacing: .12em; line-height: 1.6; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lyrics-viewport { position: relative; height: 65vh; margin-top: 2.6vh; overflow: hidden; mask-image: linear-gradient(to bottom, transparent 0, #000 5%, #000 62%, transparent 98%); -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 5%, #000 62%, transparent 98%); }
+.lyrics { opacity: 1; transition: transform .52s cubic-bezier(.22,.6,.25,1), opacity .38s ease; }
+.lyrics-viewport[data-phase="loading"] .lyrics { opacity: 0; }
+.lyrics.seeking { transition: transform .42s cubic-bezier(.22,.61,.36,1), opacity .38s ease; }
+.lyrics.no-transition { transition: opacity .38s ease; }
+.lyric-line { margin: 0; padding: .14em 0; min-height: calc(var(--lyrics-size) * 1.9); line-height: var(--lyric-height); font-size: var(--lyrics-size); font-weight: 400; letter-spacing: .025em; color: var(--lyric-muted); opacity: var(--lyric-opacity); overflow-wrap: anywhere; transition: color .4s, opacity .4s; }
+.lyric-line.current { color: var(--ink); opacity: 1; }
+.lyric-word { white-space: pre-wrap; }
+.lyric-line.current .lyric-word {
+  background-image: linear-gradient(to right, var(--sung) 0%, var(--sung) var(--word-fill, 0%), var(--unsung) var(--word-fill, 0%), var(--unsung) 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.lyric-line.near { color: var(--lyric-near); opacity: var(--near-opacity); }
+.lyric-loading { position: absolute; top: 8%; left: 0; right: 0; color: var(--detail); }
+.lyric-loading[hidden] { display: none; }
+.loading-caption { display: flex; align-items: center; gap: .8em; font-size: clamp(13px, 1.3vh, 28px); line-height: 1.9; letter-spacing: .08em; }
+.loading-disc { flex: 0 0 auto; width: 1.15em; height: 1.15em; border: 1px solid var(--hairline); border-top-color: var(--sung); border-radius: 50%; background: repeating-radial-gradient(circle, transparent 0 2px, var(--hairline) 2.5px 3px, transparent 3.5px 5px); animation: loading-turn 1.6s linear infinite; }
+.loading-lines { display: flex; flex-direction: column; gap: 1.8vh; margin-top: 2.6vh; }
+.loading-lines i { width: 21em; max-width: 80%; height: .45em; background: var(--ghost-line); border-radius: 1px; }
+.loading-lines i:nth-child(2) { width: 15em; max-width: 58%; }
+.loading-lines i:nth-child(3) { width: 18em; max-width: 70%; }
+body[data-motion="paused"] .loading-disc { animation-play-state: paused; }
+@keyframes loading-turn { to { transform: rotate(360deg); } }
+.lyric-placeholder { position: absolute; top: 8vh; margin: 0; font-size: var(--lyrics-size); color: var(--placeholder); line-height: 1.9; }
+.preview-note { position: absolute; left: 9.9%; bottom: 3%; margin: 0; font-size: clamp(10px, 1.1vh, 22px); color: var(--placeholder); letter-spacing: .08em; }
+@media (max-aspect-ratio: 1/1) {
+  :root { --record-size: 72vw; --lyrics-size: clamp(18px, 2.4vh, 32px); }
+  .record-stage { right: -36vw; top: -30vw; opacity: .78; }
+  .music { top: 25%; left: 8%; width: 78%; height: 69%; }
+  .track { max-width: 60vw; }
+  h1 { max-width: 100%; font-size: clamp(23px, 3vh, 40px); }
+  .lyrics-viewport { height: 52vh; margin-top: 2vh; }
+  .preview-note { left: 8%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lyrics, .lyrics.seeking, .lyrics.no-transition, .lyric-line { transition: none; }
+  .loading-disc { animation: none; }
+}
+
+
+/* 旧版用 rAF 以 4.8°/s 旋转唱片；这里等价为 75 s 一圈的 CSS 动画。 */
+.record-spinning {
+  animation: record-turn 75s linear infinite;
+}
+
+body[data-motion="paused"] .record-spinning {
+  animation-play-state: paused;
+}
+
+@keyframes record-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record-spinning {
+    animation: none;
+  }
+}

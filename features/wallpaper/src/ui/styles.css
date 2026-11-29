@@ -1,0 +1,405 @@
+.wallpaper-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: calc(100dvh - 242px);
+  min-height: 420px;
+}
+/* ---------- 提示与按钮 ---------- */
+.wp-banner {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  color: var(--fc-warn);
+  font-size: 12px;
+}
+.wp-banner strong {
+  font-weight: 600;
+}
+.wp-banner details {
+  flex-basis: 100%;
+  color: var(--fc-muted);
+}
+.wp-banner summary {
+  width: fit-content;
+  cursor: pointer;
+}
+.wp-banner p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+/* ---------- 播放 / 连接栏 ---------- */
+.wp-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+  padding: 11px 16px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  box-shadow: var(--fc-shadow);
+}
+.wp-np {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  max-width: 380px;
+  padding: 2px 8px 2px 2px;
+  border-radius: var(--fc-radius-control);
+}
+.wp-cover {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border: 1px solid var(--fc-line-soft);
+  border-radius: 10px;
+  background: var(--fc-surface-2);
+}
+.wp-cover .wp-cover-art {
+  position: absolute;
+  inset: 0;
+}
+.wp-cover.is-idle {
+  border-style: dashed;
+}
+.wp-cover.is-idle .wp-cover-art {
+  visibility: hidden;
+}
+.wp-cover-idle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--fc-sub);
+}
+.wp-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.wp-title {
+  overflow: hidden;
+  color: var(--fc-text);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wp-meta {
+  overflow: hidden;
+  color: var(--fc-sub);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wp-progress {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 5px;
+  width: 144px;
+  padding: 0 2px;
+}
+.wp-progress-bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--fc-line);
+}
+.wp-progress-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--fc-accent);
+}
+.wp-times {
+  display: flex;
+  justify-content: space-between;
+  color: var(--fc-sub);
+  font-family: var(--fc-font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.wp-bar-div {
+  flex: none;
+  width: 1px;
+  height: 30px;
+  background: var(--fc-line);
+}
+.wp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.wp-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.wp-act-run {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* 顶栏比全局控件略大一档，避免在大屏上显得过细。 */
+.wp-bar .fc-tag {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 11.5px;
+}
+.wp-bar .fc-button {
+  min-height: 36px;
+  padding: 0 13px;
+  font-size: 12px;
+}
+.wp-bar .fc-icon-button {
+  width: 36px;
+  height: 36px;
+}
+/* ---------- 样式条：只保留原有样式 ---------- */
+.wp-style-strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 74px;
+  padding: 10px 16px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  box-shadow: var(--fc-shadow);
+}
+.wp-style-head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  width: 108px;
+  padding-left: 2px;
+}
+.wp-style-head strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.wp-style-head span {
+  color: var(--fc-sub);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.wp-style-single {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  height: 52px;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid var(--fc-accent);
+  border-radius: 9px;
+  background: var(--fc-accent-soft);
+}
+.wp-style-single-ico {
+  display: grid;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--fc-surface);
+  color: var(--fc-accent);
+}
+.wp-style-single-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.wp-style-single-copy strong {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.wp-style-single-copy em {
+  overflow: hidden;
+  color: var(--fc-sub);
+  font-size: 10.5px;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wp-style-badge {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--fc-surface);
+  color: var(--fc-accent);
+  font-size: 10px;
+  font-weight: 600;
+}
+.wp-style-single > svg {
+  flex: none;
+  color: var(--fc-accent);
+}
+.wp-style-note {
+  flex: none;
+  color: var(--fc-sub);
+  font-size: 11px;
+  white-space: nowrap;
+}
+/* ---------- 更多菜单与提示 ---------- */
+.wp-pop {
+  position: absolute;
+  z-index: 30;
+  top: 88px;
+  right: 0;
+  display: none;
+  width: 218px;
+  padding: 5px;
+  overflow: hidden;
+  border: 1px solid var(--fc-line);
+  border-radius: 12px;
+  background: var(--fc-surface);
+  box-shadow: var(--fc-shadow-lift);
+}
+.wp-pop[data-open='true'] {
+  display: block;
+  animation: wp-pop-in 0.16s var(--fc-ease);
+}
+@keyframes wp-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.995);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.wp-toast {
+  position: fixed;
+  z-index: 90;
+  top: 154px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--fc-toast-bg);
+  color: var(--fc-toast-ink);
+  font-size: 12px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 25%);
+  transform: translateX(-50%);
+  animation: wp-toast-in 0.18s var(--fc-ease);
+}
+.wp-toast.is-error {
+  background: var(--fc-bad);
+  color: #fff;
+}
+@keyframes wp-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+/* ---------- 响应式 ---------- */
+
+@media (max-width: 1280px) {
+  .wp-progress {
+    display: none;
+  }
+
+  .wp-chips .fc-tag:nth-child(n + 3) {
+    display: none;
+  }
+
+  .wp-np {
+    max-width: 320px;
+  }
+}
+@media (max-width: 980px) {
+  .wp-style-head {
+    width: 94px;
+  }
+
+  .wp-actions .fc-button span {
+    display: none;
+  }
+
+  .wp-actions .fc-button {
+    width: 36px;
+    padding: 0;
+  }
+
+  .wp-style-note {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .wp-bar {
+    flex-wrap: wrap;
+  }
+
+  .wp-np {
+    max-width: none;
+  }
+
+  .wp-actions {
+    margin-left: auto;
+  }
+
+  .wp-style-head {
+    display: none;
+  }
+
+  .wp-style-single-copy em {
+    display: none;
+  }
+}
+@media (max-height: 820px) {
+  .wp-style-strip {
+    min-height: 64px;
+    padding: 8px 12px;
+  }
+
+  .wp-style-single {
+    height: 46px;
+  }
+
+  .wp-bar {
+    min-height: 68px;
+  }
+}
+/* 占满工具页剩余高度：歌词面板随窗口拉伸，底部不留白。 */
+.content:has(.wallpaper-page) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.content:has(.wallpaper-page) .wallpaper-page {
+  flex: 1;
+  height: auto;
+}
