@@ -47,14 +47,17 @@
 ## 目录
 
 ```text
-features.config.json  分组与本次构建启用的功能
+features.config.json  分组、桌面启用清单与各端（targets）功能白名单
 features/<id>/        每个功能一个 npm 包；package.json 的 fangcun 字段是插件清单
   src/main/           主进程服务 + plugin.ts 注册入口
   src/ui/             工具页（懒加载）
   src/window/         独立窗口渲染根（壁纸、投屏）
-scripts/              features.mjs 生成器、版本校验
+scripts/              features 生成器、原生契约生成器、版本校验
 apps/desktop/         Electron 壳：main、preload、渲染入口、窗口
-shared/contracts/     通信契约、IPC 契约、DTO（zod）与生成的 catalog
+apps/web/             浏览器端壳：复用功能页与 shared/ui，按 Web 白名单裁剪
+apps/android/         Android 原生空白工程（Gradle，不参与 pnpm workspace；generated/ 为契约生成物）
+apps/harmony/         鸿蒙原生空白工程（DevEco，不参与 pnpm workspace；generated/ 为契约生成物）
+shared/contracts/     通信契约、IPC 契约、DTO（zod）、生成的 catalog 与原生白名单 native.ts
 shared/ai/            AI 核心服务：多套配置、模型探测与对话代理（Key 不出主进程）
 shared/kernel/        基座内核：注册表、事件总线、服务注册、权限、诊断
 shared/plugin-sdk/    功能包门面：主进程类型 + 渲染侧 Provider / hooks
@@ -62,7 +65,7 @@ shared/ipc/           invoke/handle 与 preload 桥
 shared/platform/      路径、配置、密钥、日志
 shared/ui/            设计令牌与基础控件（Button / Table / Tree / Tabs / Menu / Tag / 表单）
 docs/                 文档分三大类
-  1-方案与调研/       0 总览 + 1–6 功能；新增功能顺延 7、8…
+  1-方案与调研/       0 总览 + 1–7 主题；新增主题顺延 8、9…
     0-总览/           文档索引、项目结构、基座架构、插件化、工作台与功能清单
     1-服务器/         服务器功能方案
     2-手机控制/       手机控制迁移简报
@@ -70,6 +73,7 @@ docs/                 文档分三大类
     4-阅读器/         阅读器调研
     5-笔记与AI/       笔记调研、能力清单、AI 管线与流程演示
     6-局域网快传/     快传方案与 M1 设计
+    7-多端/           契约与令牌生成到原生端的技术验证
   2-设计稿/           设计索引、终稿、设计语言、工具页源稿与历史稿
   3-归档/             重构计划、仓库结构、迁移准备、架构评估与旧功能简报
 ```
@@ -79,13 +83,17 @@ docs/                 文档分三大类
 ```powershell
 pnpm install            # 首次安装会下载 Electron 二进制
 pnpm dev                # 开发态启动（HMR）
+pnpm web:dev            # 浏览器端开发态启动（HMR，端口 5180）
 pnpm build              # 构建到 apps/desktop/out
+pnpm web:build          # 构建浏览器端到 apps/web/dist
 pnpm package            # 产出 dist/desktop/方寸 Setup <version>.exe
 pnpm typecheck          # tsc --noEmit
 pnpm lint               # biome check
 pnpm check:layers       # 主进程 / 渲染层 / shared / 功能包依赖边界
 pnpm features:generate  # 重新生成 catalog / 主进程注册表 / 渲染页表
-pnpm verify             # typecheck + lint + test + layers + build + 版本校验
+pnpm native:generate    # 重新生成 Android / 鸿蒙的契约模型与主题令牌
+pnpm native:check       # 校验原生生成物是否最新
+pnpm verify             # typecheck + lint + test + layers + 原生生成物校验 + 桌面构建 + Web 构建 + 版本校验
 pnpm screenshot home    # 离屏截图验证（先 pnpm build），见下
 ```
 
@@ -96,6 +104,8 @@ pnpm screenshot home    # 离屏截图验证（先 pnpm build），见下
 ```powershell
 pnpm screenshot settings-dark servers-add notes-write
 ```
+
+原生端技术验证：`pnpm native:generate` 把 `shared/contracts/src/native.ts` 里的契约生成到 Android 与鸿蒙工程，同时同步 `shared/ui` 的设计令牌。生成物禁止手改，`pnpm native:check` 会检查是否过期。当前只做编译验证，不接业务；详情见 [多端技术验证](docs/1-方案与调研/7-多端/7-1-多端技术验证.md)。
 
 只构建部分功能：
 

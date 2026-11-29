@@ -15,6 +15,8 @@ pnpm test               # vitest
 pnpm verify             # typecheck + lint + test + build + 版本校验
 pnpm screenshot home    # 离屏截图验证（先 pnpm build），支持页面与点击/输入场景
 pnpm features:generate  # 重新生成 catalog / 主进程注册表 / 渲染页表
+pnpm native:generate    # 重新生成 Android / 鸿蒙契约模型与主题令牌
+pnpm native:check       # 校验原生生成物是否最新
 ```
 
 ## 项目结构
@@ -79,6 +81,7 @@ pnpm features:generate  # 重新生成 catalog / 主进程注册表 / 渲染页�
 ### 7. 生成物与新增功能
 
 - `*.generated.ts` / `features.generated.ts` / `catalog.generated.ts` 是生成物，禁止手改；改 `scripts/features.mjs` 或 `features.config.json` 后跑 `pnpm features:generate`。
+- `apps/android/.../generated/` 与 `apps/harmony/.../generated/` 是原生契约与主题令牌生成物，禁止手改；改 `shared/contracts/src/native.ts` 或 `shared/ui/src/styles.css` 后跑 `pnpm native:generate`，提交前跑 `pnpm native:check`。
 - 新增功能包：在 `features/<id>/` 建 npm 包并写 `fangcun` manifest（含 `tone` / `palette` / `icon` / `order`），加入 `features.config.json`，导出 `./plugin` 与 `./ui`；需要工作台卡片时声明 `widgets` 并导出 `./widgets`，需要收藏页实时状态时导出 `./status`。流程参考 `docs/1-方案与调研/0-总览/0-3-基座与功能包架构设计.md`。
 - 功能包之间禁止相互 import；跨包共享代码上提到 `shared/*`。
 
