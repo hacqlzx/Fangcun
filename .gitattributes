@@ -1,0 +1,18 @@
+# 仓库统一以 LF 存储；text=auto 让 git 自动识别文本，二进制不做换行转换。
+* text=auto
+
+# 二进制资源不参与 diff 与换行转换
+*.exe binary
+*.dll binary
+*.node binary
+*.jar binary
+*.png binary
+*.ico binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.pdf binary

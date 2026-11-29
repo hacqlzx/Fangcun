@@ -1,0 +1,21 @@
+{
+  "groups": [
+    {
+      "id": "devices",
+      "name": "设备互联"
+    },
+    {
+      "id": "desktop",
+      "name": "桌面效率"
+    },
+    {
+      "id": "system",
+      "name": "系统与网络"
+    },
+    {
+      "id": "develop",
+      "name": "开发与阅读"
+    }
+  ],
+  "features": ["servers", "phone", "wallpaper", "reader", "notes", "transfer"]
+}

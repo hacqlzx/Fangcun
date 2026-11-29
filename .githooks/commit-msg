@@ -1,0 +1,18 @@
+#!/bin/sh
+# 校验提交信息首行格式：<type>(<scope>): <说明>。
+# 自动生成的 Merge / Revert / fixup! 等提交直接放行。
+
+msg_file="$1"
+first_line=$(sed -n '1p' "$msg_file" 2>/dev/null || true)
+
+case "$first_line" in
+  'Merge '* | 'Revert '* | 'fixup! '* | 'squash! '* | 'amend! '*) exit 0 ;;
+esac
+
+if ! printf '%s\n' "$first_line" | grep -Eq '^(feat|fix|refactor|perf|style|docs|test|build|chore|revert)(\([a-z0-9-]+\))?!?: [^[:space:]].*$'; then
+  printf '%s\n' '提交信息不符合规范，首行应为：<type>(<scope>): <中文简述>' >&2
+  printf '%s\n' 'type: feat fix refactor perf style docs test build chore revert' >&2
+  printf '%s\n' 'scope: desktop shared ui notes phone reader servers transfer wallpaper helper docs repo deps tests' >&2
+  printf '当前首行：%s\n' "$first_line" >&2
+  exit 1
+fi

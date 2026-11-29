@@ -1,0 +1,32 @@
+{
+  "name": "fangcun",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.14.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "features:generate": "node scripts/features.mjs",
+    "dev": "pnpm features:generate && pnpm --filter @fangcun/desktop dev",
+    "build": "pnpm features:generate && pnpm --filter @fangcun/desktop build",
+    "package": "pnpm features:generate && pnpm clean:dist && pnpm --filter @fangcun/desktop package",
+    "clean:dist": "node scripts/clean-dist.mjs",
+    "typecheck": "pnpm features:generate && tsc -p tsconfig.json --noEmit",
+    "lint": "biome check .",
+    "check:layers": "node scripts/check-layers.mjs",
+    "format": "biome format --write .",
+    "test": "vitest run --passWithNoTests",
+    "check:version": "node scripts/check-version.mjs",
+    "diagnose:servers": "pnpm --filter @fangcun/desktop diagnose:servers",
+    "screenshot": "pnpm --filter @fangcun/desktop screenshot",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm check:layers && pnpm build && pnpm check:version",
+    "native:helper": "dotnet publish native/helper/Fangcun.Helper.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o apps/desktop/resources/native"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

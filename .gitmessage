@@ -1,0 +1,12 @@
+# <type>(<scope>): <中文简述，动词开头，不超过 50 字，句末不加句号>
+#
+# type：feat 新功能 / fix 缺陷修复 / refactor 重构 / perf 性能
+#       style 样式排版 / docs 文档 / test 测试 / build 构建 / chore 杂项 / revert 回滚
+# scope：desktop / shared / ui / notes / phone / reader / servers / transfer /
+#        wallpaper / helper / docs / repo / deps / tests
+#
+# 正文（可选）：空一行后写动机、关键取舍与影响范围，每行不超过 72 字符。
+# 破坏性变更在脚注写 BREAKING CHANGE: ...
+# AI 协助完成的提交在脚注加 Co-Authored-By: Claude <noreply@anthropic.com>
+#
+# 一个提交只做一件事、只属于一个模块；跨模块改动请拆成多个提交。

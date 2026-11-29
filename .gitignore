@@ -1,0 +1,30 @@
+# dependencies
+**/node_modules/
+
+# 构建产物
+**/out/
+dist/
+*.tsbuildinfo
+
+# 原生构建产物：helper 由 `pnpm native:helper` 生成，源码入库、发布 exe 不入库
+native/**/bin/
+native/**/obj/
+apps/desktop/resources/native/
+
+# 打包与验证产物
+artifacts/
+*.log
+
+# 工具链临时占位（复制/同步仓库时偶发残留，均为空文件）
+_tmp_*
+
+# 本机状态
+*.local.json
+*.local.yaml
+.DS_Store
+Thumbs.db
+
+# 编辑器
+.vs/
+.idea/
+*.user
