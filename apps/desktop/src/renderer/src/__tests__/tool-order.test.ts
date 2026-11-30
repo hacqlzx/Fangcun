@@ -9,8 +9,8 @@ function idsIn(group: GroupId): string[] {
 describe('默认工具顺序', () => {
   it('每组按基座默认顺序排列', () => {
     expect(idsIn('devices')).toEqual(['servers', 'phone', 'transfer'])
-    expect(idsIn('desktop')).toEqual(['wallpaper', 'clipboard', 'capture', 'automation'])
-    expect(idsIn('system')).toEqual(['monitor', 'network', 'services'])
+    expect(idsIn('desktop')).toEqual(['wallpaper', 'imagegen', 'automation'])
+    expect(idsIn('system')).toEqual(['monitor', 'network'])
     expect(idsIn('develop')).toEqual(['notes', 'reader', 'devtools'])
   })
 

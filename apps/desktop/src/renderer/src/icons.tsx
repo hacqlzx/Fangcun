@@ -32,8 +32,7 @@ const paths = {
   history:
     '<path d="M4 5.2v4.6h4.6"/><path d="M4.6 9.8a8 8 0 1 1-.4 4"/><path d="M12 8v4.4l3 1.8"/>',
   wifi: '<path d="M3.8 9.4a12.4 12.4 0 0 1 16.4 0M6.8 12.9a8.2 8.2 0 0 1 10.4 0M9.8 16.3a3.8 3.8 0 0 1 4.4 0"/><circle cx="12" cy="19.4" r=".9" fill="currentColor" stroke="none"/>',
-  services:
-    '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 8h18M10 8v13m4-9h3m-3 4h3"/>',
+  grid: '<rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   zap: '<path d="M13.2 3 5.8 13.4h5.4L10.8 21l7.4-10.4h-5.4z"/>',
   refresh:
@@ -49,13 +48,10 @@ const paths = {
   maximize: '<rect x="5.5" y="5.5" width="13" height="13" rx="1"/>',
   restore: '<rect x="9" y="9" width="10" height="10" rx="1"/><path d="M5 16V5h11"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
-  clipboard:
-    '<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1" fill="var(--fc-surface)"/><path d="M9 12h6m-6 4h6"/>',
+  trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13M10 11v6M14 11v6"/>',
   transfer: '<path d="M3 7h16m-4-4 4 4-4 4M21 17H5m4-4-4 4 4 4"/>',
   workflow:
     '<rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M10 6h5a3 3 0 0 1 3 3v6M6 9v9h8"/>',
-  capture:
-    '<path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3M7 12h10"/><path d="M8 9h8m-8 6h6"/>',
   book: '<path d="M12 6a8 8 0 0 0-9-2v15a8 8 0 0 1 9 2 8 8 0 0 1 9-2V4a8 8 0 0 0-9 2Zm0 0v15"/>',
   note: '<path d="M7 3.5h11.5v17H7A2.5 2.5 0 0 1 4.5 18V6A2.5 2.5 0 0 1 7 3.5Z"/><path d="M8.5 3.5v17M13.5 3.5v5l-1.5-1-1.5 1v-5"/>',
   sparkle:

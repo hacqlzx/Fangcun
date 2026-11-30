@@ -1,7 +1,6 @@
-/** 音乐壁纸工作台卡：曲目、歌词与进度展示，并可直接启动 / 停止壁纸。 */
+/** 音乐壁纸工作台卡：1×1 / 1×2 / 2×2 三种全出血媒体布局。 */
 
 import type { FeatureWidgetContext } from '@fangcun/contracts'
-import { Button, WidgetFoot, WidgetHead, WidgetLink } from '@fangcun/ui'
 import { WallpaperIcon } from '../ui/icons'
 import { currentLyric, formatTrackTime, wallpaperHint, wallpaperStatus } from './format'
 import { useWallpaperOverview } from './use-wallpaper-overview'
@@ -10,19 +9,19 @@ import './widgets.css'
 function CoverArt() {
   return (
     <svg
-      className="wb-cover-art"
+      className="wb-wallpaper-art"
       viewBox="0 0 600 340"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="wbCoverSky" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id="wbWallpaperSky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#0d2923" />
           <stop offset=".58" stopColor="#2c5245" />
           <stop offset="1" stopColor="#8ba07b" />
         </linearGradient>
       </defs>
-      <rect width="600" height="340" fill="url(#wbCoverSky)" />
+      <rect width="600" height="340" fill="url(#wbWallpaperSky)" />
       <circle cx="446" cy="92" r="58" fill="#f1e6c4" opacity=".1" />
       <circle cx="446" cy="92" r="27" fill="#f1e6c4" />
       <g fill="#f6efd5">
@@ -52,7 +51,7 @@ function CoverArt() {
 }
 
 /** 音乐壁纸：真实曲目、歌词与进度；启动 / 停止直接调用壁纸命令。 */
-export function WallpaperWidget({ tool, openTool }: FeatureWidgetContext) {
+export function WallpaperWidget({ tool, size, openTool }: FeatureWidgetContext) {
   const { state, snapshot, busy, error, toggle } = useWallpaperOverview()
   const status = wallpaperStatus(state)
   const running = state?.running === true
@@ -63,77 +62,65 @@ export function WallpaperWidget({ tool, openTool }: FeatureWidgetContext) {
   const lyric = track === null ? hint : (currentLyric(snapshot) ?? hint)
   const progress =
     track !== null && duration > 0 ? Math.min(100, Math.max(0, (position / duration) * 100)) : 0
+  const title = track?.title ?? '桌面歌词'
+  const artist =
+    track === null
+      ? running
+        ? '等待 QQ 音乐播放'
+        : '壁纸未启动'
+      : `${track.artist}${track.album === '' ? '' : ` · ${track.album}`}`
 
   return (
-    <section className={`wb-card wb-wallpaper palette-${tool.palette}`}>
-      <WidgetHead
-        tone={tool.tone}
-        icon={<WallpaperIcon name="disc" />}
-        title={tool.name}
-        subtitle="QQ 音乐 · 桌面歌词"
-        status={status}
-      />
+    <section className={`wb-card wb-wallpaper palette-${tool.palette}`} data-size={size}>
+      <CoverArt />
+      <div className="wb-wallpaper-shade" />
 
-      <div className={running ? 'wb-cover' : 'wb-cover is-off'}>
-        <CoverArt />
-        <div className="wb-cover-type">
-          <strong>{track?.title ?? '桌面歌词'}</strong>
-          <span>
-            {track === null
-              ? state === null
-                ? '正在读取壁纸状态'
-                : running
-                  ? '等待 QQ 音乐播放'
-                  : '壁纸未启动'
-              : `${track.artist}${track.album === '' ? '' : ` · ${track.album}`}`}
-          </span>
-        </div>
+      <div className="wb-wallpaper-top">
+        <span className="wb-wallpaper-state" data-kind={status.kind ?? 'muted'}>
+          {status.label}
+        </span>
+        {snapshot?.wordLyrics === null || snapshot?.wordLyrics === undefined ? null : (
+          <span className="wb-wallpaper-badge">LRC</span>
+        )}
       </div>
 
-      <div className="wb-wallpaper-body">
-        <div className="wb-np-row">
-          <div className="wb-np-copy">
-            <div className="wb-np-title">{track?.title ?? '桌面歌词'}</div>
-            <div className="wb-np-meta">
-              {track === null
-                ? running
-                  ? '等待 QQ 音乐播放'
-                  : '壁纸未启动'
-                : `${track.artist} · ${state?.paused === true ? '已暂停' : '播放中'}`}
-            </div>
-          </div>
-          {snapshot?.wordLyrics === null || snapshot?.wordLyrics === undefined ? null : (
-            <span className="wb-np-badge">LRC</span>
-          )}
-        </div>
-        <p className="wb-lyric">
-          <WallpaperIcon name="disc" />
-          <span>{lyric}</span>
-        </p>
-        {track !== null && duration > 0 ? (
-          <div className="wb-progress">
-            <div className="wb-progress-bar">
+      <div className="wb-wallpaper-main">
+        <strong className="wb-wallpaper-title" title={title}>
+          {title}
+        </strong>
+        <span className="wb-wallpaper-artist">{artist}</span>
+
+        {size === '1x1' ? null : <p className="wb-wallpaper-lyric">{lyric}</p>}
+
+        {size === '1x1' || track === null || duration <= 0 ? null : (
+          <div className="wb-wallpaper-progress">
+            <div className="wb-wallpaper-bar">
               <i style={{ width: `${progress}%` }} />
             </div>
             <span>
               {formatTrackTime(position)} / {formatTrackTime(duration)}
             </span>
           </div>
-        ) : null}
-        {error !== null ? <p className="wb-wallpaper-error">{error}</p> : null}
-      </div>
+        )}
 
-      <WidgetFoot note={running ? '桌面歌词已同步' : '启动后显示歌曲与歌词'}>
-        <Button
-          variant={running ? 'secondary' : 'primary'}
-          className="wb-wallpaper-btn"
-          onClick={toggle}
-          disabled={busy || state === null}
-        >
-          {busy ? '处理中…' : running ? '停止壁纸' : '启动壁纸'}
-        </Button>
-        <WidgetLink label="打开壁纸" onClick={openTool} />
-      </WidgetFoot>
+        {error === null ? null : <p className="wb-wallpaper-error">{error}</p>}
+
+        <div className="wb-wallpaper-actions">
+          <button
+            type="button"
+            className={`wb-wallpaper-play${busy ? ' is-busy' : ''}`}
+            onClick={toggle}
+            disabled={busy || state === null}
+            aria-label={running ? '停止壁纸' : '启动壁纸'}
+            title={running ? '停止壁纸' : '启动壁纸'}
+          >
+            <WallpaperIcon name={busy ? 'refresh' : running ? 'stop' : 'play'} size={15} />
+          </button>
+          <button type="button" className="wb-wallpaper-open" onClick={openTool}>
+            打开壁纸
+          </button>
+        </div>
+      </div>
     </section>
   )
 }

@@ -814,6 +814,83 @@ html[data-theme='dark'] .fc-select-popover {
     animation: none;
   }
 }
+/* ---------- 弹窗 ---------- */
+.fc-dialog-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.fc-dialog-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: var(--fc-scrim);
+  cursor: default;
+  animation: fc-fade 0.16s var(--fc-ease);
+}
+.fc-dialog {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: min(420px, 100%);
+  max-height: calc(100vh - 48px);
+  flex-direction: column;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  box-shadow: 0 24px 64px rgb(16 26 20 / 22%);
+  outline: none;
+  animation: fc-dialog-in 0.18s var(--fc-ease);
+}
+.fc-dialog-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 0 12px 0 18px;
+  border-bottom: 1px solid var(--fc-line-soft);
+}
+.fc-dialog-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.fc-dialog-body {
+  overflow: auto;
+  padding: 18px;
+}
+.fc-dialog-text {
+  margin: 0;
+  color: var(--fc-sub);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.fc-dialog-footer {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--fc-line-soft);
+}
+@keyframes fc-dialog-in {
+  from {
+    transform: translateY(8px) scale(0.98);
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fc-dialog-backdrop,
+  .fc-dialog {
+    animation: none;
+  }
+}
 /* ---------- 表格 ---------- */
 .fc-table {
   display: flex;
@@ -1172,6 +1249,16 @@ html[data-theme='dark'] .fc-select-popover {
   white-space: nowrap;
 }
 .fc-seg button:hover {
+  color: var(--fc-text);
+}
+.fc-seg button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.fc-seg button:disabled:hover {
+  color: var(--fc-sub);
+}
+.fc-seg button[aria-pressed='true']:disabled:hover {
   color: var(--fc-text);
 }
 .fc-seg button[aria-pressed='true'] {

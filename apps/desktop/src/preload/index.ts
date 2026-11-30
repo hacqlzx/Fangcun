@@ -6,7 +6,7 @@
 import type { FangcunApi, NavTarget, ProductInfo } from '@fangcun/contracts'
 import { channels } from '@fangcun/contracts/channels'
 import { invoke, subscribe } from '@fangcun/ipc/preload'
-import { contextBridge, type IpcRendererEvent, ipcRenderer } from 'electron'
+import { contextBridge, type IpcRendererEvent, ipcRenderer, webUtils } from 'electron'
 
 const api: FangcunApi = {
   product: () => invoke<ProductInfo>(channels.product),
@@ -38,6 +38,8 @@ const api: FangcunApi = {
       ipcRenderer.send(channel, payload)
     },
     subscribe: (channel, listener) => subscribe(channel, listener),
+    // Electron 32 起 File.path 已移除，拖入文件的真实路径只能在 preload 里换。
+    filePath: (file) => webUtils.getPathForFile(file),
   },
 }
 

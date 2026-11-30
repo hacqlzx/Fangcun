@@ -371,6 +371,11 @@ kbd {
   padding: 22px var(--fc-content-pad) 28px;
 }
 
+/* 工作台固定 3×3，需要更宽的内容画布；其他页面保持原上限。 */
+.content:has(.wb-page) {
+  max-width: 2000px;
+}
+
 /* ---------- 色彩辅助 ---------- */
 
 .tone-sage {

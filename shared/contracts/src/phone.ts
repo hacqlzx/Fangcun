@@ -20,6 +20,8 @@ export const phoneChannels = {
   sendKey: 'phone:send-key',
   input: 'phone:input',
   paste: 'phone:paste',
+  pushFiles: 'phone:push-files',
+  rotate: 'phone:rotate',
   toggleScreenPower: 'phone:toggle-screen-power',
   openDiagnostics: 'phone:open-diagnostics',
   diagnose: 'phone:diagnose',
@@ -243,6 +245,21 @@ export const phoneAudioInputSchema = z.object({
 export const phoneStartResultSchema = z.object({ serial: z.string() })
 export const phoneStartAllResultSchema = z.object({ started: z.array(z.string()) })
 
+/** 拖入文件：一次最多 50 个，路径在主进程再校验存在性与类型。 */
+export const phonePushFilesInputSchema = z.object({
+  serial: z.string().min(1),
+  paths: z.array(z.string().min(1).max(1024)).min(1).max(50),
+})
+export const phonePushFileResultSchema = z.object({
+  name: z.string(),
+  ok: z.boolean(),
+  /** APK 走 `adb install`，成功即已安装到手机。 */
+  installed: z.boolean().optional(),
+  message: z.string().optional(),
+})
+export const phonePushFilesResultSchema = z.object({ files: z.array(phonePushFileResultSchema) })
+export type PhonePushFileResult = z.infer<typeof phonePushFileResultSchema>
+
 export const phoneKeySchema = z.enum([
   'wake',
   'back',
@@ -252,13 +269,16 @@ export const phoneKeySchema = z.enum([
   'volume-down',
   'enter',
   'del',
+  'forward-del',
   'tab',
   'escape',
+  'space',
+  'move-home',
+  'move-end',
   'arrow-up',
   'arrow-down',
   'arrow-left',
   'arrow-right',
-  'space',
   'power',
 ])
 export type PhoneKey = z.infer<typeof phoneKeySchema>

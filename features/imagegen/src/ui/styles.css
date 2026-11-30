@@ -1,0 +1,885 @@
+/* 生图工作台：左栏生成记录、中栏参数、右栏结果。 */
+
+.imagegen-page {
+  display: grid;
+  grid-template-columns: 250px minmax(360px, 420px) minmax(0, 1fr);
+  gap: 14px;
+  height: calc(100dvh - 296px);
+  min-height: 560px;
+}
+
+/* ---------- 左栏：生成记录 ---------- */
+
+.imagegen-history {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  overflow: hidden;
+}
+
+.imagegen-history-head {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid var(--fc-line-soft);
+}
+
+.imagegen-history-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--fc-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.imagegen-history-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--fc-surface-2);
+  color: var(--fc-sub);
+  font-size: 11px;
+  text-align: center;
+}
+
+.imagegen-history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.imagegen-history-actions .fc-button {
+  padding-right: 6px;
+  padding-left: 6px;
+}
+
+.imagegen-history-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 8px;
+  overflow-y: auto;
+}
+
+.imagegen-history-item {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+  padding: 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+
+.imagegen-history-item:hover {
+  background: var(--fc-surface-2);
+}
+
+.imagegen-history-item.is-selected {
+  border-color: var(--fc-accent);
+  background: var(--fc-accent-soft);
+}
+
+.imagegen-history-check {
+  display: flex;
+  flex: none;
+  padding-top: 2px;
+}
+
+.imagegen-history-check .fc-check span:empty {
+  display: none;
+}
+
+.imagegen-history-select {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.imagegen-history-thumb {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: var(--fc-surface-2);
+  overflow: hidden;
+}
+
+.imagegen-history-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.imagegen-history-more {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-size: 9px;
+  line-height: 14px;
+}
+
+.imagegen-history-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.imagegen-history-prompt {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--fc-text);
+  font-size: 12px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.imagegen-history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 7px;
+  color: var(--fc-sub);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.imagegen-tag {
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--fc-accent-soft);
+  color: var(--fc-accent);
+  font-size: 10px;
+  line-height: 16px;
+}
+
+.imagegen-history-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--fc-sub);
+  font-size: 12px;
+}
+
+.imagegen-history-empty .imagegen-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--fc-accent);
+}
+
+/* ---------- 中栏：参数 ---------- */
+
+.imagegen-composer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  overflow: hidden;
+}
+
+.imagegen-composer-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 14px;
+  overflow-y: auto;
+}
+
+.imagegen-actions {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--fc-line-soft);
+  background: var(--fc-surface);
+}
+
+.imagegen-action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.imagegen-gate {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--fc-line-soft);
+  border-radius: var(--fc-radius-control);
+  background: var(--fc-surface-2);
+  color: var(--fc-sub);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.imagegen-gate.is-warn {
+  border-color: rgba(216, 180, 119, 0.32);
+  background: rgba(216, 180, 119, 0.12);
+  color: var(--fc-warn);
+}
+
+.imagegen-gate.is-bad {
+  border-color: rgba(229, 154, 149, 0.32);
+  background: rgba(229, 154, 149, 0.12);
+  color: var(--fc-bad);
+}
+
+.imagegen-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.imagegen-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.imagegen-section-title {
+  color: var(--fc-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.imagegen-section-actions {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+
+.imagegen-section-actions .fc-button {
+  padding-right: 5px;
+  padding-left: 5px;
+  color: var(--fc-sub);
+  font-size: 11.5px;
+}
+
+.imagegen-prompt {
+  width: 100%;
+  min-height: 112px;
+  padding: 9px 11px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius-control);
+  background: var(--fc-surface-2);
+  color: var(--fc-text);
+  font: inherit;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.imagegen-prompt::placeholder {
+  color: var(--fc-dim);
+}
+
+.imagegen-prompt:focus {
+  border-color: var(--fc-accent);
+  outline: 2px solid var(--fc-accent-soft);
+}
+
+.imagegen-prompt-library {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 168px;
+  padding: 8px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius-control);
+  background: var(--fc-surface-2);
+  overflow-y: auto;
+}
+
+.imagegen-prompt-item {
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fc-text);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+}
+
+.imagegen-prompt-item:hover {
+  background: var(--fc-hover);
+}
+
+.imagegen-prompt-empty {
+  color: var(--fc-sub);
+  font-size: 11.5px;
+}
+
+.imagegen-references {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.imagegen-dropzone {
+  display: grid;
+  place-items: center;
+  min-height: 88px;
+  padding: 12px;
+  border: 1px dashed var(--fc-line-strong);
+  border-radius: var(--fc-radius-control);
+  background: var(--fc-surface-2);
+  color: var(--fc-sub);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.imagegen-dropzone:hover,
+.imagegen-dropzone.is-dragging {
+  border-color: var(--fc-accent);
+  background: var(--fc-accent-soft);
+  color: var(--fc-accent);
+}
+
+.imagegen-reference-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-height: 72px;
+  padding: 8px;
+  border: 1px dashed var(--fc-line-strong);
+  border-radius: var(--fc-radius-control);
+  background: var(--fc-surface-2);
+}
+
+.imagegen-reference-list.is-dragging {
+  border-color: var(--fc-accent);
+  background: var(--fc-accent-soft);
+}
+
+.imagegen-reference {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  margin: 0;
+  border-radius: 8px;
+  background: var(--fc-surface);
+  overflow: hidden;
+}
+
+.imagegen-reference img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.imagegen-reference-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  background: rgba(0, 0, 0, 0.58);
+  color: #fff;
+}
+
+.imagegen-reference-remove .imagegen-icon {
+  width: 11px;
+  height: 11px;
+}
+
+.imagegen-reference-hint {
+  color: var(--fc-sub);
+  font-size: 11px;
+}
+
+.imagegen-file-input {
+  display: none;
+}
+
+.imagegen-params {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.imagegen-model-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.imagegen-choice-grid {
+  display: grid;
+  gap: 6px;
+}
+
+.imagegen-choice-grid.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.imagegen-choice-grid.is-four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.imagegen-choice.fc-button {
+  justify-content: center;
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 1px solid var(--fc-line);
+  border-radius: 999px;
+  background: var(--fc-surface);
+  color: var(--fc-text);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.imagegen-choice.fc-button:hover {
+  border-color: var(--fc-line-strong);
+  background: var(--fc-surface-2);
+}
+
+.imagegen-choice.fc-button.is-selected {
+  border-color: var(--fc-accent);
+  background: var(--fc-accent-soft);
+  color: var(--fc-accent);
+}
+
+.imagegen-inline-switch {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--fc-sub);
+  font-size: 11.5px;
+}
+
+.imagegen-dimensions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+
+.imagegen-dimension {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  padding: 0 9px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius-control);
+  background: var(--fc-surface-2);
+}
+
+.imagegen-dimension > span {
+  flex: none;
+  color: var(--fc-sub);
+  font-size: 11px;
+}
+
+.imagegen-dimension .fc-input {
+  min-width: 0;
+  padding-right: 0;
+  padding-left: 0;
+  border: 0;
+  background: transparent;
+}
+
+.imagegen-dimension .fc-input:focus {
+  outline: none;
+}
+
+.imagegen-dimension-arrow {
+  color: var(--fc-dim);
+  font-size: 16px;
+}
+
+.imagegen-ratio-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.imagegen-ratio-choice.fc-button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.imagegen-ratio-box {
+  display: block;
+  width: 18px;
+  max-height: 22px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  opacity: 0.75;
+}
+
+.imagegen-ratio-box.is-auto {
+  width: 18px;
+  height: 14px;
+  border-style: dashed;
+}
+
+.imagegen-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.imagegen-count-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.imagegen-count-custom {
+  grid-column: span 2;
+  min-height: 30px;
+  text-align: center;
+}
+
+.imagegen-message {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.imagegen-message.is-error {
+  padding: 8px 10px;
+  border: 1px solid rgba(229, 154, 149, 0.32);
+  border-radius: var(--fc-radius-control);
+  background: rgba(229, 154, 149, 0.12);
+  color: var(--fc-bad);
+}
+
+.imagegen-message.is-notice {
+  padding: 8px 10px;
+  border: 1px solid rgba(132, 201, 163, 0.32);
+  border-radius: var(--fc-radius-control);
+  background: rgba(132, 201, 163, 0.12);
+  color: var(--fc-good);
+}
+
+/* ---------- 右栏：结果 ---------- */
+
+.imagegen-result {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  overflow: hidden;
+}
+
+.imagegen-result-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--fc-line-soft);
+}
+
+.imagegen-result-head h2 {
+  margin: 0;
+  color: var(--fc-text);
+  font-family: var(--fc-font-display);
+  font-size: 16px;
+  letter-spacing: -0.2px;
+}
+
+.imagegen-result-head p {
+  margin: 4px 0 0;
+  color: var(--fc-sub);
+  font-size: 11.5px;
+}
+
+.imagegen-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.imagegen-result-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 14px;
+  overflow-y: auto;
+}
+
+.imagegen-result-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 320px;
+  padding: 28px;
+  border: 1px dashed var(--fc-line-strong);
+  border-radius: var(--fc-radius);
+  color: var(--fc-sub);
+  text-align: center;
+}
+
+.imagegen-result-empty p {
+  margin: 0;
+  color: var(--fc-text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.imagegen-result-empty span {
+  max-width: 320px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.imagegen-result-empty-icon {
+  width: 30px;
+  height: 30px;
+  color: var(--fc-accent);
+}
+
+.imagegen-result-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-content: start;
+}
+
+.imagegen-result-grid.is-count-2,
+.imagegen-result-grid.is-count-3,
+.imagegen-result-grid.is-count-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.imagegen-result-thumb {
+  display: block;
+  padding: 0;
+  border: 1px solid var(--fc-line);
+  border-radius: 10px;
+  background: var(--fc-surface-2);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.imagegen-result-thumb img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 520px;
+  object-fit: contain;
+}
+
+.imagegen-result-grid.is-count-2 .imagegen-result-thumb img,
+.imagegen-result-grid.is-count-3 .imagegen-result-thumb img,
+.imagegen-result-grid.is-count-4 .imagegen-result-thumb img {
+  aspect-ratio: 1;
+  height: 100%;
+  object-fit: cover;
+}
+
+.imagegen-result-thumb img.is-broken {
+  opacity: 0.25;
+}
+
+/* ---------- 通用 ---------- */
+
+.imagegen-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.imagegen-thumb:focus-visible,
+.imagegen-choice:focus-visible,
+.imagegen-history-select:focus-visible,
+.imagegen-dropzone:focus-visible,
+.imagegen-lightbox-close:focus-visible {
+  outline: 2px solid var(--fc-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- 大图预览 ---------- */
+
+.imagegen-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background: rgba(10, 14, 12, 0.64);
+  backdrop-filter: blur(4px);
+}
+
+.imagegen-lightbox-backdrop {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.imagegen-lightbox-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  max-width: min(960px, 92vw);
+  max-height: 88vh;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  overflow: hidden;
+}
+
+.imagegen-lightbox-card > img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(88vh - 156px);
+  background: var(--fc-surface-2);
+  object-fit: contain;
+}
+
+.imagegen-lightbox-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--fc-line);
+  border-radius: 999px;
+  background: var(--fc-surface);
+  color: var(--fc-text);
+  cursor: pointer;
+}
+
+.imagegen-lightbox-close .imagegen-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.imagegen-lightbox-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px 14px;
+}
+
+.imagegen-lightbox-prompt {
+  margin: 0;
+  color: var(--fc-text);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.imagegen-lightbox-meta {
+  margin: 0;
+  color: var(--fc-sub);
+  font-size: 11.5px;
+}
+
+.imagegen-lightbox-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+/* ---------- 响应式 ---------- */
+
+@media (max-width: 1360px) {
+  .imagegen-page {
+    grid-template-columns: 220px minmax(330px, 380px) minmax(0, 1fr);
+  }
+
+  .imagegen-ratio-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1080px) {
+  .imagegen-page {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: 0;
+  }
+
+  .imagegen-history {
+    max-height: 320px;
+  }
+
+  .imagegen-composer,
+  .imagegen-result {
+    min-height: 520px;
+  }
+}
+
+@media (max-width: 640px) {
+  .imagegen-choice-grid.is-three,
+  .imagegen-choice-grid.is-four,
+  .imagegen-count-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .imagegen-ratio-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

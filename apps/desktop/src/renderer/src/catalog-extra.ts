@@ -27,28 +27,6 @@ export interface ExtraTool {
  */
 export const extraTools = [
   {
-    id: 'clipboard',
-    name: '剪贴板中心',
-    desc: '历史记录、收藏与快速粘贴',
-    icon: 'clipboard',
-    group: 'desktop',
-    keywords: '剪贴板 历史 粘贴 收藏',
-    palette: 'lavender',
-    tone: 'slate',
-    order: 60,
-  },
-  {
-    id: 'capture',
-    name: '截图与识别',
-    desc: '区域截图、标注与 OCR',
-    icon: 'capture',
-    group: 'desktop',
-    keywords: '截图 标注 OCR 识别 区域',
-    palette: 'sand',
-    tone: 'sand',
-    order: 70,
-  },
-  {
     id: 'automation',
     name: '快捷任务',
     desc: '一键执行与多步骤自动化',
@@ -80,17 +58,6 @@ export const extraTools = [
     palette: 'teal',
     tone: 'blue',
     order: 100,
-  },
-  {
-    id: 'services',
-    name: '个人服务导航',
-    desc: '服务聚合、健康检测与入口',
-    icon: 'services',
-    group: 'system',
-    keywords: '服务 导航 聚合 健康检测 入口',
-    palette: 'teal',
-    tone: 'sage',
-    order: 110,
   },
   {
     id: 'devtools',

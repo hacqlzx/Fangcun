@@ -1,0 +1,46 @@
+{
+  "name": "@fangcun/imagegen",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./main": "./src/main/index.ts",
+    "./plugin": "./src/main/plugin.ts",
+    "./ui": "./src/ui/index.tsx",
+    "./ui/styles.css": "./src/ui/styles.css"
+  },
+  "fangcun": {
+    "id": "imagegen",
+    "name": "生图",
+    "desc": "用 OpenAI 兼容接口生成图片",
+    "group": "desktop",
+    "keywords": "生图 AI 图片 绘图 文生图 GPT Images DALL-E gpt-image",
+    "icon": "sparkle",
+    "palette": "sand",
+    "tone": "sand",
+    "status": "待输入提示词",
+    "order": 65,
+    "uiExport": "ImagegenPage",
+    "platforms": ["desktop"],
+    "sdk": "^1.0.0",
+    "communication": {
+      "publishes": [],
+      "subscribes": ["ai.config.changed"],
+      "provides": [],
+      "consumes": ["ai.config"]
+    },
+    "permissions": [],
+    "requires": [],
+    "optional": []
+  },
+  "devDependencies": {
+    "@fangcun/contracts": "workspace:*",
+    "@fangcun/ipc": "workspace:*",
+    "@fangcun/plugin-sdk": "workspace:*",
+    "@fangcun/ui": "workspace:*",
+    "@types/react": "catalog:",
+    "electron": "catalog:",
+    "react": "catalog:",
+    "vitest": "catalog:"
+  }
+}

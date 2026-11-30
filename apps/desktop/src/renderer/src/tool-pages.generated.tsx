@@ -18,6 +18,12 @@ export const toolPages: Partial<
   wallpaper: lazy(() =>
     import('@fangcun/wallpaper/ui').then((module) => ({ default: module.WallpaperPage })),
   ),
+  imagegen: lazy(() =>
+    import('@fangcun/imagegen/ui').then((module) => ({ default: module.ImagegenPage })),
+  ),
+  network: lazy(() =>
+    import('@fangcun/network/ui').then((module) => ({ default: module.NetworkPage })),
+  ),
   notes: lazy(() =>
     import('@fangcun/notes/ui').then((module) => ({ default: module.NotesPage })),
   ),

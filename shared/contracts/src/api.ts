@@ -28,6 +28,11 @@ export interface BridgeApi {
   /** 单向通知（高频输入、光标事件用），不等待主进程返回值。 */
   readonly send: (channel: string, payload?: unknown) => void
   readonly subscribe: (channel: string, listener: (payload: unknown) => void) => () => void
+  /**
+   * 拖入文件的本地路径：桌面端 preload 用 webUtils 换取，Web 端不提供。
+   * 调用方拿不到路径时应提示用户从资源管理器拖入，而不是退回文件名。
+   */
+  readonly filePath?: (file: File) => string
 }
 
 /** preload 暴露给渲染进程的唯一入口，挂在 window.fangcun 上。 */

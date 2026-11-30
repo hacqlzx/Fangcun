@@ -6,6 +6,7 @@
 import {
   type AiChatRequest,
   type AiConfigSnapshot,
+  type AiImagesRequest,
   aiChannels,
   aiConfigChangedTopic,
   aiConfigDraftSchema,
@@ -49,7 +50,10 @@ export async function registerAiRuntime(kernel: Kernel): Promise<AiRuntimeHandle
     aiConfigService,
     {
       get: () => runtime.snapshot(),
+      list: () => runtime.list(),
       chat: (request: unknown, context) => runtime.chat(request as AiChatRequest, context.signal),
+      images: (request: unknown, context) =>
+        runtime.generateImages(request as AiImagesRequest, context.signal),
     },
     { source: 'core' },
   )

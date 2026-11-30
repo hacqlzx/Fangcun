@@ -18,6 +18,7 @@ data class AiConfigSnapshot(
 data class AiConfigSnapshotActive(
   @SerialName("id") val id: String,
   @SerialName("preset") val preset: AiConfigSnapshotActivePreset,
+  @SerialName("purpose") val purpose: AiConfigSnapshotActivePurpose,
   @SerialName("name") val name: String,
   @SerialName("baseUrl") val baseUrl: String,
   @SerialName("modelsUrl") val modelsUrl: String,
@@ -32,9 +33,14 @@ data class AiConfigSnapshotActive(
 )
 @Serializable
 enum class AiConfigSnapshotActivePreset {
-  @SerialName("opencode-zen") OPENCODE_ZEN,
-  @SerialName("opencode-go") OPENCODE_GO,
   @SerialName("custom") CUSTOM,
+  @SerialName("deepseek") DEEPSEEK,
+  @SerialName("opencode-go") OPENCODE_GO,
+}
+@Serializable
+enum class AiConfigSnapshotActivePurpose {
+  @SerialName("chat") CHAT,
+  @SerialName("image") IMAGE,
 }
 @Serializable
 enum class AiConfigSnapshotActiveStatus {
@@ -53,6 +59,7 @@ data class AiConfigView(
 data class AiConfigViewConfigsItem(
   @SerialName("id") val id: String,
   @SerialName("preset") val preset: AiConfigViewConfigsItemPreset,
+  @SerialName("purpose") val purpose: AiConfigViewConfigsItemPurpose,
   @SerialName("name") val name: String,
   @SerialName("baseUrl") val baseUrl: String,
   @SerialName("modelsUrl") val modelsUrl: String,
@@ -70,9 +77,14 @@ data class AiConfigViewConfigsItem(
 )
 @Serializable
 enum class AiConfigViewConfigsItemPreset {
-  @SerialName("opencode-zen") OPENCODE_ZEN,
-  @SerialName("opencode-go") OPENCODE_GO,
   @SerialName("custom") CUSTOM,
+  @SerialName("deepseek") DEEPSEEK,
+  @SerialName("opencode-go") OPENCODE_GO,
+}
+@Serializable
+enum class AiConfigViewConfigsItemPurpose {
+  @SerialName("chat") CHAT,
+  @SerialName("image") IMAGE,
 }
 @Serializable
 enum class AiConfigViewConfigsItemStatus {
@@ -97,6 +109,7 @@ data class AiSaveResultTrueView(
 data class AiSaveResultTrueViewConfigsItem(
   @SerialName("id") val id: String,
   @SerialName("preset") val preset: AiSaveResultTrueViewConfigsItemPreset,
+  @SerialName("purpose") val purpose: AiSaveResultTrueViewConfigsItemPurpose,
   @SerialName("name") val name: String,
   @SerialName("baseUrl") val baseUrl: String,
   @SerialName("modelsUrl") val modelsUrl: String,
@@ -114,9 +127,14 @@ data class AiSaveResultTrueViewConfigsItem(
 )
 @Serializable
 enum class AiSaveResultTrueViewConfigsItemPreset {
-  @SerialName("opencode-zen") OPENCODE_ZEN,
-  @SerialName("opencode-go") OPENCODE_GO,
   @SerialName("custom") CUSTOM,
+  @SerialName("deepseek") DEEPSEEK,
+  @SerialName("opencode-go") OPENCODE_GO,
+}
+@Serializable
+enum class AiSaveResultTrueViewConfigsItemPurpose {
+  @SerialName("chat") CHAT,
+  @SerialName("image") IMAGE,
 }
 @Serializable
 enum class AiSaveResultTrueViewConfigsItemStatus {

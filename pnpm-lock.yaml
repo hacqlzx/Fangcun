@@ -384,6 +384,54 @@ importers:
         specifier: 'catalog:'
         version: 8.3.8(@types/node@26.6.6)(jiti@2.7.0)
 
+  features/imagegen:
+    devDependencies:
+      '@fangcun/contracts':
+        specifier: workspace:*
+        version: link:../../shared/contracts
+      '@fangcun/ipc':
+        specifier: workspace:*
+        version: link:../../shared/ipc
+      '@fangcun/plugin-sdk':
+        specifier: workspace:*
+        version: link:../../shared/plugin-sdk
+      '@fangcun/ui':
+        specifier: workspace:*
+        version: link:../../shared/ui
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      electron:
+        specifier: 'catalog:'
+        version: 45.4.1(supports-color@7.2.0)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0))
+
+  features/network:
+    devDependencies:
+      '@fangcun/contracts':
+        specifier: workspace:*
+        version: link:../../shared/contracts
+      '@fangcun/ipc':
+        specifier: workspace:*
+        version: link:../../shared/ipc
+      '@fangcun/ui':
+        specifier: workspace:*
+        version: link:../../shared/ui
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0))
+
   features/notes:
     dependencies:
       '@blocknote/core':

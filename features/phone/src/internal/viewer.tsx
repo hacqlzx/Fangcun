@@ -16,6 +16,7 @@ import {
 } from '@fangcun/contracts'
 import { call, listen, notify } from '@fangcun/ipc/renderer'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { PhoneIcon } from '../ui/icons'
 import { codecString, concatBytes, type QueuedFrame } from './viewer-media'
 
 /** 每个查看窗口一份解码器：只订阅主进程推送的码流，不反向依赖主进程状态。 */
@@ -234,10 +235,16 @@ function keyFromEvent(event: React.KeyboardEvent): string | null {
       return 'enter'
     case 'Backspace':
       return 'del'
+    case 'Delete':
+      return 'forward-del'
     case 'Tab':
       return 'tab'
     case 'Escape':
       return 'escape'
+    case 'Home':
+      return 'move-home'
+    case 'End':
+      return 'move-end'
     case 'ArrowUp':
       return 'arrow-up'
     case 'ArrowDown':
@@ -264,6 +271,8 @@ export interface PhoneViewerProps {
   readonly onDecoderError?: (message: string) => void
   readonly onVideoSize?: (size: PhoneVideoSize) => void
   readonly onDock?: () => void
+  /** 拖入本地文件：路径来自 preload 的 webUtils，由调用方决定推送目标。 */
+  readonly onDropFiles?: (paths: readonly string[]) => void
 }
 
 /**
@@ -280,16 +289,22 @@ export function PhoneViewer({
   onDecoderError,
   onVideoSize,
   onDock,
+  onDropFiles,
 }: PhoneViewerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const screenRef = useRef<HTMLDivElement>(null)
   const imeRef = useRef<HTMLTextAreaElement>(null)
   const composingRef = useRef(false)
   const engineRef = useRef<ViewerEngine | null>(null)
   const sizeRef = useRef<PhoneVideoSize | null>(null)
   const draggingRef = useRef(false)
+  const dragDepthRef = useRef(0)
   const [decoderError, setDecoderError] = useState<string | null>(null)
-  const callbacksRef = useRef({ onSession, onVideoSize, onDecoderError })
-  callbacksRef.current = { onSession, onVideoSize, onDecoderError }
+  const [dropActive, setDropActive] = useState(false)
+  const callbacksRef = useRef({ onSession, onVideoSize, onDecoderError, onDropFiles })
+  callbacksRef.current = { onSession, onVideoSize, onDecoderError, onDropFiles }
+  const state = session?.state ?? 'idle'
+  const dropEnabled = onDropFiles !== undefined && state === 'streaming'
 
   const reportError = useCallback((message: string) => {
     setDecoderError(message)
@@ -463,7 +478,53 @@ export function PhoneViewer({
     send({ type: 'text', text })
   }
 
-  const state = session?.state ?? 'idle'
+  /**
+   * 拖入文件：原生拖拽事件挂在画面容器上，dragover 只接受带 Files 的拖动。
+   * 用进入计数抵消子元素间移动触发的 leave，避免遮罩闪烁。
+   */
+  useEffect(() => {
+    const element = screenRef.current
+    if (!dropEnabled || element === null) return
+    const onEnter = (event: DragEvent) => {
+      if (event.dataTransfer?.types.includes('Files') !== true) return
+      event.preventDefault()
+      dragDepthRef.current += 1
+      setDropActive(true)
+    }
+    const onOver = (event: DragEvent) => {
+      event.preventDefault()
+      if (event.dataTransfer !== null) event.dataTransfer.dropEffect = 'copy'
+    }
+    const onLeave = () => {
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+      if (dragDepthRef.current === 0) setDropActive(false)
+    }
+    const onDropEvent = (event: DragEvent) => {
+      dragDepthRef.current = 0
+      setDropActive(false)
+      event.preventDefault()
+      const transfer = event.dataTransfer
+      if (transfer === null) return
+      const paths: string[] = []
+      for (const file of transfer.files) {
+        const path = window.fangcun.bridge.filePath?.(file)
+        if (path !== undefined && path !== '') paths.push(path)
+      }
+      if (paths.length > 0) callbacksRef.current.onDropFiles?.(paths)
+    }
+    element.addEventListener('dragenter', onEnter)
+    element.addEventListener('dragover', onOver)
+    element.addEventListener('dragleave', onLeave)
+    element.addEventListener('drop', onDropEvent)
+    return () => {
+      element.removeEventListener('dragenter', onEnter)
+      element.removeEventListener('dragover', onOver)
+      element.removeEventListener('dragleave', onLeave)
+      element.removeEventListener('drop', onDropEvent)
+      setDropActive(false)
+    }
+  }, [dropEnabled])
+
   const popoutOpen = session?.popoutOpen === true
   const overlay =
     kind === 'page' && popoutOpen
@@ -484,7 +545,12 @@ export function PhoneViewer({
                 : null
 
   return (
-    <div className={className === undefined ? 'phone-screen' : `phone-screen ${className}`}>
+    <div
+      ref={screenRef}
+      className={`phone-screen${className === undefined ? '' : ` ${className}`}${
+        dropActive ? ' is-drop' : ''
+      }`}
+    >
       <div className="phone-canvas-slot">
         <canvas
           ref={canvasRef}
@@ -526,9 +592,16 @@ export function PhoneViewer({
           ) : null}
         </div>
       )}
+      {dropActive ? (
+        <div className="phone-drop-zone" role="status">
+          <PhoneIcon name="upload" size={22} />
+          <strong>松手即传到手机</strong>
+          <span>APK 直接安装，其他文件存到 Download</span>
+        </div>
+      ) : null}
       {state === 'streaming' && overlay === null ? (
         <span className="phone-screen-hint">
-          点击画面后可输入（支持中文输入法）· Ctrl+V 粘贴 · Alt+O 关屏
+          点一下画面开始打字 · Ctrl+V 粘贴 · 文件可拖入 · Alt+O 关屏
         </span>
       ) : null}
     </div>

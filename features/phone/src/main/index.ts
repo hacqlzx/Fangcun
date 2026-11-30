@@ -1,5 +1,5 @@
 /**
- * 手机控制主进程装配：adb 发现、投屏与音频会话、小窗、快捷操作与诊断。
+ * 手机控制主进程装配：adb 发现、投屏与音频会话、文件推送、小窗、快捷操作与诊断。
  * 渲染侧输入走单向通道，其余命令都经契约 schema 校验。
  */
 
@@ -16,6 +16,8 @@ import {
   phoneKeyInputSchema,
   phoneListDevicesInputSchema,
   phoneOutcomeSchema,
+  phonePushFilesInputSchema,
+  phonePushFilesResultSchema,
   phoneRuntimeStatusSchema,
   phoneSerialInputSchema,
   phoneSessionsSchema,
@@ -159,6 +161,17 @@ export async function registerPhoneFeature(
 
   handle(phoneChannels.sendKey, phoneKeyInputSchema, phoneVoidOutcomeSchema, ({ serial, key }) =>
     service.sendKey(serial, key),
+  )
+
+  handle(phoneChannels.rotate, phoneSerialInputSchema, phoneVoidOutcomeSchema, ({ serial }) =>
+    service.rotate(serial),
+  )
+
+  handle(
+    phoneChannels.pushFiles,
+    phonePushFilesInputSchema,
+    phoneOutcomeSchema(phonePushFilesResultSchema),
+    ({ serial, paths }) => service.pushFiles(serial, paths),
   )
 
   handle(

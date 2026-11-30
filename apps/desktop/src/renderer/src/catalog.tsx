@@ -12,7 +12,7 @@ import { type IconName, iconNames } from './icons'
 
 export type { GroupId, PaletteName, ToneName }
 
-/** 生成器里的已启用工具 + 二期目录占位，共 13 项。 */
+/** 生成器里的已启用工具 + 二期目录占位；相同 id 由已启用工具接管。 */
 export type ToolId = ContractToolId | ExtraToolId
 
 export type StatusKind = 'good' | 'warn' | 'bad'

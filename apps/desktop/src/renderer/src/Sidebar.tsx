@@ -46,7 +46,7 @@ function NavRow({
   )
 }
 
-/** 左侧导航：工作台 / 收藏，四个分类下的 12 个工具，底部设置。 */
+/** 左侧导航：工作台 / 收藏，四个分类下的 11 个工具，底部设置。 */
 export function Sidebar({ view, tools, favoritesCount, onNavigate }: SidebarProps) {
   return (
     <aside className="sidebar" aria-label="主导航">

@@ -1,6 +1,6 @@
 /**
- * 主窗尺寸策略：设计基准 1440×900 DIP（≥1360 才是完整 12 列 bento），
- * 小屏按工作区四周留 40px 收敛；下限保持 860×600，保证工具页仍可用。
+ * 主窗尺寸策略：设计基准 1440×900 DIP（工作台固定 3×3），
+ * 小屏按工作区四周留 40px 收敛；下限 1200×720，保证三列九宫格可用且能放进 1366×768 屏幕。
  * 纯函数，不依赖 Electron，便于单测。
  */
 
@@ -15,7 +15,7 @@ export interface WorkAreaSize {
 }
 
 export const MAIN_WINDOW_TARGET: WindowSize = { width: 1440, height: 900 }
-export const MAIN_WINDOW_MIN: WindowSize = { width: 860, height: 600 }
+export const MAIN_WINDOW_MIN: WindowSize = { width: 1200, height: 720 }
 /** 窗口与工作区边缘的单边留白。 */
 export const MAIN_WINDOW_MARGIN = 40
 

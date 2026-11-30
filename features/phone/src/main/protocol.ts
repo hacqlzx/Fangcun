@@ -239,9 +239,12 @@ export const ANDROID_KEYCODE = {
   volumeDown: 25,
   enter: 66,
   del: 67,
+  forwardDel: 112,
   tab: 61,
   escape: 111,
   space: 62,
+  moveHome: 122,
+  moveEnd: 123,
   arrowUp: 19,
   arrowDown: 20,
   arrowLeft: 21,
@@ -348,6 +351,11 @@ export function resetVideoMessage(): Buffer {
   return Buffer.from([17])
 }
 
+/** 控制消息类型 11：请求设备旋转屏幕（横竖屏切换）。 */
+export function rotateDeviceMessage(): Buffer {
+  return Buffer.from([11])
+}
+
 /** 控制消息类型 9：写设备剪贴板；`paste` 为真时服务端会触发粘贴。 */
 export function setClipboardMessage(sequence: bigint, text: string, paste: boolean): Buffer {
   const payload = Buffer.from(text, 'utf8')
@@ -366,4 +374,65 @@ export const COPY_KEY_COPY = 1
 /** 控制消息类型 8：读取设备剪贴板。 */
 export function getClipboardMessage(copyKey = COPY_KEY_COPY): Buffer {
   return Buffer.from([8, copyKey])
+}
+
+/**
+ * 设备 → 客户端的反向控制消息：剪贴板内容、粘贴回执与 UHID 输出。
+ * 客户端只关心剪贴板；UHID 输出照常解析是为了不破坏后续消息的边界。
+ */
+export type DeviceMessage =
+  | { readonly type: 'clipboard'; readonly sequence: bigint; readonly text: string }
+  | { readonly type: 'clipboard-ack'; readonly sequence: bigint }
+  | { readonly type: 'uhid-output'; readonly id: number; readonly data: Uint8Array }
+
+const DEVICE_MESSAGE_CLIPBOARD = 0
+const DEVICE_MESSAGE_ACK_CLIPBOARD = 1
+const DEVICE_MESSAGE_UHID_OUTPUT = 2
+const MAX_CLIPBOARD_BYTES = 4 * 1024 * 1024
+
+/**
+ * 控制通道反向消息解析器：类型字节 + 定长字段，数据不足时留在缓冲区等下一块。
+ * 未知类型无法推算长度，直接抛错，由调用方停止解析（协议版本不一致）。
+ */
+export class DeviceMessageParser {
+  private buffer: Buffer = Buffer.alloc(0)
+
+  push(chunk: Buffer): DeviceMessage[] {
+    this.buffer = this.buffer.length === 0 ? chunk : Buffer.concat([this.buffer, chunk])
+    const messages: DeviceMessage[] = []
+    for (;;) {
+      const type = this.buffer[0]
+      if (type === undefined) break
+      if (type === DEVICE_MESSAGE_CLIPBOARD) {
+        if (this.buffer.length < 13) break
+        const length = this.buffer.readUInt32BE(9)
+        if (length > MAX_CLIPBOARD_BYTES) throw new Error('服务端返回了过大的剪贴板内容')
+        if (this.buffer.length < 13 + length) break
+        const sequence = this.buffer.readBigUInt64BE(1)
+        const text = this.buffer.subarray(13, 13 + length).toString('utf8')
+        this.buffer = this.buffer.subarray(13 + length)
+        messages.push({ type: 'clipboard', sequence, text })
+        continue
+      }
+      if (type === DEVICE_MESSAGE_ACK_CLIPBOARD) {
+        if (this.buffer.length < 9) break
+        const sequence = this.buffer.readBigUInt64BE(1)
+        this.buffer = this.buffer.subarray(9)
+        messages.push({ type: 'clipboard-ack', sequence })
+        continue
+      }
+      if (type === DEVICE_MESSAGE_UHID_OUTPUT) {
+        if (this.buffer.length < 5) break
+        const id = this.buffer.readUInt16BE(1)
+        const size = this.buffer.readUInt16BE(3)
+        if (this.buffer.length < 5 + size) break
+        const data = this.buffer.subarray(5, 5 + size)
+        this.buffer = this.buffer.subarray(5 + size)
+        messages.push({ type: 'uhid-output', id, data })
+        continue
+      }
+      throw new Error(`未知的控制消息类型 ${type}`)
+    }
+    return messages
+  }
 }

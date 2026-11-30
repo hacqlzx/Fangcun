@@ -1,8 +1,8 @@
-import type { AiChatMessage, AiPresetId, AiUsageMeter } from '@fangcun/contracts'
+import type { AiChatMessage, AiImageReference, AiPresetId, AiUsageMeter } from '@fangcun/contracts'
 import type { AiEndpoints } from './config'
 
 /**
- * OpenCode / OpenAI 兼容请求层：模型列表、对话与 Go 订阅额度。
+ * OpenCode / OpenAI 兼容请求层：模型列表、对话、生图与 Go 订阅额度。
  * 只依赖 fetch 与纯解析函数，单测可以直接调用解析与错误文案。
  */
 
@@ -10,6 +10,10 @@ const USER_AGENT = 'fangcun/0.1.0 (desktop)'
 const DEFAULT_MODELS_TIMEOUT_MS = 15_000
 const DEFAULT_CHAT_TIMEOUT_MS = 30_000
 const DEFAULT_USAGE_TIMEOUT_MS = 10_000
+const DEFAULT_IMAGES_TIMEOUT_MS = 150_000
+const IMAGE_DOWNLOAD_TIMEOUT_MS = 30_000
+const MAX_IMAGE_BYTES = 32 * 1024 * 1024
+const MAX_IMAGES = 10
 
 export type AiJsonResult<T> =
   | { readonly ok: true; readonly data: T; readonly ms: number }
@@ -103,7 +107,7 @@ export function describeHttpError(status: number, body: string): string {
   let base: string
   if (status === 401) base = 'API Key 无效或已过期'
   else if (status === 403) base = '没有权限使用该服务'
-  else if (status === 404) base = '接口地址不存在，请检查 Base URL'
+  else if (status === 404) base = '接口地址或模型不可用，请检查 Base URL 与模型名'
   else if (status === 408) base = '请求超时'
   else if (status === 429) base = '请求过于频繁或额度已用尽'
   else if (status >= 500) base = '服务端错误'
@@ -368,6 +372,221 @@ export async function chatCompletion(
     return first
   }
   return postChat(endpoints, options, request, false)
+}
+
+/** 生图请求；尺寸、质量与背景留空时不发送，交给服务端默认值。 */
+export interface AiImagesCallRequest {
+  readonly model: string
+  readonly prompt: string
+  readonly n?: number | undefined
+  readonly size?: string | undefined
+  readonly quality?: string | undefined
+  readonly background?: 'auto' | 'transparent' | 'opaque' | undefined
+  readonly references?: readonly AiImageReference[] | undefined
+}
+
+export interface AiImageData {
+  readonly mime: string
+  readonly data: string
+}
+
+export interface AiImagesCallResult {
+  readonly images: readonly AiImageData[]
+  readonly model: string
+  readonly revisedPrompt: string | null
+}
+
+function mimeFromItem(item: Record<string, unknown>): string {
+  const raw = typeof item.mime_type === 'string' ? item.mime_type.trim() : ''
+  return raw.startsWith('image/') ? raw : 'image/png'
+}
+
+/** 部分中转站只返回图片 URL；立即下载成 base64，避免链接过期与渲染层跨域。 */
+async function downloadImage(
+  url: string,
+  options: AiCallOptions,
+): Promise<
+  | { readonly ok: true; readonly mime: string; readonly data: string }
+  | { readonly ok: false; readonly message: string }
+> {
+  const controller = new AbortController()
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, IMAGE_DOWNLOAD_TIMEOUT_MS)
+  const forwardAbort = () => controller.abort()
+  if (options.signal?.aborted === true) controller.abort()
+  else options.signal?.addEventListener('abort', forwardAbort, { once: true })
+
+  try {
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${options.apiKey}`, 'User-Agent': USER_AGENT },
+      signal: controller.signal,
+    })
+    if (!response.ok) {
+      return { ok: false, message: `下载生成的图片失败（HTTP ${response.status}）` }
+    }
+    const bytes = Buffer.from(await response.arrayBuffer())
+    if (bytes.byteLength > MAX_IMAGE_BYTES) {
+      return { ok: false, message: '生成的图片超过 32 MiB，已拒绝保存' }
+    }
+    const contentType = (response.headers.get('content-type') ?? '').split(';')[0]?.trim() ?? ''
+    return {
+      ok: true,
+      mime: contentType.startsWith('image/') ? contentType : 'image/png',
+      data: bytes.toString('base64'),
+    }
+  } catch (error) {
+    if (timedOut) return { ok: false, message: '下载生成的图片超时' }
+    if (options.signal?.aborted === true) return { ok: false, message: '请求已取消' }
+    return {
+      ok: false,
+      message: `下载生成的图片失败：${error instanceof Error ? error.message : String(error)}`,
+    }
+  } finally {
+    clearTimeout(timer)
+    options.signal?.removeEventListener('abort', forwardAbort)
+  }
+}
+
+function imageFields(
+  request: AiImagesCallRequest,
+  includeResponseFormat: boolean,
+): Record<string, string | number> {
+  const fields: Record<string, string | number> = {
+    model: request.model,
+    prompt: request.prompt,
+    n: request.n ?? 1,
+  }
+  if (request.size !== undefined && request.size !== '') fields.size = request.size
+  if (request.quality !== undefined && request.quality !== '') fields.quality = request.quality
+  if (request.background !== undefined) fields.background = request.background
+  if (includeResponseFormat) fields.response_format = 'b64_json'
+  return fields
+}
+
+/**
+ * 无参考图走 JSON `/images/generations`；有参考图走 multipart `/images/edits`。
+ * 两者共用超时、鉴权与错误文案，返回结构一致。
+ */
+async function postImages(
+  endpoints: AiEndpoints,
+  options: AiCallOptions,
+  request: AiImagesCallRequest,
+  includeResponseFormat: boolean,
+): Promise<AiJsonResult<unknown>> {
+  const references = request.references ?? []
+  const hasReferences = references.length > 0
+  const url = hasReferences ? endpoints.imagesEditsUrl : endpoints.imagesUrl
+  if (url === '') {
+    return { ok: false, status: null, message: '没有可用的生图地址', ms: 0 }
+  }
+  const fields = imageFields(request, includeResponseFormat)
+  const timeoutMs = options.timeoutMs ?? DEFAULT_IMAGES_TIMEOUT_MS
+
+  if (!hasReferences) {
+    return requestJson<unknown>(
+      url,
+      {
+        method: 'POST',
+        headers: headers(options.apiKey, options.preset, undefined, true),
+        body: JSON.stringify(fields),
+      },
+      timeoutMs,
+      options.signal,
+    )
+  }
+
+  const form = new FormData()
+  for (const [key, value] of Object.entries(fields)) form.append(key, String(value))
+  const fieldName = references.length > 1 ? 'image[]' : 'image'
+  for (const reference of references) {
+    const bytes = new Uint8Array(Buffer.from(reference.data, 'base64'))
+    form.append(
+      fieldName,
+      new Blob([bytes], { type: reference.mime || 'image/png' }),
+      reference.name || 'reference.png',
+    )
+  }
+  return requestJson<unknown>(
+    url,
+    {
+      method: 'POST',
+      // 不设置 Content-Type，交给 fetch 生成 multipart boundary。
+      headers: headers(options.apiKey, options.preset),
+      body: form,
+    },
+    timeoutMs,
+    options.signal,
+  )
+}
+
+/**
+ * 调用 OpenAI 兼容的图片接口：无参考图走 `/images/generations`，有参考图走 `/images/edits`。
+ * gpt-image 系列始终返回 b64_json 且不接受 response_format，其余模型显式要求 b64；
+ * 若服务端仍拒绝该字段，自动去掉重试一次。
+ */
+export async function generateImages(
+  endpoints: AiEndpoints,
+  options: AiCallOptions,
+  request: AiImagesCallRequest,
+): Promise<AiJsonResult<AiImagesCallResult>> {
+  const includeResponseFormat = !/^gpt-image/i.test(request.model)
+  const first = await postImages(endpoints, options, request, includeResponseFormat)
+  const result =
+    !first.ok && first.status === 400 && /response_format/i.test(first.message)
+      ? await postImages(endpoints, options, request, false)
+      : first
+  if (!result.ok) return result
+
+  const record = isRecord(result.data) ? result.data : {}
+  const rawItems = Array.isArray(record.data) ? record.data : []
+  const images: AiImageData[] = []
+  let revisedPrompt: string | null = null
+  let index = 0
+
+  for (const rawItem of rawItems) {
+    if (index >= MAX_IMAGES) break
+    const item = isRecord(rawItem) ? rawItem : null
+    if (item === null) continue
+    if (revisedPrompt === null && typeof item.revised_prompt === 'string') {
+      const revised = truncate(item.revised_prompt, 2_000)
+      if (revised !== '') revisedPrompt = revised
+    }
+
+    const base64 = typeof item.b64_json === 'string' ? item.b64_json.trim() : ''
+    if (base64 !== '') {
+      if (base64.length > Math.ceil((MAX_IMAGE_BYTES * 4) / 3)) {
+        return { ok: false, status: null, message: '服务返回的图片超过 32 MiB', ms: result.ms }
+      }
+      images.push({ mime: mimeFromItem(item), data: base64 })
+      index += 1
+      continue
+    }
+
+    const url = typeof item.url === 'string' ? item.url.trim() : ''
+    if (url === '') continue
+    const downloaded = await downloadImage(url, options)
+    if (!downloaded.ok) {
+      return { ok: false, status: null, message: downloaded.message, ms: result.ms }
+    }
+    images.push({ mime: downloaded.mime, data: downloaded.data })
+    index += 1
+  }
+
+  if (images.length === 0) {
+    return { ok: false, status: null, message: '服务没有返回图片', ms: result.ms }
+  }
+  const model =
+    typeof record.model === 'string' && record.model.trim() !== ''
+      ? record.model.trim()
+      : request.model
+  return {
+    ok: true,
+    data: { images, model, revisedPrompt },
+    ms: result.ms,
+  }
 }
 
 /** 拉取 Go 订阅额度；不支持额度查询的服务直接返回失败而非抛错。 */

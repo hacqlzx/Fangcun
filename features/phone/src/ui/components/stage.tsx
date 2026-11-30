@@ -39,9 +39,12 @@ interface PhoneStageProps {
   readonly onSelectDevice: () => void
   readonly onOpenSettings: () => void
   readonly onPress: (key: PhoneKey) => void
+  readonly onPaste: () => void
+  readonly onRotate: () => void
   readonly onTogglePopout: () => void
   readonly onViewerSession: (session: PhoneSession) => void
   readonly onDecoderError: (message: string) => void
+  readonly onDropFiles: (paths: readonly string[]) => void
 }
 
 export function PhoneStage({
@@ -63,12 +66,15 @@ export function PhoneStage({
   onSelectDevice,
   onOpenSettings,
   onPress,
+  onPaste,
+  onRotate,
   onTogglePopout,
   onViewerSession,
   onDecoderError,
+  onDropFiles,
 }: PhoneStageProps) {
   return (
-    <div className="phone-stage">
+    <div className="phone-stage" data-mode={stageMode}>
       {stageMode === 'ready' ? (
         <div className="phone-stage-hud">
           <span className="phone-hud-chip">
@@ -91,7 +97,7 @@ export function PhoneStage({
           </span>
           <span className="phone-hud-text">画面可直接点击操作</span>
           <span className="phone-hud-sep" aria-hidden="true" />
-          <span className="phone-hud-text phone-hud-opt">Ctrl+V 粘贴 · Alt+O 关屏</span>
+          <span className="phone-hud-text phone-hud-opt">Ctrl+V 粘贴 · 拖入文件 · Alt+O 关屏</span>
           <span className="phone-hud-grow" />
           <span className="phone-hud-text">
             {sizeText(session)} · {CODEC_LABELS[draft?.videoCodec ?? 'h264']} ·{' '}
@@ -107,7 +113,7 @@ export function PhoneStage({
               <PhoneIcon name="phone" size={26} />
             </span>
             <h2>连接手机开始投屏</h2>
-            <p>USB 连接并在手机上允许调试，画面就会出现在这里。</p>
+            <p>用 USB 连接手机，在手机上允许调试即可。</p>
             <div className="phone-empty-actions">
               <Button
                 variant="primary"
@@ -127,7 +133,7 @@ export function PhoneStage({
               className={discoveryError === null ? 'phone-empty-hint' : 'phone-empty-hint is-error'}
             >
               {discoveryError === null
-                ? '没有检测到？确认手机已开启「USB 调试」，并在弹窗里允许这台电脑。'
+                ? '识别不到手机？确认已打开「USB 调试」，并在手机弹窗里点允许。'
                 : `读取设备失败：${discoveryError}`}
             </p>
             <Button variant="link" className="phone-link-btn" onClick={onOpenDiagnostics}>
@@ -144,6 +150,7 @@ export function PhoneStage({
             onSession={onViewerSession}
             onDecoderError={onDecoderError}
             onDock={onTogglePopout}
+            onDropFiles={onDropFiles}
           />
         ) : (
           <>
@@ -173,7 +180,7 @@ export function PhoneStage({
                     ? '选择设备'
                     : '开始投屏'}
               </Button>
-              <span className="phone-ready-note">投屏后可用画面底部的快捷按键</span>
+              <span className="phone-ready-note">投屏后可用底部按键操作手机</span>
             </div>
           </>
         )}
@@ -181,7 +188,13 @@ export function PhoneStage({
 
       {stageMode === 'stream' ? (
         <div className="phone-stage-dock">
-          <div className="phone-dock" role="toolbar" aria-label="快捷操作">
+          {/* 工具栏不抢焦点：点完按键后继续在画面上打字，键盘输入仍送到手机。 */}
+          <div
+            className="phone-dock"
+            role="toolbar"
+            aria-label="快捷操作"
+            onPointerDown={(event) => event.preventDefault()}
+          >
             {DOCK_KEYS.slice(0, 3).map((item) => (
               <button
                 key={item.key}
@@ -207,6 +220,25 @@ export function PhoneStage({
                 <span>{item.label}</span>
               </button>
             ))}
+            <span className="phone-dock-sep" aria-hidden="true" />
+            <button
+              type="button"
+              className="phone-dock-btn"
+              title="粘贴电脑剪贴板到手机"
+              onClick={onPaste}
+            >
+              <PhoneIcon name="clipboard" size={17} />
+              <span>粘贴</span>
+            </button>
+            <button
+              type="button"
+              className="phone-dock-btn"
+              title="旋转手机屏幕"
+              onClick={onRotate}
+            >
+              <PhoneIcon name="rotate" size={17} />
+              <span>旋转</span>
+            </button>
             <span className="phone-dock-sep" aria-hidden="true" />
             <button
               type="button"

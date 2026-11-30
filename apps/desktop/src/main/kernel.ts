@@ -28,6 +28,8 @@ export function createAppKernel(platform: AppKernelPlatform): Kernel {
       navigate: (target) => platform.navigate(target),
     },
     isQuitting: () => platform.isQuitting(),
+    // 生图需要 150s 左右的服务调用预算，默认 30s 会在高质量图片返回前被切断。
+    serviceMaxTimeoutMs: 180_000,
     notify: (level, message) => {
       log('kernel/notify', message, { level })
       if (!Notification.isSupported()) return

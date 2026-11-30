@@ -147,7 +147,7 @@ describe('describeHttpError', () => {
       ),
     ).toBe('没有权限使用该服务（HTTP 403）：OpenCode Go subscription required.')
     expect(describeHttpError(404, 'not found')).toBe(
-      '接口地址不存在，请检查 Base URL（HTTP 404）：not found',
+      '接口地址或模型不可用，请检查 Base URL 与模型名（HTTP 404）：not found',
     )
     expect(describeHttpError(429, '')).toContain('额度已用尽')
   })

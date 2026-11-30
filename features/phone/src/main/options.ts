@@ -37,7 +37,9 @@ export function videoServerOptions(settings: PhoneVideoSettings, scid: Scid): st
     'send_device_meta=true',
     'send_frame_meta=true',
     'send_stream_meta=true',
-    'clipboard_autosync=false',
+    // 手机复制的内容自动同步到电脑剪贴板；电脑 → 手机仍是用户显式粘贴，
+    // 避免把电脑上的敏感内容悄悄覆盖到手机剪贴板。
+    'clipboard_autosync=true',
     // 投屏期间保持设备唤醒，避免自动休眠后画面停更。
     `stay_awake=${settings.keepAwake ? 'true' : 'false'}`,
     `max_size=${MAX_VIDEO_SIZE}`,

@@ -38,6 +38,8 @@ export interface KernelOptions {
   readonly maxPayloadBytes?: number
   readonly maxPublishesPerSecond?: number
   readonly maxSubscriberErrors?: number
+  /** 服务调用超时上限；生图这类长请求需要高于默认的 30s。 */
+  readonly serviceMaxTimeoutMs?: number
 }
 
 /**
@@ -72,6 +74,9 @@ export class Kernel {
       permissions: this.permissions,
       diagnostics: this.diagnostics,
       logger: options.logger,
+      ...(options.serviceMaxTimeoutMs === undefined
+        ? {}
+        : { maxTimeoutMs: options.serviceMaxTimeoutMs }),
     })
 
     for (const topic of knownTopicDefinitions) {

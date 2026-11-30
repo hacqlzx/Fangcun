@@ -1,24 +1,24 @@
-/** 手机工作台卡的设备列表样式。 */
+/** 手机工作台卡的设备列表与 1×1 紧凑样式。 */
 
 .wb-phone-body {
-  min-width: 0;
-  padding: 8px var(--fc-card-pad) 9px;
-  flex-direction: column;
+  display: flex;
   flex: 1;
+  flex-direction: column;
   justify-content: center;
   gap: 3px;
-  display: flex;
+  min-width: 0;
+  padding: 8px var(--fc-card-pad) 9px;
 }
 .wb-phone-list {
-  gap: 3px;
   display: grid;
+  gap: 3px;
 }
 .wb-device {
+  display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
   padding: 4px 0;
-  display: flex;
 }
 .wb-device-icon {
   --fc-card-icon: 26px;
@@ -36,28 +36,28 @@
   height: 14px;
 }
 .wb-device-copy {
-  flex-direction: column;
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
   line-height: 1.3;
-  display: flex;
 }
 .wb-device-copy strong {
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow: hidden;
   font-size: 12px;
   font-weight: 600;
-  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .wb-device-copy span {
   color: var(--fc-sub);
   font-size: 11px;
 }
 .wb-device-state {
-  color: var(--fc-muted);
-  white-space: nowrap;
   flex: none;
+  color: var(--fc-muted);
   font-size: 11px;
+  white-space: nowrap;
 }
 .wb-device-state.is-live {
   color: var(--fc-good);
@@ -66,4 +66,97 @@
 .wb-phone-more {
   color: var(--fc-sub);
   font-size: 11px;
+}
+
+/* ---------- 1×1 紧凑卡 ---------- */
+
+.wb-phone.is-compact {
+  display: flex;
+  flex-direction: column;
+}
+.wb-phone-compact-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px 0;
+}
+.wb-phone-compact-head strong {
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-phone-compact-head .wb-status {
+  flex: none;
+  height: 19px;
+  padding: 0 6px;
+  font-size: 10px;
+}
+.wb-phone-compact-body {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 5px;
+  min-height: 0;
+  padding: 2px 12px 0;
+}
+.wb-phone-compact-body > strong {
+  font-family: var(--fc-font-display);
+  font-size: 38px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -1px;
+  line-height: 1;
+}
+.wb-phone-compact-body > span {
+  color: var(--fc-sub);
+  font-size: 10px;
+}
+.wb-phone-compact-note {
+  margin-left: auto;
+  text-align: right;
+}
+.wb-phone-compact-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px 10px;
+  color: var(--fc-sub);
+  font-size: 10px;
+}
+.wb-phone-compact-foot > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-phone-compact-foot .wb-text-btn {
+  flex: none;
+  font-size: 10px;
+}
+@container widget (min-width: 420px) {
+  .wb-phone-compact-head strong {
+    font-size: 14px;
+  }
+  .wb-phone-compact-body > strong {
+    font-size: 52px;
+  }
+  .wb-phone-compact-foot {
+    font-size: 11px;
+  }
+}
+@container widget (min-height: 360px) {
+  .wb-phone-compact-body {
+    padding: 8px 18px 0;
+  }
+  .wb-phone-compact-body > strong {
+    font-size: 68px;
+  }
+  .wb-phone-compact-foot {
+    padding: 0 18px 14px;
+  }
 }

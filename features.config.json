@@ -17,7 +17,16 @@
       "name": "开发与阅读"
     }
   ],
-  "features": ["servers", "phone", "wallpaper", "reader", "notes", "transfer"],
+  "features": [
+    "servers",
+    "phone",
+    "wallpaper",
+    "reader",
+    "notes",
+    "transfer",
+    "imagegen",
+    "network"
+  ],
   "targets": {
     "web": ["notes"]
   }

@@ -2,17 +2,42 @@
 /**
  * 离屏截图验证（仅开发态）：
  *   pnpm build && pnpm screenshot <页面|场景>...
- *   页面：home | settings | servers | phone | transfer | wallpaper | notes | reader
- *   场景：settings-dark（点击切换深色）| servers-add（点击并填写服务器表单）|
- *         notes-write（新建页面、填标题并输入正文）
+ *   页面：home | settings | servers | phone | transfer | wallpaper | notes | reader | imagegen | network
+ *   场景：favorites（点击侧栏进入收藏页）| settings-dark（点击切换深色）| settings-ai（AI 配置列表）|
+ *         phone-dark（手机页深色）|
+ *         settings-ai-detail（点击配置进入详情）|
+ *         settings-ai-deepseek（新建配置并选择 DeepSeek 预设）|
+ *         settings-ai-opencode（新建配置并选择 OpenCode Go 预设）|
+ *         settings-ai-image（新建一套生图配置）|
+ *         settings-ai-discard（详情有未保存修改时返回列表的确认弹窗）|
+ *         servers-add（点击并填写服务器表单）|
+ *         network-scan（点击扫描，等待局域网设备列表）|
+ *         network-dark（网络工具箱深色）|
+ *         notes-write（新建页面、填标题并输入正文）|
+ *         imagegen-generate（用本地 mock 接口生成一张图）|
+ *         imagegen-preview（生成后打开大图预览）|
+ *         imagegen-reference（上传参考图后走 /images/edits）|
+ *         imagegen-params（滚动到质量 / 比例 / 张数参数）|
+ *         imagegen-model（展开模型下拉，确认配置模型可选）|
+ *         imagegen-count3（请求 3 张，验证服务端只回 1 张时自动补生成）|
+ *         workbench-empty（日常空态）| workbench-library（编辑态缩略卡片库）|
+ *         workbench-edit（编辑态，卡片上无悬浮按钮）| workbench-trash（卡片跟手拖到顶部垃圾箱）|
+ *         workbench-min（最小窗口 1200×720）| workbench-dark（深色工作台）|
+ *         workbench-tier-s/m/l/xl（1536×826 / 1707×928 / 1920×1032 / 3840×2112）|
+ *         workbench-compact（全 1×1 紧凑布局）| workbench-cards（铺满九宫格）|
+ *         workbench-wallpaper-wide（壁纸 1×2 横条）|
+ *         workbench-resize（键盘把壁纸放大到 2×2）|
+ *         workbench-library-resize（从尺寸缩略库把壁纸调整为 2×2）|
+ *         workbench-drag（从卡片库拖入）
  *
  * 用 Playwright 驱动仓库里已有的 Electron 二进制，主窗口按 FANGCUN_CAPTURE 模式全程不显示，
  * 不进任务栏、不进切换器、不抢焦点；画面由主进程 capturePage 取，应用状态写到
  * artifacts/screenshot-profile，截图落到 artifacts/screenshots。
  */
 import { existsSync } from 'node:fs'
-import { mkdir, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { _electron as electron } from 'playwright-core'
 
@@ -23,8 +48,118 @@ const rootDir = fileURLToPath(new URL('../../..', import.meta.url))
 // 与 shared/contracts/src/channels.ts 的 navigate 一致；脚本无法 import TS 源码，只能写字面量。
 const NAVIGATE_CHANNEL = 'app:navigate'
 
+const WORKBENCH_LAYOUT_KEY = 'fangcun-workbench-layout'
+
+const WORKBENCH_SHOWCASE = [
+  { key: 'servers:status', size: '1x2', x: 0, y: 0 },
+  { key: 'phone:devices', size: '1x1', x: 2, y: 0 },
+  { key: 'wallpaper:now-playing', size: '1x2', x: 0, y: 1 },
+  { key: 'core:quick-actions', size: '1x1', x: 2, y: 1 },
+  { key: 'core:recent', size: '1x3', x: 0, y: 2 },
+]
+
+/** 重新加载工作台，确保布局从 localStorage 重新读取。 */
+async function reloadHome(page) {
+  await page.reload()
+  await page.waitForSelector('.wb-page', { state: 'attached', timeout: 60_000 })
+  await page.waitForTimeout(600)
+}
+
+/** 清空工作台布局并重载，保证空态场景可重复。 */
+async function resetWorkbench(page) {
+  await page.evaluate((key) => localStorage.removeItem(key), WORKBENCH_LAYOUT_KEY)
+  await reloadHome(page)
+}
+
+/** 直接写入一份布局再重载，避免每个场景都手动拖拽。 */
+async function seedWorkbench(page, items) {
+  await page.evaluate(
+    ([key, value]) => localStorage.setItem(key, JSON.stringify(value)),
+    [WORKBENCH_LAYOUT_KEY, { version: 2, items }],
+  )
+  await reloadHome(page)
+}
+
+/** 等布局真正写回 localStorage，避免拖拽预览的属性让截图取到旧帧。 */
+async function waitForWorkbenchItem(page, key, size) {
+  await page.waitForFunction(
+    ([storageKey, widgetKey, widgetSize]) => {
+      const raw = localStorage.getItem(storageKey)
+      if (raw === null) return false
+      try {
+        const layout = JSON.parse(raw)
+        return (
+          Array.isArray(layout.items) &&
+          layout.items.some((item) => item.key === widgetKey && item.size === widgetSize)
+        )
+      } catch {
+        return false
+      }
+    },
+    [WORKBENCH_LAYOUT_KEY, key, size],
+  )
+  await page.waitForTimeout(300)
+}
+
+/** 调整主窗尺寸，用于验证最小窗口与全屏档位。 */
+async function resizeWindow(page, width, height) {
+  await app.evaluate(
+    ({ BrowserWindow }, [w, h]) => {
+      const window = BrowserWindow.getAllWindows()[0]
+      if (!window) throw new Error('主窗口未创建')
+      window.setSize(w, h)
+      window.center()
+    },
+    [width, height],
+  )
+  await page.waitForTimeout(500)
+}
+
+/** 从日常态进入编辑态。 */
+async function enterEditMode(page) {
+  await page.getByRole('button', { name: '编辑', exact: true }).click()
+  await page.locator('.wb-page[data-editing="true"]').waitFor({ state: 'attached' })
+  await page.waitForTimeout(300)
+}
+
+/** 同一套展示布局在不同窗口档位下截图，结束后恢复默认窗口。 */
+const tierScenario = (width, height) => ({
+  route: 'home',
+  async run(page) {
+    await seedWorkbench(page, WORKBENCH_SHOWCASE)
+    await resizeWindow(page, width, height)
+  },
+  async after(page) {
+    await resizeWindow(page, 1440, 900)
+    await resetWorkbench(page)
+  },
+})
+
+/** 本地 mock 接口地址；启动 mock 服务后赋值，生图与 AI 检测场景共用。 */
+let mockBaseUrl = ''
+
+/** 同一进程内连续截图时，AI 面板可能停在上一次的详情页；先退回列表。 */
+async function ensureAiList(page) {
+  await page.locator('.ai-config-panel, .ai-detail').first().waitFor({ state: 'visible' })
+  const back = page.getByRole('button', { name: /返回列表/ })
+  if ((await back.count()) > 0) {
+    await back.click()
+    await page.waitForTimeout(200)
+    const confirm = page.getByRole('button', { name: '继续', exact: true })
+    if (await confirm.isVisible().catch(() => false)) await confirm.click()
+  }
+  await page.locator('.ai-config-panel').waitFor({ state: 'visible' })
+}
+
 // 点击 / 输入类场景：先导航到 route，执行 run，截图后再执行 after 清理副作用。
 const scenarios = {
+  favorites: {
+    route: 'home',
+    async run(page) {
+      await page.locator('.sidebar').getByRole('button', { name: /收藏/ }).click()
+      await page.locator('.library-page').waitFor({ state: 'visible' })
+    },
+  },
   'settings-dark': {
     route: 'settings',
     async run(page) {
@@ -35,12 +170,126 @@ const scenarios = {
       await page.getByRole('button', { name: '跟随系统', exact: true }).click()
     },
   },
+  // 手机页浅色舞台只在未投屏时生效，深色下要保持原来的黑底。
+  'phone-dark': {
+    route: 'phone',
+    async run(page) {
+      await page.getByRole('button', { name: '切换到深色', exact: true }).click()
+    },
+    async after(page) {
+      await page.evaluate(() => localStorage.removeItem('fangcun-theme'))
+      await page.reload()
+      await page.waitForSelector('#root > *', { state: 'attached', timeout: 60_000 })
+    },
+  },
+  'settings-ai': {
+    route: 'settings',
+    async run(page) {
+      await page.getByRole('button', { name: 'AI 服务', exact: true }).click()
+      await ensureAiList(page)
+    },
+  },
+  'settings-ai-detail': {
+    route: 'settings',
+    async run(page) {
+      await page.getByRole('button', { name: 'AI 服务', exact: true }).click()
+      await ensureAiList(page)
+      await page.locator('.ai-config-row').first().click()
+      await page.locator('#ai-config-name').waitFor({ state: 'visible' })
+    },
+  },
+  'settings-ai-deepseek': {
+    route: 'settings',
+    async run(page) {
+      await page.getByRole('button', { name: 'AI 服务', exact: true }).click()
+      await ensureAiList(page)
+      await page.getByRole('button', { name: /新建配置/ }).click()
+      await page.locator('#settings-ai').getByRole('button', { name: 'DeepSeek', exact: true }).click()
+    },
+  },
+  'settings-ai-opencode': {
+    route: 'settings',
+    async run(page) {
+      await page.getByRole('button', { name: 'AI 服务', exact: true }).click()
+      await ensureAiList(page)
+      await page.getByRole('button', { name: /新建配置/ }).click()
+      await page
+        .locator('#settings-ai')
+        .getByRole('button', { name: 'OpenCode Go', exact: true })
+        .click()
+    },
+  },
+  'settings-ai-discard': {
+    route: 'settings',
+    async run(page) {
+      await page.getByRole('button', { name: 'AI 服务', exact: true }).click()
+      await ensureAiList(page)
+      await page.locator('.ai-config-row').first().click()
+      await page.locator('#ai-config-name').waitFor({ state: 'visible' })
+      await page.locator('#ai-config-name').fill('截图 Mock 改动')
+      await page.getByRole('button', { name: /返回列表/ }).click()
+      await page.locator('.fc-dialog').waitFor({ state: 'visible' })
+      await page.waitForTimeout(300)
+    },
+    async after(page) {
+      await page.getByRole('button', { name: '取消', exact: true }).click()
+    },
+  },
+  'settings-ai-image': {
+    route: 'settings',
+    async run(page) {
+      await page.getByRole('button', { name: 'AI 服务', exact: true }).click()
+      await ensureAiList(page)
+      await page.getByRole('button', { name: /新建配置/ }).click()
+      await page.locator('#settings-ai').getByRole('button', { name: '生图', exact: true }).click()
+      await page.getByLabel('配置名称').fill('生图测试')
+      await page.locator('#ai-base-url').fill(mockBaseUrl)
+      await page.getByRole('textbox', { name: 'API Key', exact: true }).fill('sk-test-1234567890')
+      await page.getByRole('textbox', { name: '默认模型', exact: true }).fill('gpt-image-2')
+      await page.getByRole('button', { name: '保存配置', exact: true }).click()
+      await page.waitForTimeout(400)
+      await page.getByRole('button', { name: '检测连接', exact: true }).click()
+      await page.locator('.ai-report').waitFor({ state: 'visible' })
+      await page.locator('.ai-report').scrollIntoViewIfNeeded()
+      await page.waitForTimeout(300)
+    },
+    // 新增的配置会留在隔离配置里，截图后删掉，保证场景可重复运行。
+    async after(page) {
+      await page.getByRole('button', { name: '删除', exact: true }).click()
+      await page.getByRole('button', { name: '确认删除', exact: true }).click()
+      await page.waitForTimeout(400)
+    },
+  },
   'servers-add': {
     route: 'servers',
     async run(page) {
       await page.getByRole('button', { name: '添加服务器', exact: true }).first().click()
       await page.getByPlaceholder('例如 NAS').fill('工作室 NAS')
       await page.getByPlaceholder('192.168.1.10').fill('192.168.1.10')
+    },
+  },
+  'network-scan': {
+    route: 'network',
+    async run(page) {
+      await page.getByRole('button', { name: '扫描', exact: true }).click()
+      // 扫描结束的标志是底部摘要从提示文案切换为「发现 N 台设备」。
+      await page.waitForFunction(
+        () => document.querySelector('.network-foot')?.textContent?.includes('发现') === true,
+        undefined,
+        { timeout: 90_000 },
+      )
+      await page.waitForTimeout(300)
+    },
+  },
+  'network-dark': {
+    route: 'network',
+    async run(page) {
+      await page.getByRole('button', { name: '切换到深色', exact: true }).click()
+    },
+    async after(page) {
+      await page.evaluate(() => localStorage.removeItem('fangcun-theme'))
+      await page.reload()
+      await page.waitForSelector('#root > *', { state: 'attached', timeout: 60_000 })
     },
   },
   'notes-write': {
@@ -62,6 +311,318 @@ const scenarios = {
       await page.waitForTimeout(500)
     },
   },
+  'workbench-empty': {
+    route: 'home',
+    async run(page) {
+      await resetWorkbench(page)
+      await page.locator('.wb-empty-panel').waitFor({ state: 'visible' })
+    },
+    async after(page) {
+      await resetWorkbench(page)
+    },
+  },
+  'workbench-library': {
+    route: 'home',
+    async run(page) {
+      await resetWorkbench(page)
+      await enterEditMode(page)
+      await page.locator('.wb-library').waitFor({ state: 'visible' })
+    },
+    async after(page) {
+      await resetWorkbench(page)
+    },
+  },
+  'workbench-edit': {
+    route: 'home',
+    async run(page) {
+      await seedWorkbench(page, WORKBENCH_SHOWCASE)
+      await enterEditMode(page)
+      await page.locator('.wb-widget[data-widget="wallpaper:now-playing"]').hover()
+      await page.waitForTimeout(300)
+    },
+    async after(page) {
+      await resetWorkbench(page)
+    },
+  },
+  'workbench-trash': {
+    route: 'home',
+    async run(page) {
+      await seedWorkbench(page, [
+        { key: 'phone:devices', size: '1x1', x: 0, y: 0 },
+        { key: 'core:recent', size: '1x1', x: 1, y: 0 },
+      ])
+      await enterEditMode(page)
+      const card = page.locator('.wb-widget[data-widget="phone:devices"]')
+      const cardBox = await card.boundingBox()
+      if (cardBox === null) throw new Error('找不到要拖动的卡片')
+      await page.mouse.move(cardBox.x + cardBox.width / 2, cardBox.y + cardBox.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(cardBox.x + cardBox.width / 2, cardBox.y - 40, { steps: 6 })
+      const trash = page.locator('.wb-trash')
+      await trash.waitFor({ state: 'visible' })
+      const trashBox = await trash.boundingBox()
+      if (trashBox === null) throw new Error('找不到垃圾箱')
+      await page.mouse.move(trashBox.x + trashBox.width / 2, trashBox.y + trashBox.height / 2, {
+        steps: 8,
+      })
+      await page.waitForTimeout(250)
+    },
+    async after(page) {
+      await page.mouse.up()
+      await resetWorkbench(page)
+    },
+  },
+  'workbench-min': {
+    route: 'home',
+    async run(page) {
+      await seedWorkbench(page, WORKBENCH_SHOWCASE)
+      await resizeWindow(page, 1200, 720)
+    },
+    async after(page) {
+      await resizeWindow(page, 1440, 900)
+      await resetWorkbench(page)
+    },
+  },
+  'workbench-dark': {
+    route: 'home',
+    async run(page) {
+      await seedWorkbench(page, WORKBENCH_SHOWCASE)
+      const toggle = page.getByRole('button', { name: /切换到(深色|浅色)/ })
+      const label = await toggle.getAttribute('aria-label')
+      if (label?.includes('深色') === true) await toggle.click()
+    },
+    async after(page) {
+      const toggle = page.getByRole('button', { name: /切换到(深色|浅色)/ })
+      const label = await toggle.getAttribute('aria-label')
+      if (label?.includes('浅色') === true) await toggle.click()
+      await resetWorkbench(page)
+    },
+  },
+  'workbench-tier-s': tierScenario(1536, 826),
+  'workbench-tier-m': tierScenario(1707, 928),
+  'workbench-tier-l': tierScenario(1920, 1032),
+  'workbench-tier-xl': tierScenario(3840, 2112),
+  'workbench-compact': {
+    route: 'home',
+    async run(page) {
+      await seedWorkbench(page, [
+        { key: 'servers:status', size: '1x1', x: 0, y: 0 },
+        { key: 'wallpaper:now-playing', size: '1x1', x: 1, y: 0 },
+        { key: 'phone:devices', size: '1x1', x: 2, y: 0 },
+        { key: 'core:quick-actions', size: '1x2', x: 0, y: 1 },
+        { key: 'core:recent', size: '1x1', x: 2, y: 1 },
+      ])
+      await page.locator('.wb-widget').first().waitFor({ state: 'visible' })
+    },
+    async after(page) {
+      await resetWorkbench(page)
+    },
+  },
+  'workbench-cards': {
+    route: 'home',
+    async run(page) {
+      await seedWorkbench(page, [
+        { key: 'servers:status', size: '1x2', x: 0, y: 0 },
+        { key: 'wallpaper:now-playing', size: '1x1', x: 2, y: 0 },
+        { key: 'phone:devices', size: '1x1', x: 0, y: 1 },
+        { key: 'core:quick-actions', size: '1x1', x: 1, y: 1 },
+        { key: 'core:recent', size: '1x3', x: 0, y: 2 },
+      ])
+      await page.locator('.wb-widget').first().waitFor({ state: 'visible' })
+    },
+    async after(page) {
+      await resetWorkbench(page)
+    },
+  },
+  'workbench-wallpaper-wide': {
+    route: 'home',
+    async run(page) {
+      await seedWorkbench(page, [
+        { key: 'wallpaper:now-playing', size: '1x2', x: 0, y: 0 },
+        { key: 'phone:devices', size: '1x1', x: 2, y: 0 },
+        { key: 'core:quick-actions', size: '1x1', x: 0, y: 1 },
+        { key: 'servers:status', size: '2x2', x: 1, y: 1 },
+        { key: 'core:recent', size: '1x1', x: 0, y: 2 },
+      ])
+      await page.locator('.wb-widget').first().waitFor({ state: 'visible' })
+    },
+    async after(page) {
+      await resetWorkbench(page)
+    },
+  },
+  'workbench-resize': {
+    route: 'home',
+    async run(page) {
+      await seedWorkbench(page, [
+        { key: 'wallpaper:now-playing', size: '1x2', x: 0, y: 0 },
+        { key: 'phone:devices', size: '1x1', x: 2, y: 0 },
+        { key: 'core:recent', size: '1x3', x: 0, y: 2 },
+      ])
+      await enterEditMode(page)
+      await page
+        .locator('.wb-widget[data-widget="wallpaper:now-playing"] .wb-widget-keyboard')
+        .focus()
+      await page.keyboard.press('Alt+Shift+ArrowRight')
+      await waitForWorkbenchItem(page, 'wallpaper:now-playing', '2x2')
+      await page
+        .locator('.wb-widget[data-widget="wallpaper:now-playing"][data-size="2x2"]')
+        .waitFor({ state: 'attached' })
+    },
+    async after(page) {
+      await resetWorkbench(page)
+    },
+  },
+  'workbench-move': {
+    route: 'home',
+    async run(page) {
+      await seedWorkbench(page, [
+        { key: 'phone:devices', size: '1x1', x: 0, y: 0 },
+        { key: 'core:recent', size: '1x1', x: 1, y: 0 },
+      ])
+      await enterEditMode(page)
+      const source = page.locator('.wb-widget[data-widget="phone:devices"]')
+      const sourceBox = await source.boundingBox()
+      const target = page.locator('.wb-widget[data-widget="core:recent"]')
+      const targetBox = await target.boundingBox()
+      if (sourceBox === null || targetBox === null) throw new Error('找不到卡片')
+      await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(
+        targetBox.x + targetBox.width / 2,
+        targetBox.y + targetBox.height / 2,
+        { steps: 12 },
+      )
+      await page.mouse.up()
+      await page.waitForTimeout(500)
+      const phoneBox = await page.locator('.wb-widget[data-widget="phone:devices"]').boundingBox()
+      const recentBox = await page.locator('.wb-widget[data-widget="core:recent"]').boundingBox()
+      if (phoneBox === null || recentBox === null || phoneBox.x < recentBox.x) {
+        throw new Error('同尺寸卡片没有交换位置')
+      }
+    },
+    async after(page) {
+      await resetWorkbench(page)
+    },
+  },
+  'workbench-library-resize': {
+    route: 'home',
+    async run(page) {
+      await seedWorkbench(page, [
+        { key: 'wallpaper:now-playing', size: '1x2', x: 0, y: 0 },
+        { key: 'phone:devices', size: '1x1', x: 2, y: 0 },
+        { key: 'core:recent', size: '1x3', x: 0, y: 2 },
+      ])
+      await enterEditMode(page)
+      await page.getByRole('button', { name: '卡片库', exact: true }).click()
+      await page.locator('.wb-library').waitFor({ state: 'visible' })
+      await page.getByRole('button', { name: /正在播放，2×2/ }).click()
+      await waitForWorkbenchItem(page, 'wallpaper:now-playing', '2x2')
+      await page.getByRole('button', { name: '关闭卡片库' }).click()
+      await page.waitForTimeout(300)
+    },
+    async after(page) {
+      await resetWorkbench(page)
+    },
+  },
+  'workbench-drag': {
+    route: 'home',
+    async run(page) {
+      await resetWorkbench(page)
+      await enterEditMode(page)
+      await page.locator('.wb-library').waitFor({ state: 'visible' })
+      const row = page.getByRole('button', { name: /正在播放，1×2/ }).first()
+      const rowBox = await row.boundingBox()
+      const gridBox = await page.locator('.wb-grid').boundingBox()
+      if (rowBox === null || gridBox === null) throw new Error('找不到卡片库或九宫格')
+      const gap = 14
+      const cellW = (gridBox.width - gap * 2) / 3
+      const cellH = (gridBox.height - gap * 2) / 3
+      await page.mouse.move(rowBox.x + 24, rowBox.y + rowBox.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(rowBox.x + 44, rowBox.y + rowBox.height / 2, { steps: 4 })
+      await page.mouse.move(gridBox.x + cellW / 2, gridBox.y + cellH / 2, { steps: 12 })
+      await page.mouse.up()
+      await page
+        .locator('.wb-widget[data-widget="wallpaper:now-playing"]')
+        .waitFor({ state: 'visible' })
+    },
+    async after(page) {
+      await resetWorkbench(page)
+    },
+  },
+  'imagegen-generate': {
+    route: 'imagegen',
+    async run(page) {
+      await generateMockImage(page)
+    },
+    async after(page) {
+      await resetImagegenScenario(page)
+    },
+  },
+  'imagegen-preview': {
+    route: 'imagegen',
+    async run(page) {
+      await generateMockImage(page)
+      await page.locator('.imagegen-result-thumb').first().click()
+      await page.locator('.imagegen-lightbox').waitFor({ state: 'visible' })
+      await page.waitForTimeout(400)
+    },
+    async after(page) {
+      await resetImagegenScenario(page)
+    },
+  },
+  'imagegen-reference': {
+    route: 'imagegen',
+    async run(page) {
+      await page
+        .getByLabel('上传参考图')
+        .setInputFiles(join(desktopDir, 'resources', 'branding', 'fangcun.png'))
+      await page.locator('.imagegen-reference img').first().waitFor({ state: 'visible' })
+      await generateMockImage(page)
+    },
+    async after(page) {
+      await resetImagegenScenario(page)
+    },
+  },
+  'imagegen-params': {
+    route: 'imagegen',
+    async run(page) {
+      await page.locator('.imagegen-composer-scroll').evaluate((element) => {
+        const target = element.querySelector('.imagegen-choice-grid')
+        if (target === null) return
+        const offset = target.getBoundingClientRect().top - element.getBoundingClientRect().top
+        element.scrollTop += offset - 8
+      })
+      await page.waitForTimeout(300)
+    },
+  },
+  'imagegen-count3': {
+    route: 'imagegen',
+    async run(page) {
+      await page.getByRole('button', { name: '3 张', exact: true }).click()
+      await generateMockImage(page)
+      await page.waitForFunction(
+        () => document.querySelectorAll('.imagegen-result-thumb').length === 3,
+        undefined,
+        { timeout: 30_000 },
+      )
+      await page.waitForTimeout(500)
+    },
+    async after(page) {
+      await resetImagegenScenario(page)
+    },
+  },
+  'imagegen-model': {
+    route: 'imagegen',
+    async run(page) {
+      await page.getByRole('button', { name: '模型', exact: true }).click()
+      await page.locator('.fc-select-popover').waitFor({ state: 'visible' })
+      await page.waitForTimeout(300)
+    },
+    async after(page) {
+      await page.keyboard.press('Escape')
+    },
+  },
 }
 
 const targets = process.argv.slice(2)
@@ -73,10 +634,151 @@ if (!existsSync(mainEntry)) {
   process.exit(1)
 }
 
-const profileDir = join(rootDir, 'artifacts', 'screenshot-profile')
+// 默认固定目录便于复用；并发跑多个截图时可传 FANGCUN_SCREENSHOT_PROFILE 避免单实例锁冲突。
+// LOCALAPPDATA 必须是绝对路径，这里把相对值的基准固定为仓库根目录。
+const profileOverride = process.env.FANGCUN_SCREENSHOT_PROFILE
+const profileDir =
+  profileOverride === undefined || profileOverride.trim() === ''
+    ? join(rootDir, 'artifacts', 'screenshot-profile')
+    : resolve(rootDir, profileOverride)
 const shotsDir = join(rootDir, 'artifacts', 'screenshots')
 await mkdir(profileDir, { recursive: true })
 await mkdir(shotsDir, { recursive: true })
+
+// 生图场景使用本地 mock OpenAI 接口，截图不依赖真实付费服务与网络。
+const mockImage = await readFile(join(desktopDir, 'resources', 'branding', 'fangcun.png'))
+const mockServer = createServer((request, response) => {
+  if (request.method === 'GET' && request.url === '/v1/models') {
+    response.writeHead(200, { 'Content-Type': 'application/json' })
+    response.end(JSON.stringify({ data: [{ id: 'mock-image' }] }))
+    return
+  }
+  if (
+    request.method === 'POST' &&
+    (request.url === '/v1/images/generations' || request.url === '/v1/images/edits')
+  ) {
+    request.resume()
+    request.on('end', () => {
+      response.writeHead(200, { 'Content-Type': 'application/json' })
+      response.end(
+        JSON.stringify({
+          model: 'mock-image',
+          data: [
+            {
+              b64_json: mockImage.toString('base64'),
+              revised_prompt: '方寸截图用的本地 mock 图片',
+            },
+          ],
+        }),
+      )
+    })
+    return
+  }
+  response.writeHead(404)
+  response.end()
+})
+await new Promise((resolve) => mockServer.listen(0, '127.0.0.1', resolve))
+const mockAddress = mockServer.address()
+const mockPort = typeof mockAddress === 'object' && mockAddress !== null ? mockAddress.port : 0
+mockBaseUrl = `http://127.0.0.1:${mockPort}/v1`
+
+const profileConfigDir = join(profileDir, 'PersonalToolbox')
+const imagegenOutputDir = join(profileDir, 'imagegen-output')
+const imagegenConfigFile = join(profileConfigDir, 'imagegen.local.json')
+const imagegenHistoryFile = join(profileConfigDir, 'imagegen.history.json')
+const imagegenConfigSeed = {
+  AiConfigId: '',
+  Model: 'gpt-image-1',
+  Size: '1024x1024',
+  Quality: 'medium',
+  Background: false,
+  Align16: true,
+  Count: 1,
+  SaveDir: imagegenOutputDir,
+  PromptHistory: [],
+}
+const mockTimestamp = new Date().toISOString()
+await mkdir(profileConfigDir, { recursive: true })
+await rm(imagegenHistoryFile, { force: true })
+await rm(imagegenOutputDir, { recursive: true, force: true })
+await mkdir(imagegenOutputDir, { recursive: true })
+await writeFile(
+  join(profileConfigDir, 'ai.local.json'),
+  `${JSON.stringify(
+    {
+      Configs: [
+        {
+          Id: 'screenshot-mock',
+          Preset: 'custom',
+          Purpose: 'chat',
+          Name: '截图 Mock',
+          BaseUrl: `http://127.0.0.1:${mockPort}/v1`,
+          ModelsUrl: `http://127.0.0.1:${mockPort}/v1/models`,
+          ApiKey: 'sk-screenshot',
+          Model: 'mock-chat',
+          Models: ['mock-chat', 'gpt-6.2-sol', 'claude-haiku-5-5', 'deepseek-v4.1-flash'],
+          ModelsFetchedAt: mockTimestamp,
+          UpdatedAt: mockTimestamp,
+        },
+        {
+          Id: 'screenshot-image',
+          Preset: 'custom',
+          Purpose: 'image',
+          Name: '截图生图',
+          BaseUrl: `http://127.0.0.1:${mockPort}/v1`,
+          ModelsUrl: `http://127.0.0.1:${mockPort}/v1/models`,
+          ApiKey: 'sk-screenshot',
+          Model: 'mock-image',
+          Models: [
+            'mock-image',
+            'gpt-image-2-free',
+            'gpt-image-2.5-free',
+            'gpt-image-2.6-free',
+            'Seedream 5.0',
+          ],
+          ModelsFetchedAt: mockTimestamp,
+          UpdatedAt: mockTimestamp,
+        },
+      ],
+      ActiveId: 'screenshot-mock',
+    },
+    null,
+    2,
+  )}\n`,
+)
+await writeFile(imagegenConfigFile, `${JSON.stringify(imagegenConfigSeed, null, 2)}\n`)
+
+/** 生图场景结束：清空历史与图片并恢复种子配置，重载让页面回到干净状态。 */
+async function resetImagegenScenario(page) {
+  // 大图预览会盖住左侧记录，先按 Esc 关闭，否则删除按钮点不到。
+  if ((await page.locator('.imagegen-lightbox').count()) > 0) {
+    await page.keyboard.press('Escape')
+    await page.locator('.imagegen-lightbox').waitFor({ state: 'detached' })
+  }
+  // 历史在主进程内存里；只删文件不重启进程时，页面重载仍会读到旧记录。先通过界面删空。
+  if ((await page.locator('.imagegen-history-item').count()) > 0) {
+    await page.getByRole('button', { name: '全选', exact: true }).click()
+    await page.getByRole('button', { name: '删除', exact: true }).click()
+    await page.waitForTimeout(400)
+  }
+  await rm(imagegenHistoryFile, { force: true })
+  await rm(imagegenOutputDir, { recursive: true, force: true })
+  await mkdir(imagegenOutputDir, { recursive: true })
+  await writeFile(imagegenConfigFile, `${JSON.stringify(imagegenConfigSeed, null, 2)}\n`)
+  await page.reload()
+  await page.waitForSelector('#root > *', { state: 'attached', timeout: 60_000 })
+  await page.waitForTimeout(400)
+}
+
+/** 填提示词并等待 mock 图片出现在画廊里。 */
+async function generateMockImage(page) {
+  await page
+    .getByRole('textbox', { name: /提示词/ })
+    .fill('雨后清晨的江南小巷，青石板反光，一只橘猫蹲在屋檐下，电影感光线')
+  await page.getByRole('button', { name: '开始生成', exact: true }).click()
+  await page.locator('.imagegen-result-thumb').first().waitFor({ state: 'visible', timeout: 30_000 })
+  await page.waitForTimeout(500)
+}
 
 // LOCALAPPDATA 指向独立目录：单实例锁、配置、日志都不会碰到本机正在使用的应用。
 // 不传 executablePath，Playwright 才会注入自己的主进程 loader；传了就只剩调试端口。
@@ -132,4 +834,5 @@ try {
   }
 } finally {
   await app.close()
+  await new Promise((resolve) => mockServer.close(resolve))
 }

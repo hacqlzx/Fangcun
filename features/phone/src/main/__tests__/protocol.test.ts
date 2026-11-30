@@ -6,12 +6,14 @@ import {
   AudioStreamParser,
   backOrScreenOnMessage,
   canInjectTextDirectly,
+  DeviceMessageParser,
   getClipboardMessage,
   keycodeMessage,
   parseAudioCodecId,
   parsePacketHeader,
   parseSessionHeader,
   parseVideoCodecId,
+  rotateDeviceMessage,
   scrollMessage,
   setClipboardMessage,
   setDisplayPowerMessage,
@@ -177,6 +179,30 @@ describe('控制消息序列化（对齐 scrcpy 单测字节布局）', () => {
     expect(clipboard.subarray(0, 10).toString('hex')).toBe('09010203040506070801')
     expect(clipboard.readUInt32BE(10)).toBe(2)
     expect(clipboard.subarray(14).toString()).toBe('hi')
+    expect(rotateDeviceMessage().toString('hex')).toBe('0b')
+  })
+
+  it('设备剪贴板回执：跨包拼接，类型 0 与类型 1 都能解析', () => {
+    const clipboard = Buffer.alloc(13 + 2)
+    clipboard.writeUInt8(0, 0)
+    clipboard.writeBigUInt64BE(9n, 1)
+    clipboard.writeUInt32BE(2, 9)
+    clipboard.write('hi', 13, 'utf8')
+    const ack = Buffer.alloc(9)
+    ack.writeUInt8(1, 0)
+    ack.writeBigUInt64BE(3n, 1)
+
+    const parser = new DeviceMessageParser()
+    expect(parser.push(clipboard.subarray(0, 7))).toEqual([])
+    expect(parser.push(Buffer.concat([clipboard.subarray(7), ack]))).toEqual([
+      { type: 'clipboard', sequence: 9n, text: 'hi' },
+      { type: 'clipboard-ack', sequence: 3n },
+    ])
+  })
+
+  it('设备消息：未知类型直接报错，交给调用方停止解析', () => {
+    const parser = new DeviceMessageParser()
+    expect(() => parser.push(Buffer.from([0x7f]))).toThrow('未知的控制消息类型')
   })
 })
 
@@ -205,6 +231,8 @@ describe('服务端参数', () => {
     expect(video).toContain('audio=false')
     expect(video).toContain('control=true')
     expect(video).toContain('stay_awake=false')
+    // 手机剪贴板变化要推到电脑，电脑 → 手机仍是显式粘贴。
+    expect(video).toContain('clipboard_autosync=true')
 
     // 保持唤醒只影响视频会话参数。
     expect(videoServerOptions({ ...settings, keepAwake: true }, scid)).toContain('stay_awake=true')

@@ -18,11 +18,12 @@ import {
   aiTestReportSchema,
 } from '@fangcun/contracts'
 import { call } from '@fangcun/ipc/renderer'
-import { Button, Panel, Status } from '@fangcun/ui'
+import { Button, ConfirmDialog, Panel, Status } from '@fangcun/ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AiActions } from './settings/ai/actions'
 import { AiConfigForm } from './settings/ai/config-form'
 import { AiConfigList } from './settings/ai/config-list'
+import { AiDefaults } from './settings/ai/defaults'
 import {
   type AiFormState,
   draftOf,
@@ -45,13 +46,15 @@ import { useModelRefresh } from './settings/ai/use-model-refresh'
 export function AiPanel() {
   const [view, setView] = useState<AiConfigView | null>(null)
   const [selectedId, setSelectedId] = useState('')
-  const [form, setForm] = useState<AiFormState>(() => newForm('OpenCode Zen'))
+  const [form, setForm] = useState<AiFormState>(() => newForm('自定义服务'))
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
   const [reveal, setReveal] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [detailOpen, setDetailOpen] = useState(false)
+  const [confirmBack, setConfirmBack] = useState(false)
   const [message, setMessage] = useState<{ kind: StatusKind; text: string } | null>(null)
   const [report, setReport] = useState<AiTestReport | null>(null)
   const [models, setModels] = useState<string[]>([])
@@ -69,7 +72,7 @@ export function AiPanel() {
     const entry = next.configs.find((config) => config.id === wanted) ?? next.configs[0] ?? null
     setSelectedId(entry?.id ?? '')
     selectedIdRef.current = entry?.id ?? ''
-    setForm(entry === null ? newForm(suggestedName(next, 'opencode-zen')) : formFromEntry(entry))
+    setForm(entry === null ? newForm(suggestedName(next, 'custom')) : formFromEntry(entry))
     setModels(entry?.models ?? [])
     setModelsFetchedAt(entry?.modelsFetchedAt ?? null)
     setModelsError(null)
@@ -108,8 +111,13 @@ export function AiPanel() {
   const dirty = current !== null && !formMatchesEntry(form, current)
   const busy = saving || testing || loading
   const status = headerStatus(loading, loadError, testing, current)
+  const header: { readonly kind: StatusKind; readonly label: string } =
+    detailOpen || view === null ? status : { kind: 'muted', label: `${view.configs.length} 套配置` }
   const canActivate =
-    current !== null && current.status !== 'unconfigured' && current.status !== 'incomplete'
+    current !== null &&
+    current.purpose === 'chat' &&
+    current.status !== 'unconfigured' &&
+    current.status !== 'incomplete'
 
   const { modelsRefreshing } = useModelRefresh({
     current,
@@ -124,16 +132,15 @@ export function AiPanel() {
     setModelsError,
   })
 
-  const cacheTime = formatTime(modelsFetchedAt)
   const modelHint = modelsRefreshing
-    ? '正在静默更新模型列表…'
+    ? '正在更新模型列表…'
     : modelsError !== null
       ? models.length > 0
-        ? `${modelsError}；继续使用上次缓存的 ${models.length} 个模型。`
+        ? `${modelsError}；沿用缓存。`
         : modelsError
       : models.length > 0
-        ? `已缓存 ${models.length} 个模型${cacheTime === '' ? '' : ` · 更新于 ${cacheTime}`}；超过 24 小时会在打开设置页时自动更新。`
-        : '填写 API Key 后会自动获取模型列表；也可以点「检测连接」或直接输入模型名。'
+        ? undefined
+        : '填写 API Key 后自动获取。'
 
   const update = useCallback((patch: Partial<AiFormState>) => {
     setForm((current) => ({ ...current, ...patch }))
@@ -158,7 +165,8 @@ export function AiPanel() {
           preset: presetId,
           name: rename ? suggestedName(view, presetId) : current.name,
           baseUrl: presetId === 'custom' ? current.baseUrl : aiPresetMeta[presetId].baseUrl,
-          // 预设的模型端点与 Base URL 不同层级，切到自定义时不能沿用 Go / Zen 的地址。
+          model: current.model === '' ? aiPresetMeta[presetId].defaultModel : current.model,
+          // 预设的模型端点与 Base URL 不同层级，切到自定义时不能沿用 Go 的地址。
           modelsUrl:
             presetId === 'custom'
               ? current.preset === 'custom'
@@ -177,35 +185,57 @@ export function AiPanel() {
     [view],
   )
 
-  const selectConfig = useCallback(
-    (entry: AiConfigEntryView) => {
-      if (entry.id === selectedId) return
-      if (dirty && !globalThis.confirm('当前配置有未保存修改，切换后会丢失。继续？')) return
-      setSelectedId(entry.id)
-      selectedIdRef.current = entry.id
-      setForm(formFromEntry(entry))
-      setMessage(null)
-      setReport(null)
-      setModels(entry.models)
-      setModelsFetchedAt(entry.modelsFetchedAt)
-      setModelsError(null)
-      setConfirmDelete(false)
-    },
-    [dirty, selectedId],
-  )
+  const applySelect = useCallback((entry: AiConfigEntryView) => {
+    setSelectedId(entry.id)
+    selectedIdRef.current = entry.id
+    setForm(formFromEntry(entry))
+    setMessage(null)
+    setReport(null)
+    setModels(entry.models)
+    setModelsFetchedAt(entry.modelsFetchedAt)
+    setModelsError(null)
+    setConfirmDelete(false)
+  }, [])
 
-  const startNew = useCallback(() => {
-    if (dirty && !globalThis.confirm('当前配置有未保存修改，新建后会丢失。继续？')) return
+  const applyNew = useCallback(() => {
     setSelectedId('')
     selectedIdRef.current = ''
-    setForm(newForm(suggestedName(view, 'opencode-zen')))
+    setForm(newForm(suggestedName(view, 'custom')))
     setMessage(null)
     setReport(null)
     setModels([])
     setModelsFetchedAt(null)
     setModelsError(null)
     setConfirmDelete(false)
-  }, [dirty, view])
+  }, [view])
+
+  const openConfig = useCallback(
+    (entry: AiConfigEntryView) => {
+      applySelect(entry)
+      setDetailOpen(true)
+    },
+    [applySelect],
+  )
+
+  const openNew = useCallback(() => {
+    applyNew()
+    setDetailOpen(true)
+  }, [applyNew])
+
+  const closeDetail = useCallback(() => {
+    setDetailOpen(false)
+    setConfirmBack(false)
+    if (current !== null) applySelect(current)
+    else applyNew()
+  }, [applyNew, applySelect, current])
+
+  const backToList = useCallback(() => {
+    if (dirty) {
+      setConfirmBack(true)
+      return
+    }
+    closeDetail()
+  }, [closeDetail, dirty])
 
   const save = useCallback(async () => {
     const wasNew = form.id === ''
@@ -237,7 +267,9 @@ export function AiPanel() {
         text: activated
           ? '配置已保存并设为当前，其他模块会收到更新。'
           : wasNew
-            ? '配置已保存；补全 API Key 和模型后可设为当前。'
+            ? form.purpose === 'image'
+              ? '生图配置已保存，可在生图页选择使用。'
+              : '配置已保存；补全 API Key 和模型后可设为当前。'
             : '配置已保存。',
       })
     } catch (error) {
@@ -246,6 +278,52 @@ export function AiPanel() {
       setSaving(false)
     }
   }, [form, models, modelsFetchedAt])
+
+  const saveDefaultModel = useCallback(
+    async (entry: AiConfigEntryView, model: string) => {
+      if (dirty) return
+      setSaving(true)
+      setMessage(null)
+      try {
+        const result = await call(
+          aiChannels.configSave,
+          { request: aiConfigDraftSchema, response: aiSaveResultSchema },
+          {
+            id: entry.id,
+            preset: entry.preset,
+            purpose: entry.purpose,
+            name: entry.name,
+            baseUrl: entry.baseUrl,
+            modelsUrl: entry.modelsUrl,
+            apiKey: entry.apiKey,
+            model,
+            models: entry.models,
+            modelsFetchedAt: entry.modelsFetchedAt,
+          },
+        )
+        if (!result.ok) {
+          setMessage({ kind: 'bad', text: result.message })
+          return
+        }
+        setView(result.view)
+        const saved = result.view.configs.find((config) => config.id === result.savedId)
+        if (saved !== undefined && saved.id === selectedId) {
+          setForm(formFromEntry(saved))
+          setModels(saved.models)
+          setModelsFetchedAt(saved.modelsFetchedAt)
+        }
+        setMessage({
+          kind: 'good',
+          text: `已将 ${model} 设为${entry.purpose === 'image' ? '生图' : '对话'}默认模型。`,
+        })
+      } catch (error) {
+        setMessage({ kind: 'bad', text: `保存失败：${errorMessage(error)}` })
+      } finally {
+        setSaving(false)
+      }
+    },
+    [dirty, selectedId],
+  )
 
   const test = useCallback(async () => {
     setTesting(true)
@@ -326,13 +404,12 @@ export function AiPanel() {
         null
       setSelectedId(next?.id ?? '')
       selectedIdRef.current = next?.id ?? ''
-      setForm(
-        next === null ? newForm(suggestedName(result.view, 'opencode-zen')) : formFromEntry(next),
-      )
+      setForm(next === null ? newForm(suggestedName(result.view, 'custom')) : formFromEntry(next))
       setReport(null)
       setModels([])
       setModelsFetchedAt(null)
       setModelsError(null)
+      setDetailOpen(false)
       setMessage({ kind: 'good', text: '配置已删除。' })
       setConfirmDelete(false)
     } catch (error) {
@@ -343,78 +420,94 @@ export function AiPanel() {
   }, [confirmDelete, current])
 
   return (
-    <Panel
-      padded={false}
-      title="AI 服务"
-      actions={
-        <div className="ai-head-actions">
-          {dirty ? <Status kind="warn">未保存修改</Status> : null}
-          <Status kind={status.kind}>{status.label}</Status>
-        </div>
-      }
-    >
-      {loading ? (
-        <p className="ai-loading">正在读取配置…</p>
-      ) : loadError !== null && view === null ? (
-        <div className="ai-load-error">
-          <p>{loadError}</p>
-          <Button onClick={() => void load()}>重新读取</Button>
-        </div>
-      ) : (
-        <>
-          <p className="ai-note">
-            可保存多套配置；标「当前」的配置供其他模块调用。OpenCode Go 与 Zen 使用同一把 API Key 和
-            OpenAI 兼容协议，仅 Base URL 不同：Go 走订阅额度，Zen 按量计费。
-          </p>
+    <>
+      <Panel
+        padded={false}
+        title="AI 服务"
+        actions={
+          <div className="ai-head-actions">
+            {dirty ? <Status kind="warn">未保存修改</Status> : null}
+            {detailOpen ? null : (
+              <Button size="sm" onClick={openNew}>
+                新建配置
+              </Button>
+            )}
+            <Status kind={header.kind}>{header.label}</Status>
+          </div>
+        }
+      >
+        {loading ? (
+          <p className="ai-loading">正在读取配置…</p>
+        ) : loadError !== null && view === null ? (
+          <div className="ai-load-error">
+            <p>{loadError}</p>
+            <Button onClick={() => void load()}>重新读取</Button>
+          </div>
+        ) : detailOpen ? (
+          <div className="ai-detail">
+            <div className="ai-detail-head">
+              <Button variant="link" size="sm" onClick={backToList}>
+                ← 返回列表
+              </Button>
+              <strong className="ai-detail-title">{current?.name ?? '新建配置'}</strong>
+            </div>
 
-          <AiConfigList
-            view={view}
-            selectedId={selectedId}
-            onSelect={selectConfig}
-            onNew={startNew}
-          />
+            <AiConfigForm
+              form={form}
+              models={models}
+              modelHint={modelHint}
+              locked={current !== null}
+              reveal={reveal}
+              onToggleReveal={() => setReveal((current) => !current)}
+              onUpdate={update}
+              onChoosePreset={choosePreset}
+            />
 
-          <AiConfigForm
-            form={form}
-            models={models}
-            modelHint={modelHint}
-            reveal={reveal}
-            onToggleReveal={() => setReveal((current) => !current)}
-            onUpdate={update}
-            onChoosePreset={choosePreset}
-          />
+            <AiActions
+              busy={busy}
+              saving={saving}
+              testing={testing}
+              dirty={dirty}
+              canActivate={canActivate}
+              showActivate={
+                current !== null && current.purpose === 'chat' && current.id !== activeId
+              }
+              showDelete={current !== null}
+              confirmDelete={confirmDelete}
+              message={message}
+              onSave={() => void save()}
+              onTest={() => void test()}
+              onActivate={() => void activate()}
+              onRemove={() => void remove()}
+            />
 
-          <AiActions
-            busy={busy}
-            saving={saving}
-            testing={testing}
-            dirty={dirty}
-            canActivate={canActivate}
-            showActivate={current !== null && current.id !== activeId}
-            showDelete={current !== null}
-            confirmDelete={confirmDelete}
-            message={message}
-            onSave={() => void save()}
-            onTest={() => void test()}
-            onActivate={() => void activate()}
-            onRemove={() => void remove()}
-          />
+            {!isNew && current !== null && current.lastCheckedAt !== null ? (
+              <p className="ai-last">
+                上次检测 {formatTime(current.lastCheckedAt)}
+                {current.latencyMs === null ? '' : ` · ${current.latencyMs} ms`}
+                {current.keyMasked === '' ? '' : ` · Key ${current.keyMasked}`}
+              </p>
+            ) : null}
 
-          {isNew ? (
-            <p className="ai-last">
-              完整填写 API Key 和模型后保存，新配置会自动设为当前，其他模块随即收到更新。
-            </p>
-          ) : current !== null && current.lastCheckedAt !== null ? (
-            <p className="ai-last">
-              上次检测 {formatTime(current.lastCheckedAt)}
-              {current.latencyMs === null ? '' : ` · ${current.latencyMs} ms`}
-              {current.keyMasked === '' ? '' : ` · Key ${current.keyMasked}`}
-            </p>
-          ) : null}
-
-          {report === null ? null : <AiTestReportView report={report} />}
-        </>
-      )}
-    </Panel>
+            {report === null ? null : <AiTestReportView report={report} />}
+          </div>
+        ) : (
+          <>
+            {view === null ? null : (
+              <AiDefaults view={view} busy={busy} dirty={dirty} onSaveModel={saveDefaultModel} />
+            )}
+            <AiConfigList view={view} onOpen={openConfig} onNew={openNew} />
+          </>
+        )}
+      </Panel>
+      <ConfirmDialog
+        open={confirmBack}
+        title="未保存修改"
+        description="当前配置有未保存修改，返回列表后会丢失。"
+        confirmLabel="继续"
+        onConfirm={closeDetail}
+        onCancel={() => setConfirmBack(false)}
+      />
+    </>
   )
 }

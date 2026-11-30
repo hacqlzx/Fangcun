@@ -14,10 +14,13 @@ import {
   phoneClosePopoutInputSchema,
   phoneDevicesSchema,
   phoneDiagnosticsSchema,
+  phoneInputMessageSchema,
   phoneKeyInputSchema,
   phoneListDevicesInputSchema,
   phoneNoticeSchema,
   phoneOutcomeSchema,
+  phonePushFilesInputSchema,
+  phonePushFilesResultSchema,
   phoneRuntimeStatusSchema,
   phoneScreenPowerResultSchema,
   phoneSerialInputSchema,
@@ -31,7 +34,7 @@ import {
   phoneWifiConnectInputSchema,
   phoneWifiConnectResultSchema,
 } from '@fangcun/contracts'
-import { call, listen } from '@fangcun/ipc/renderer'
+import { call, listen, notify } from '@fangcun/ipc/renderer'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ConnectionBar } from './components/connection-bar'
 import { PhoneDiagnosticsPanel } from './components/diagnostics'
@@ -401,6 +404,42 @@ export function PhonePage() {
     if (!result.ok) showMessage(`${result.error.message}${result.error.detail ?? ''}`, 'error')
   }
 
+  /** 画面内粘贴电脑剪贴板：与 Ctrl+V 同一条控制通道，高频且不需要回执。 */
+  const paste = () => {
+    if (selected === null) return
+    notify(
+      phoneChannels.input,
+      phoneInputMessageSchema.parse({ serial: selected, input: { type: 'paste' } }),
+    )
+  }
+
+  const rotate = async () => {
+    if (selected === null) return
+    const result = await call(
+      phoneChannels.rotate,
+      { request: phoneSerialInputSchema, response: phoneVoidOutcomeSchema },
+      { serial: selected },
+    )
+    if (!result.ok) showMessage(`${result.error.message}${result.error.detail ?? ''}`, 'error')
+  }
+
+  /** 拖入文件：进度与结果由主进程通知推送，这里只兜底上报调用失败。 */
+  const pushFiles = async (paths: readonly string[]) => {
+    if (selected === null || paths.length === 0) return
+    // 契约一次最多 50 个，超出部分直接提示，不把 zod 报错丢给用户。
+    const accepted = paths.slice(0, 50)
+    if (accepted.length < paths.length) showMessage('一次最多传输 50 个文件', 'error')
+    const result = await call(
+      phoneChannels.pushFiles,
+      {
+        request: phonePushFilesInputSchema,
+        response: phoneOutcomeSchema(phonePushFilesResultSchema),
+      },
+      { serial: selected, paths: [...accepted] },
+    )
+    if (!result.ok) showMessage(`${result.error.message}${result.error.detail ?? ''}`, 'error')
+  }
+
   const toggleScreen = async () => {
     if (selected === null) return
     const result = await call(
@@ -575,7 +614,13 @@ export function PhonePage() {
   const applyLabel = streaming ? '应用画质' : '保存设置'
 
   return (
-    <section className="phone-page" aria-label="手机控制">
+    <section
+      className="phone-page"
+      aria-label="手机控制"
+      // 拖到画面之外的区域也不能让 Electron 把窗口导航到 file://。
+      onDragOver={(event) => event.preventDefault()}
+      onDrop={(event) => event.preventDefault()}
+    >
       {runtime !== null && !runtimeReady ? (
         <div className="phone-banner">
           <strong>暂时无法投屏</strong>
@@ -635,9 +680,12 @@ export function PhonePage() {
           onSelectDevice={() => setPop('device')}
           onOpenSettings={openSettings}
           onPress={(key) => void press(key)}
+          onPaste={paste}
+          onRotate={() => void rotate()}
           onTogglePopout={() => void togglePopout()}
           onViewerSession={handleViewerSession}
           onDecoderError={(text) => showMessage(text, 'error')}
+          onDropFiles={(paths) => void pushFiles(paths)}
         />
         <PhoneSettingsDrawer
           open={drawerOpen}

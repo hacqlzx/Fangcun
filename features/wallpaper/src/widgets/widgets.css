@@ -1,169 +1,291 @@
-/** 音乐壁纸工作台的封面、歌词与进度样式。 */
+/** 音乐壁纸工作台卡的封面、歌词与三种尺寸布局。 */
 
 .wb-wallpaper {
-  min-height: 0;
-}
-.wb-cover {
-  isolation: isolate;
-  min-height: 126px;
-  transition: filter .4s var(--fc-ease);
-  background: radial-gradient(120% 75% at 30% 0, #486a58 0%, #0000 55%), linear-gradient(165deg, #273f34 0%, #14251d 100%);
-  border-radius: 9px;
-  flex: 1;
-  margin: 8px 12px 0;
   position: relative;
+  isolation: isolate;
   overflow: hidden;
+  border-radius: inherit;
+  color: #f3f1e4;
 }
-.wb-cover.is-off {
-  filter: saturate(.45)brightness(.82);
-}
-.wb-cover-art {
+.wb-wallpaper-art {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+}
+.wb-wallpaper-shade {
   position: absolute;
   inset: 0;
+  background:
+    linear-gradient(#060e0a00 24%, #060e0ad9 100%),
+    radial-gradient(120% 90% at 50% 0, #0000 50%, #040a0738 100%);
 }
-.wb-cover:after {
-  content: "";
-  pointer-events: none;
-  background: linear-gradient(#060e0a00 38%, #060e0a8c 100%), radial-gradient(120% 90% at 50% 0, #0000 50%, #040a0738 100%);
+.wb-wallpaper-top {
   position: absolute;
-  inset: 0;
-}
-.wb-cover-type {
-  z-index: 1;
-  color: #f3f1e4;
-  text-shadow: 0 1px 14px #00000047;
-  flex-direction: column;
-  gap: 1px;
+  z-index: 2;
+  top: 10px;
+  right: 12px;
+  left: 12px;
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wb-wallpaper-state,
+.wb-wallpaper-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid #ffffff29;
+  border-radius: 999px;
+  background: #0000004d;
+  color: #ffffffd1;
+  font-size: 10.5px;
+  font-weight: 500;
+  backdrop-filter: blur(4px);
+}
+.wb-wallpaper-state[data-kind='good'] {
+  border-color: #b9f3c84d;
+  color: #b9f3c8;
+}
+.wb-wallpaper-state[data-kind='warn'] {
+  border-color: #ffd48f4d;
+  color: #ffd48f;
+}
+.wb-wallpaper-state[data-kind='bad'] {
+  border-color: #ffb4a84d;
+  color: #ffb4a8;
+}
+.wb-wallpaper-badge {
+  font: 9px/1 var(--fc-font-mono);
+  letter-spacing: 0.04em;
+}
+.wb-wallpaper-main {
   position: absolute;
-  bottom: 11px;
-  left: 14px;
+  z-index: 2;
   right: 14px;
-}
-.wb-cover-type strong {
-  font-family: var(--fc-font-serif);
-  letter-spacing: .05em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 1.15;
-  overflow: hidden;
-}
-.wb-cover-type span {
-  letter-spacing: .2em;
-  opacity: .82;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 9.5px;
-  overflow: hidden;
-}
-.wb-wallpaper-body {
-  padding: 8px var(--fc-card-pad) 0;
-  flex-direction: column;
-  gap: 5px;
+  bottom: 12px;
+  left: 14px;
   display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
 }
-.wb-np-row {
+.wb-wallpaper-title {
+  overflow: hidden;
+  font-family: var(--fc-font-serif);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 14px #00000047;
+  white-space: nowrap;
+}
+.wb-wallpaper-artist {
+  overflow: hidden;
+  color: #ffffffc2;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-wallpaper-lyric {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 2px 0 0;
+  color: #f3f1e4;
+  font-size: 11.5px;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.wb-wallpaper-progress {
+  display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
-  display: flex;
-}
-.wb-np-copy {
-  flex: 1;
-  min-width: 0;
-}
-.wb-np-title {
-  letter-spacing: -.1px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13.5px;
-  font-weight: 600;
-  overflow: hidden;
-}
-.wb-np-meta {
-  color: var(--fc-sub);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 11.5px;
-  overflow: hidden;
-}
-.wb-np-badge {
-  border: 1px solid var(--fc-line);
-  color: var(--fc-sub);
-  font: 8.5px/1.4 var(--fc-font-mono);
-  border-radius: 4px;
-  flex: none;
-  padding: 1px 5px;
-}
-.wb-lyric {
-  min-width: 0;
-  color: var(--fc-text);
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  display: flex;
-}
-.wb-lyric svg {
-  width: 12px;
-  height: 12px;
-  color: var(--fc-accent);
-  flex: none;
-}
-.wb-lyric span {
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
-}
-.wb-progress {
-  color: var(--fc-dim);
+  margin-top: 2px;
+  color: #ffffffa6;
   font: 9px/1.2 var(--fc-font-mono);
   font-variant-numeric: tabular-nums;
-  align-items: center;
-  gap: 8px;
-  display: flex;
 }
-.wb-progress-bar {
-  background: var(--fc-hover);
-  border-radius: 3px;
+.wb-wallpaper-bar {
+  overflow: hidden;
   flex: 1;
   height: 3px;
-  overflow: hidden;
-}
-.wb-progress-bar i {
-  background: var(--fc-accent);
   border-radius: 3px;
-  height: 100%;
-  display: block;
+  background: #ffffff2e;
 }
-.wb-progress>span {
+.wb-wallpaper-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #ffffffd9;
+}
+.wb-wallpaper-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 5px;
+}
+.wb-wallpaper-play {
+  display: grid;
   flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #ffffff3d;
+  border-radius: 50%;
+  background: #ffffff1f;
+  color: #ffffff;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition:
+    background 0.14s var(--fc-ease),
+    border-color 0.14s var(--fc-ease);
+}
+.wb-wallpaper-play:hover:not(:disabled) {
+  border-color: #ffffff66;
+  background: #ffffff33;
+}
+.wb-wallpaper-play:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.wb-wallpaper-open {
+  padding: 2px 0;
+  color: #ffffffc7;
+  font-size: 11px;
+  cursor: pointer;
+}
+.wb-wallpaper-open:hover {
+  color: #ffffff;
+  text-decoration: underline;
 }
 .wb-wallpaper-error {
-  color: var(--fc-bad);
-  font-size: 11px;
+  overflow: hidden;
+  margin: 0;
+  color: #ffb4a8;
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.wb-wallpaper .fc-button {
-  height: 28px;
-  min-height: 28px;
-  padding: 0 10px;
-  font-size: 11px;
+.wb-wallpaper[data-size='1x1'] .wb-wallpaper-title {
+  font-size: 18px;
 }
-@media (max-width: 1359px) {
-  .wb-wallpaper {
-    min-height: 392px;
+.wb-wallpaper[data-size='1x1'] .wb-wallpaper-artist {
+  font-size: 10px;
+}
+.wb-wallpaper[data-size='1x1'] .wb-wallpaper-main {
+  right: 12px;
+  bottom: 10px;
+  left: 12px;
+  gap: 2px;
+}
+.wb-wallpaper[data-size='1x1'] .wb-wallpaper-play {
+  width: 26px;
+  height: 26px;
+}
+.wb-wallpaper[data-size='1x1'] .wb-wallpaper-open {
+  font-size: 10px;
+}
+.wb-wallpaper[data-size='1x2'] .wb-wallpaper-title {
+  font-size: 24px;
+}
+.wb-wallpaper[data-size='2x2'] .wb-wallpaper-main {
+  right: 28%;
+  bottom: 18px;
+  left: 20px;
+  gap: 5px;
+}
+.wb-wallpaper[data-size='2x2'] .wb-wallpaper-title {
+  font-size: 30px;
+  white-space: normal;
+}
+.wb-wallpaper[data-size='2x2'] .wb-wallpaper-artist {
+  font-size: 12px;
+}
+.wb-wallpaper[data-size='2x2'] .wb-wallpaper-lyric {
+  font-size: 13px;
+  -webkit-line-clamp: 3;
+}
+.wb-wallpaper[data-size='2x2'] .wb-wallpaper-play {
+  width: 36px;
+  height: 36px;
+}
+.wb-wallpaper[data-size='2x2'] .wb-wallpaper-shade {
+  background:
+    linear-gradient(90deg, #040a07d9 0%, #040a0700 68%),
+    linear-gradient(0deg, #040a07c9 0%, #040a0700 62%);
+}
+.wb-wallpaper-play.is-busy svg {
+  animation: wb-wallpaper-spin 1s linear infinite;
+}
+@container widget (min-width: 520px) {
+  .wb-wallpaper[data-size='1x1'] .wb-wallpaper-title {
+    font-size: 24px;
+  }
+  .wb-wallpaper[data-size='1x2'] .wb-wallpaper-title {
+    font-size: 30px;
+  }
+  .wb-wallpaper[data-size='2x2'] .wb-wallpaper-title {
+    font-size: 38px;
+  }
+  .wb-wallpaper[data-size='1x1'] .wb-wallpaper-artist,
+  .wb-wallpaper[data-size='1x2'] .wb-wallpaper-artist {
+    font-size: 12px;
+  }
+  .wb-wallpaper[data-size='2x2'] .wb-wallpaper-artist {
+    font-size: 14px;
+  }
+  .wb-wallpaper[data-size='1x1'] .wb-wallpaper-play {
+    width: 32px;
+    height: 32px;
+  }
+  .wb-wallpaper[data-size='1x2'] .wb-wallpaper-play,
+  .wb-wallpaper[data-size='2x2'] .wb-wallpaper-play {
+    width: 40px;
+    height: 40px;
+  }
+  .wb-wallpaper[data-size='1x2'] .wb-wallpaper-lyric {
+    font-size: 12.5px;
   }
 }
-@media (max-width: 760px) {
-  .wb-wallpaper {
-    min-height: 420px;
+@container widget (min-height: 500px) {
+  .wb-wallpaper[data-size='1x1'] .wb-wallpaper-title {
+    font-size: 28px;
+  }
+  .wb-wallpaper[data-size='1x2'] .wb-wallpaper-title {
+    font-size: 36px;
+  }
+  .wb-wallpaper[data-size='2x2'] .wb-wallpaper-title {
+    font-size: 46px;
+  }
+  .wb-wallpaper[data-size='2x2'] .wb-wallpaper-lyric {
+    font-size: 15px;
+  }
+  .wb-wallpaper[data-size='2x2'] .wb-wallpaper-play {
+    width: 48px;
+    height: 48px;
+  }
+  .wb-wallpaper[data-size='2x2'] .wb-wallpaper-open {
+    font-size: 13px;
+  }
+  .wb-wallpaper[data-size='1x2'] .wb-wallpaper-main {
+    gap: 6px;
+  }
+}
+@keyframes wb-wallpaper-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wb-cover {
+  .wb-wallpaper-play,
+  .wb-wallpaper-open {
     transition: none;
+  }
+  .wb-wallpaper-play.is-busy svg {
+    animation: none;
   }
 }

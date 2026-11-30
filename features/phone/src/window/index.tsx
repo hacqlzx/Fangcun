@@ -6,11 +6,15 @@ import {
   phoneAlwaysOnTopInputSchema,
   phoneChannels,
   phoneClosePopoutInputSchema,
+  phoneNoticeSchema,
+  phoneOutcomeSchema,
+  phonePushFilesInputSchema,
+  phonePushFilesResultSchema,
   phoneSessionSchema,
   phoneVoidOutcomeSchema,
 } from '@fangcun/contracts'
 import { call, listen } from '@fangcun/ipc/renderer'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { PhoneViewer } from '../internal/viewer'
 
 const params = new URLSearchParams(window.location.search)
@@ -48,6 +52,21 @@ export function MirrorWindow() {
   const [session, setSession] = useState<PhoneSession | null>(null)
   const [pinned, setPinned] = useState(true)
   const [maximized, setMaximized] = useState(false)
+  const [toast, setToast] = useState<{ text: string; error: boolean } | null>(null)
+  const toastTimer = useRef<number | null>(null)
+
+  const showToast = useCallback((text: string, error = false) => {
+    setToast({ text, error })
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToast(null), error ? 5000 : 3000)
+  }, [])
+
+  useEffect(
+    () => () => {
+      if (toastTimer.current !== null) window.clearTimeout(toastTimer.current)
+    },
+    [],
+  )
 
   useEffect(
     () =>
@@ -56,6 +75,46 @@ export function MirrorWindow() {
       }),
     [],
   )
+
+  // 主进程的剪贴板 / 文件传输通知：小窗没有页面 toast，自己接一份。
+  useEffect(
+    () =>
+      listen(phoneChannels.notice, phoneNoticeSchema, (notice) => {
+        if (notice.serial !== undefined && notice.serial !== serial) return
+        showToast(notice.message, notice.level === 'error')
+      }),
+    [showToast],
+  )
+
+  // 拖到标题栏等画面之外的区域也不能让窗口导航到 file://。
+  useEffect(() => {
+    const block = (event: DragEvent) => event.preventDefault()
+    window.addEventListener('dragover', block)
+    window.addEventListener('drop', block)
+    return () => {
+      window.removeEventListener('dragover', block)
+      window.removeEventListener('drop', block)
+    }
+  }, [])
+
+  const pushFiles = async (paths: readonly string[]) => {
+    const accepted = paths.slice(0, 50)
+    if (accepted.length < paths.length) showToast('一次最多传输 50 个文件', true)
+    const result = await call(
+      phoneChannels.pushFiles,
+      {
+        request: phonePushFilesInputSchema,
+        response: phoneOutcomeSchema(phonePushFilesResultSchema),
+      },
+      { serial, paths: [...accepted] },
+    ).catch((error: unknown) => {
+      showToast(error instanceof Error ? error.message : '文件传输失败', true)
+      return null
+    })
+    if (result !== null && !result.ok) {
+      showToast(`${result.error.message}${result.error.detail ?? ''}`, true)
+    }
+  }
 
   const togglePin = async () => {
     const on = !pinned
@@ -153,8 +212,14 @@ export function MirrorWindow() {
           active
           session={session}
           onSession={setSession}
+          onDropFiles={(paths) => void pushFiles(paths)}
         />
       </main>
+      {toast !== null ? (
+        <div className={toast.error ? 'mirror-toast is-error' : 'mirror-toast'} role="status">
+          {toast.text}
+        </div>
+      ) : null}
     </div>
   )
 }

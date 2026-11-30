@@ -1,25 +1,25 @@
-/** 服务器工作台卡的指标与容量样式。 */
+/** 服务器工作台卡的指标、容量与 1×1 紧凑样式。 */
 
 .wb-metric {
-  color: var(--fc-sub);
+  display: grid;
   grid-template-columns: 32px minmax(0, 1fr) 44px;
   align-items: center;
   gap: 8px;
+  color: var(--fc-sub);
   font-size: 11.5px;
-  display: grid;
 }
 .wb-meter {
-  background: var(--fc-hover);
-  border-radius: 3px;
-  height: 3px;
   overflow: hidden;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--fc-hover);
 }
 .wb-meter i {
-  background: var(--fc-accent);
-  height: 100%;
-  transition: width .6s var(--fc-ease);
-  border-radius: 3px;
   display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--fc-accent);
+  transition: width 0.6s var(--fc-ease);
 }
 .wb-metric strong {
   color: var(--fc-text);
@@ -27,37 +27,33 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-@media (prefers-reduced-motion: reduce) {
-  .wb-meter i {
-    transition: none;
-  }
-}
 .wb-servers-body {
-  padding: 10px var(--fc-card-pad) 11px;
+  display: grid;
   flex: 1;
   grid-template-columns: minmax(200px, 1.4fr) minmax(150px, 1fr) minmax(150px, 1fr);
+  align-content: center;
   align-items: center;
   gap: 20px;
-  display: grid;
+  padding: 10px var(--fc-card-pad) 11px;
 }
 .wb-servers-metrics {
+  display: grid;
   gap: 9px;
   min-width: 0;
-  display: grid;
 }
 .wb-servers-net {
-  border-left: 1px solid var(--fc-line-soft);
-  border-right: 1px solid var(--fc-line-soft);
+  display: grid;
   gap: 8px;
   min-width: 0;
   padding: 0 16px;
-  display: grid;
+  border-right: 1px solid var(--fc-line-soft);
+  border-left: 1px solid var(--fc-line-soft);
 }
 .wb-servers-net div {
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
   display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
 }
 .wb-servers-net span {
   color: var(--fc-sub);
@@ -69,39 +65,52 @@
   font-variant-numeric: tabular-nums;
 }
 .wb-servers-capacity {
+  display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  display: flex;
 }
-.wb-servers-capacity>span:first-child {
+.wb-servers-capacity > span:first-child {
   color: var(--fc-sub);
   font-size: 11px;
 }
 .wb-servers-capacity strong {
   color: var(--fc-text);
   font-family: var(--fc-font-display);
-  letter-spacing: -.6px;
-  font-variant-numeric: tabular-nums;
   font-size: 24px;
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
+  letter-spacing: -0.6px;
   line-height: 1.1;
 }
-.wb-servers-capacity>span:last-child {
+.wb-servers-capacity > span:last-child {
+  overflow: hidden;
   color: var(--fc-sub);
+  font-size: 10.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10.5px;
-  overflow: hidden;
 }
-@media (max-width: 1180px) {
+
+/* 2×2 高度更充裕时放大容量数字与间距。 */
+@container widget (min-height: 420px) {
+  .wb-servers-body {
+    gap: 28px;
+    padding: 18px 22px 22px;
+  }
+  .wb-servers-capacity strong {
+    font-size: 32px;
+  }
+}
+
+/* 卡片宽度不足时把容量换到下一行。 */
+@container widget (max-width: 620px) {
   .wb-servers-body {
     grid-template-columns: minmax(0, 1fr) minmax(140px, 1fr);
     row-gap: 12px;
   }
   .wb-servers-capacity {
     flex-direction: row;
-    grid-column: 1/-1;
+    grid-column: 1 / -1;
     align-items: baseline;
     gap: 6px;
   }
@@ -109,14 +118,154 @@
     font-size: 18px;
   }
 }
-@media (max-width: 760px) {
+
+/* ---------- 1×1 紧凑卡 ---------- */
+
+.wb-servers.is-compact {
+  display: flex;
+  flex-direction: column;
+}
+.wb-servers-compact-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px 0;
+}
+.wb-servers-compact-head strong {
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-servers-compact-head .wb-status {
+  flex: none;
+  height: 19px;
+  padding: 0 6px;
+  font-size: 10px;
+}
+.wb-servers-compact-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+  padding: 4px 12px;
+}
+.wb-servers-compact-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.wb-servers-compact-metric span {
+  color: var(--fc-sub);
+  font-size: 10px;
+}
+.wb-servers-compact-metric strong {
+  font-family: var(--fc-font-display);
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.8px;
+  line-height: 1;
+}
+.wb-servers-compact-bars {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.wb-servers-compact-bar {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 6px;
+  color: var(--fc-sub);
+  font-size: 10px;
+}
+.wb-servers-compact-bar strong {
+  color: var(--fc-text);
+  font: 10px/1 var(--fc-font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.wb-servers-compact-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 12px;
+  color: var(--fc-muted);
+  font-size: 11px;
+}
+.wb-servers-compact-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px 10px;
+  color: var(--fc-sub);
+  font-size: 10px;
+}
+.wb-servers-compact-foot .wb-text-btn {
+  font-size: 10px;
+}
+@container widget (min-width: 1000px) {
   .wb-servers-body {
-    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+    padding: 26px 30px;
   }
-  .wb-servers-net {
-    border-top: 1px solid var(--fc-line-soft);
-    border-left: 0;
-    border-right: 0;
-    padding: 8px 0 0;
+  .wb-metric,
+  .wb-metric strong,
+  .wb-servers-net strong {
+    font-size: 13px;
+  }
+  .wb-servers-net span,
+  .wb-servers-capacity > span:first-child {
+    font-size: 12.5px;
+  }
+  .wb-servers-capacity strong {
+    font-size: 42px;
+  }
+  .wb-servers-capacity > span:last-child {
+    font-size: 11.5px;
+  }
+}
+@container widget (min-width: 420px) {
+  .wb-servers-compact-head strong {
+    font-size: 14px;
+  }
+  .wb-servers-compact-metric strong {
+    font-size: 40px;
+  }
+  .wb-servers-compact-bar {
+    grid-template-columns: 34px minmax(0, 1fr) 40px;
+    font-size: 11.5px;
+  }
+  .wb-servers-compact-foot {
+    font-size: 11px;
+  }
+}
+@container widget (min-height: 360px) {
+  .wb-servers-compact-body {
+    padding: 8px 18px;
+  }
+  .wb-servers-compact-metric strong {
+    font-size: 54px;
+  }
+  .wb-servers-compact-bars {
+    gap: 16px;
+  }
+  .wb-servers-compact-foot {
+    padding: 0 18px 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wb-meter i {
+    transition: none;
   }
 }

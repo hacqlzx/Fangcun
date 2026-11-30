@@ -2,6 +2,7 @@
 
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button'
 export { Checkbox, type CheckboxProps } from './Checkbox'
+export { ConfirmDialog, type ConfirmDialogProps, Dialog, type DialogProps } from './Dialog'
 export { Field } from './Field'
 export { IconButton, type IconButtonProps, type IconButtonSize } from './IconButton'
 export { Input, type InputProps } from './Input'

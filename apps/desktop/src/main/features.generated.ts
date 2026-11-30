@@ -5,6 +5,8 @@ import { plugin as serversPlugin } from '@fangcun/servers/plugin'
 import { plugin as phonePlugin } from '@fangcun/phone/plugin'
 import { plugin as transferPlugin } from '@fangcun/transfer/plugin'
 import { plugin as wallpaperPlugin } from '@fangcun/wallpaper/plugin'
+import { plugin as imagegenPlugin } from '@fangcun/imagegen/plugin'
+import { plugin as networkPlugin } from '@fangcun/network/plugin'
 import { plugin as notesPlugin } from '@fangcun/notes/plugin'
 import { plugin as readerPlugin } from '@fangcun/reader/plugin'
 
@@ -13,6 +15,8 @@ export const featurePlugins: readonly FeatureMainPlugin[] = [
   phonePlugin,
   transferPlugin,
   wallpaperPlugin,
+  imagegenPlugin,
+  networkPlugin,
   notesPlugin,
   readerPlugin,
 ]
@@ -22,6 +26,8 @@ export const featureManifests: readonly FeatureManifest[] = [
   { id: 'phone', name: '手机控制', version: '0.0.0', sdk: '^1.0.0', communication: { publishes: [], subscribes: [], provides: [], consumes: [] }, permissions: [], requires: [], optional: [] },
   { id: 'transfer', name: '局域网快传', version: '0.0.0', sdk: '^1.0.0', communication: { publishes: ['transfer.status.changed'], subscribes: [], provides: ['transfer.status'], consumes: [] }, permissions: ['network:tcp', 'files:write'], requires: [], optional: [] },
   { id: 'wallpaper', name: '音乐壁纸', version: '0.0.0', sdk: '^1.0.0', communication: { publishes: [], subscribes: [], provides: [], consumes: [] }, permissions: [], requires: [], optional: [] },
+  { id: 'imagegen', name: '生图', version: '0.0.0', sdk: '^1.0.0', communication: { publishes: [], subscribes: ['ai.config.changed'], provides: [], consumes: ['ai.config'] }, permissions: [], requires: [], optional: [] },
+  { id: 'network', name: '网络工具箱', version: '0.0.0', sdk: '^1.0.0', communication: { publishes: [], subscribes: [], provides: [], consumes: [] }, permissions: ['network:tcp'], requires: [], optional: [] },
   { id: 'notes', name: '笔记', version: '0.0.0', sdk: '^1.0.0', communication: { publishes: [], subscribes: ['ai.config.changed'], provides: [], consumes: ['ai.config'] }, permissions: [], requires: [], optional: [] },
   { id: 'reader', name: '阅读器', version: '0.0.0', sdk: '^1.0.0', communication: { publishes: [], subscribes: [], provides: [], consumes: [] }, permissions: [], requires: [], optional: [] },
 ]

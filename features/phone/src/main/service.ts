@@ -1,6 +1,6 @@
 /**
  * 手机控制主进程服务：设备发现、按设备画质、内嵌视频会话、独立音频会话、
- * 小窗搬运与快捷操作。
+ * 剪贴板同步、拖入文件传输、小窗搬运与快捷操作。
  *
  * 视频与会话解耦：同一个 scrcpy-server 视频会话只负责编码与控制，
  * 画面数据按当前查看窗口路由；音频是独立 server 进程，开关不影响画面。
@@ -15,6 +15,7 @@ import type {
   PhoneInput,
   PhoneKey,
   PhoneNotice,
+  PhonePushFileResult,
   PhoneResult,
   PhoneRuntimeStatus,
   PhoneSession,
@@ -49,6 +50,7 @@ import {
   withDisconnectedDevices,
 } from './adb'
 import { collectPhoneDiagnostics, probeWindowsUsbDevices } from './diagnostics'
+import { pushFilesToDevice } from './files'
 import { PopoutManager } from './popout'
 import {
   ACTION_DOWN,
@@ -57,6 +59,7 @@ import {
   ANDROID_KEYCODE,
   canInjectTextDirectly,
   keycodeMessage,
+  rotateDeviceMessage,
   scrollMessage,
   setClipboardMessage,
   textMessage,
@@ -110,6 +113,8 @@ interface SessionRecord {
   lastLogs: string[]
   busy: boolean
   pasteSequence: bigint
+  /** 最近一次由电脑写入设备的剪贴板文本，用来识别回执、避免来回覆盖。 */
+  lastClipboardText: string
   viewer: WebContents | null
   popoutOpen: boolean
   stopRequested: boolean
@@ -124,13 +129,16 @@ const KEYCODES: Record<Exclude<PhoneKey, 'wake'>, number> = {
   'volume-down': ANDROID_KEYCODE.volumeDown,
   enter: ANDROID_KEYCODE.enter,
   del: ANDROID_KEYCODE.del,
+  'forward-del': ANDROID_KEYCODE.forwardDel,
   tab: ANDROID_KEYCODE.tab,
   escape: ANDROID_KEYCODE.escape,
+  space: ANDROID_KEYCODE.space,
+  'move-home': ANDROID_KEYCODE.moveHome,
+  'move-end': ANDROID_KEYCODE.moveEnd,
   'arrow-up': ANDROID_KEYCODE.arrowUp,
   'arrow-down': ANDROID_KEYCODE.arrowDown,
   'arrow-left': ANDROID_KEYCODE.arrowLeft,
   'arrow-right': ANDROID_KEYCODE.arrowRight,
-  space: ANDROID_KEYCODE.space,
   power: ANDROID_KEYCODE.power,
 }
 
@@ -142,7 +150,7 @@ function failureOf(error: unknown, fallback: PhoneErrorCode) {
 
 /**
  * 手机控制主进程服务：广告（adb）设备发现、按设备画质、内嵌视频会话、
- * 独立音频会话、小窗搬运与快捷操作。
+ * 独立音频会话、剪贴板同步、文件推送、小窗搬运与快捷操作。
  *
  * 视频与会话解耦：同一个 scrcpy-server 视频会话只负责编码与控制，
  * 画面数据按当前查看窗口路由；音频是独立 server 进程，开关不影响画面。
@@ -642,6 +650,7 @@ export class PhoneService {
         }
         video.send(setClipboardMessage(record.pasteSequence, text, true))
         record.pasteSequence += 1n
+        record.lastClipboardText = text
         return
       }
       case 'power': {
@@ -663,6 +672,19 @@ export class PhoneService {
     }
     video.send(setClipboardMessage(record.pasteSequence, text, true))
     record.pasteSequence += 1n
+    record.lastClipboardText = text
+  }
+
+  /**
+   * 设备剪贴板变化（视频会话的 clipboard_autosync）：直接写电脑剪贴板。
+   * 与刚由电脑写入设备的文本相同就跳过，否则自己发起的粘贴回执会把
+   * 电脑剪贴板覆盖成同内容的副本——内容相同无害，但会打断用户正在复制的东西。
+   */
+  private handleDeviceClipboard(record: SessionRecord, text: string): void {
+    if (text === '' || text === record.lastClipboardText) return
+    clipboard.writeText(text)
+    record.lastClipboardText = text
+    this.emitNotice({ serial: record.serial, level: 'info', message: '手机剪贴板已同步到电脑' })
   }
 
   async toggleScreenPower(serial: string): Promise<PhoneResult<{ off: boolean }>> {
@@ -681,6 +703,48 @@ export class PhoneService {
       level: 'info',
       message: record.screenOff ? '已关闭手机屏幕' : '已恢复手机屏幕',
     })
+  }
+
+  /** 拖入文件：APK 安装，其余推到手机 Download；进度与结果都走通知栏。 */
+  async pushFiles(
+    serial: string,
+    paths: readonly string[],
+  ): Promise<PhoneResult<{ files: PhonePushFileResult[] }>> {
+    const adbPath = this.runtimeStatus.adbPath
+    if (adbPath === null) return phoneFail('RUNTIME_MISSING', this.runtimeStatus.reason)
+    const files = await pushFilesToDevice(adbPath, serial, paths, (index, total, name) => {
+      this.emitNotice({ serial, level: 'info', message: `正在传输 ${name}（${index}/${total}）` })
+    })
+    const failed = files.filter((file) => !file.ok)
+    if (failed.length === 0) {
+      const installed = files.filter((file) => file.installed === true).length
+      this.emitNotice({
+        serial,
+        level: 'info',
+        message:
+          installed === files.length
+            ? `已安装 ${files.length} 个应用`
+            : `已传输 ${files.length} 个文件到手机`,
+      })
+    } else {
+      const first = failed[0]
+      this.emitNotice({
+        serial,
+        level: 'error',
+        message: `${failed.length} 个文件传输失败：${first?.name ?? ''}${
+          first?.message === undefined ? '' : `（${first.message}）`
+        }`,
+      })
+    }
+    return phoneOk({ files })
+  }
+
+  /** 请求设备旋转屏幕；只有投屏中才有控制通道。 */
+  rotate(serial: string): PhoneVoidResult {
+    const record = this.sessions.get(serial)
+    if (record === undefined || record.video === null) return phoneFail('DEVICE_NOT_READY')
+    record.video.send(rotateDeviceMessage())
+    return phoneOk()
   }
 
   openPopout(serial: string): PhoneVoidResult {
@@ -844,6 +908,7 @@ export class PhoneService {
       lastLogs: [],
       busy: false,
       pasteSequence: 1n,
+      lastClipboardText: '',
       viewer: null,
       popoutOpen: false,
       stopRequested: false,
@@ -905,6 +970,10 @@ export class PhoneService {
           config: packet.config,
           data: packet.data,
         })
+      },
+      onClipboard: (text) => {
+        if (record.generation !== generation) return
+        this.handleDeviceClipboard(record, text)
       },
       onExit: (error) => {
         if (record.generation !== generation || record.stopRequested) return

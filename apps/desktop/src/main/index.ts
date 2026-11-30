@@ -16,7 +16,7 @@ import {
 } from '@fangcun/contracts'
 import { handle } from '@fangcun/ipc/main'
 import type { Kernel } from '@fangcun/kernel'
-import { log, userDataDir } from '@fangcun/platform'
+import { log, resolveResource, userDataDir } from '@fangcun/platform'
 import {
   app,
   BrowserWindow,
@@ -45,10 +45,20 @@ if (!app.isPackaged) {
   ;(globalThis as { __fangcunApp?: unknown }).__fangcunApp = app
 }
 
-// 壁纸封面走自定义协议（需在 ready 之前注册权限）。
+// 壁纸封面与生图结果走自定义协议（需在 ready 之前注册权限）。
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'fangcun-cover',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+      stream: true,
+    },
+  },
+  {
+    scheme: 'fangcun-image',
     privileges: {
       standard: true,
       secure: true,
@@ -106,6 +116,9 @@ function createMainWindow(): BrowserWindow {
     show: false,
     backgroundColor: '#f4f5ef',
     title: PRODUCT_NAME,
+    // 开发态窗口不会自动继承打包 exe 的图标，显式指向品牌 ico，
+    // 否则任务栏与 Alt+Tab 显示的是 Electron 默认图标。
+    icon: resolveResource('branding', 'fangcun.ico'),
     // 无边框窗口：最小化 / 最大化 / 关闭由渲染进程自绘，系统按钮不再出现。
     frame: false,
     webPreferences: {

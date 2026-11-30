@@ -211,6 +211,89 @@ html[data-theme='dark'] .phone-page {
     inset 0 1px 0 rgb(255 255 255 / 3%),
     var(--fc-shadow);
 }
+/* 没投屏时舞台跟随页面浅色底，只有画面在的时候才切黑，避免浅色界面里横着一块黑框。 */
+html:not([data-theme='dark']) .phone-stage[data-mode='empty'],
+html:not([data-theme='dark']) .phone-stage[data-mode='ready'] {
+  --phone-stage-line: var(--fc-line);
+  --phone-stage-ink: var(--fc-text);
+  --phone-stage-muted: var(--fc-sub);
+
+  border-color: var(--fc-line);
+  background:
+    radial-gradient(
+      90% 70% at 50% 0%,
+      color-mix(in srgb, var(--fc-accent) 6%, transparent),
+      transparent 62%
+    ),
+    var(--fc-surface);
+  box-shadow: var(--fc-shadow);
+}
+html:not([data-theme='dark']) .phone-stage[data-mode='empty'] .phone-hud-chip,
+html:not([data-theme='dark']) .phone-stage[data-mode='ready'] .phone-hud-chip {
+  border-color: var(--fc-line);
+  background: var(--fc-surface-2);
+  color: var(--fc-text);
+}
+html:not([data-theme='dark']) .phone-stage[data-mode='empty'] .phone-empty-icon,
+html:not([data-theme='dark']) .phone-stage[data-mode='ready'] .phone-empty-icon {
+  border-color: color-mix(in srgb, var(--fc-accent) 18%, transparent);
+  background: var(--fc-accent-soft);
+  color: var(--fc-accent);
+}
+html:not([data-theme='dark']) .phone-stage[data-mode='empty'] .phone-empty h2,
+html:not([data-theme='dark']) .phone-stage[data-mode='ready'] .phone-empty h2 {
+  color: var(--fc-text);
+}
+html:not([data-theme='dark']) .phone-stage[data-mode='empty'] .phone-empty p,
+html:not([data-theme='dark']) .phone-stage[data-mode='ready'] .phone-empty p {
+  color: var(--fc-sub);
+}
+html:not([data-theme='dark']) .phone-stage[data-mode='empty'] .phone-empty .phone-empty-hint,
+html:not([data-theme='dark']) .phone-stage[data-mode='ready'] .phone-empty .phone-empty-hint {
+  color: var(--fc-sub);
+}
+html:not([data-theme='dark']) .phone-stage[data-mode='empty'] .phone-empty .phone-empty-hint.is-error,
+html:not([data-theme='dark']) .phone-stage[data-mode='ready'] .phone-empty .phone-empty-hint.is-error {
+  color: var(--fc-bad);
+}
+html:not([data-theme='dark']) .phone-stage[data-mode='empty'] .phone-link-btn,
+html:not([data-theme='dark']) .phone-stage[data-mode='ready'] .phone-link-btn {
+  color: var(--fc-sub);
+}
+html:not([data-theme='dark']) .phone-stage[data-mode='empty'] .phone-link-btn:hover,
+html:not([data-theme='dark']) .phone-stage[data-mode='ready'] .phone-link-btn:hover {
+  color: var(--fc-text);
+}
+html:not([data-theme='dark']) .phone-stage[data-mode='empty'] .fc-button.phone-on-dark.fc-button-ghost,
+html:not([data-theme='dark']) .phone-stage[data-mode='ready'] .fc-button.phone-on-dark.fc-button-ghost {
+  color: var(--fc-text);
+}
+html:not([data-theme='dark'])
+  .phone-stage[data-mode='empty']
+  .fc-button.phone-on-dark.fc-button-ghost:hover:not(:disabled),
+html:not([data-theme='dark'])
+  .phone-stage[data-mode='ready']
+  .fc-button.phone-on-dark.fc-button-ghost:hover:not(:disabled) {
+  background: var(--fc-surface-2);
+  color: var(--fc-text);
+}
+html:not([data-theme='dark']) .phone-stage[data-mode='ready'] .phone-ready-overlay {
+  border-color: var(--fc-line);
+  background: color-mix(in srgb, var(--fc-surface) 88%, transparent);
+  color: var(--fc-text);
+  box-shadow: var(--fc-shadow-lift);
+}
+html:not([data-theme='dark']) .phone-stage[data-mode='ready'] .phone-ready-overlay p {
+  color: var(--fc-sub);
+}
+html:not([data-theme='dark']) .phone-stage[data-mode='ready'] .phone-ready-ico {
+  border-color: color-mix(in srgb, var(--fc-accent) 18%, transparent);
+  background: var(--fc-accent-soft);
+  color: var(--fc-accent);
+}
+html:not([data-theme='dark']) .phone-stage[data-mode='ready'] .phone-ready-note {
+  color: var(--fc-sub);
+}
 .phone-stage-hud {
   position: relative;
   z-index: 3;
@@ -1440,6 +1523,47 @@ html[data-theme='dark'] .phone-page {
 }
 .phone-screen-overlay .phone-link {
   color: #a7c9c2;
+}
+/* 拖入文件的落点提示：覆盖画面，松手即交给主进程推送。 */
+.phone-drop-zone {
+  position: absolute;
+  inset: 10px;
+  display: grid;
+  place-content: center;
+  gap: 6px;
+  border: 1.5px dashed rgb(155 212 182 / 68%);
+  border-radius: 14px;
+  background: rgb(8 14 12 / 72%);
+  color: #d8efe4;
+  text-align: center;
+  pointer-events: none;
+  backdrop-filter: blur(2px);
+}
+.phone-drop-zone svg {
+  margin: 0 auto;
+  color: #9bd4b6;
+}
+.phone-drop-zone strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.phone-drop-zone span {
+  color: #9fb5ac;
+  font-size: 11.5px;
+}
+/* 小窗里没有舞台 HUD，操作提示贴在画面底部。 */
+.phone-screen-hint {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 55%);
+  color: #b9c7c0;
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
 }
 .phone-stage .phone-screen-hint {
   display: none;

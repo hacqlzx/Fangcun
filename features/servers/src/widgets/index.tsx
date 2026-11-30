@@ -1,6 +1,6 @@
-/** 服务器工作台卡：连接状态、CPU / 内存 / 磁盘指标与文件容量。 */
+/** 服务器工作台卡：1×1 紧凑指标，2×1 / 2×2 完整状态与容量。 */
 
-import type { FeatureWidgetContext } from '@fangcun/contracts'
+import type { FeatureWidgetContext, WidgetStatus } from '@fangcun/contracts'
 import {
   Button,
   WidgetEmpty,
@@ -14,8 +14,86 @@ import { barWidth, formatGib, formatPercent, formatRate, serversStatus } from '.
 import { useServersOverview } from './use-servers-overview'
 import './widgets.css'
 
+interface CompactProps {
+  readonly tool: FeatureWidgetContext['tool']
+  readonly status: WidgetStatus
+  readonly profileCount: number
+  readonly snapshot: {
+    readonly cpuPercent: number | null
+    readonly memoryPercent: number | null
+    readonly diskPercent: number | null
+  } | null
+  readonly connected: boolean
+  readonly openTool: () => void
+}
+
+/** 1×1：状态、CPU 与内存 / 磁盘两条迷你进度。 */
+function ServersCompact({
+  tool,
+  status,
+  profileCount,
+  snapshot,
+  connected,
+  openTool,
+}: CompactProps) {
+  return (
+    <section className={`wb-card wb-servers is-compact palette-${tool.palette}`} data-size="1x1">
+      <header className="wb-servers-compact-head">
+        <span className={`wb-glyph tone-${tool.tone}`}>
+          <ServerGlyph />
+        </span>
+        <strong>{tool.name}</strong>
+        <span className={`wb-status wb-status-${status.kind ?? 'muted'}`}>
+          <span className="wb-status-dot" />
+          {status.label}
+        </span>
+      </header>
+
+      {profileCount === 0 ? (
+        <div className="wb-servers-compact-empty">
+          <span>添加后在这里查看状态</span>
+          <WidgetLink label="添加" onClick={openTool} />
+        </div>
+      ) : snapshot === null ? (
+        <div className="wb-servers-compact-empty">
+          <span>{connected ? '已连接，等待采样' : '打开服务器连接并查看状态'}</span>
+          <WidgetLink label="打开" onClick={openTool} />
+        </div>
+      ) : (
+        <div className="wb-servers-compact-body">
+          <div className="wb-servers-compact-metric">
+            <span>CPU</span>
+            <strong>{formatPercent(snapshot.cpuPercent)}</strong>
+          </div>
+          <div className="wb-servers-compact-bars">
+            {(
+              [
+                ['内存', snapshot.memoryPercent],
+                ['磁盘', snapshot.diskPercent],
+              ] as const
+            ).map(([label, value]) => (
+              <div className="wb-servers-compact-bar" key={label}>
+                <span>{label}</span>
+                <div className="wb-meter">
+                  <i style={{ width: barWidth(value) }} />
+                </div>
+                <strong>{formatPercent(value)}</strong>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <footer className="wb-servers-compact-foot">
+        <span>{connected ? '已连接' : '未连接'}</span>
+        <WidgetLink label="打开" onClick={openTool} />
+      </footer>
+    </section>
+  )
+}
+
 /** 服务器：连接状态 + CPU / 内存 / 磁盘 + 文件容量。 */
-export function ServersWidget({ tool, openTool }: FeatureWidgetContext) {
+export function ServersWidget({ tool, size, openTool }: FeatureWidgetContext) {
   const servers = useServersOverview()
   const snapshot = servers.status?.snapshot ?? null
   const status = serversStatus(servers.state, servers.status, servers.profileCount)
@@ -25,8 +103,21 @@ export function ServersWidget({ tool, openTool }: FeatureWidgetContext) {
       ? '服务器 · 状态与文件'
       : `${servers.activeName}${servers.host === null ? '' : ` · ${servers.host}`}`
 
+  if (size === '1x1') {
+    return (
+      <ServersCompact
+        tool={tool}
+        status={status}
+        profileCount={servers.profileCount}
+        snapshot={snapshot}
+        connected={connected}
+        openTool={openTool}
+      />
+    )
+  }
+
   return (
-    <section className={`wb-card wb-servers palette-${tool.palette}`}>
+    <section className={`wb-card wb-servers palette-${tool.palette}`} data-size={size}>
       <WidgetHead
         tone={tool.tone}
         icon={<ServerGlyph />}

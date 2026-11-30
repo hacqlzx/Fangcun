@@ -1,0 +1,319 @@
+/* ---------- 网络工具箱：左侧工具导航 + 局域网设备列表 ---------- */
+.network-page {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: 12px;
+  height: calc(100dvh - 242px);
+  min-height: 420px;
+}
+
+.network-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+/* ---------- 左侧工具导航 ---------- */
+.network-rail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  box-shadow: var(--fc-shadow);
+}
+.network-rail-head {
+  flex: none;
+  padding: 12px 12px 8px;
+}
+.network-rail-head strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.network-rail-head span {
+  display: block;
+  margin-top: 2px;
+  color: var(--fc-sub);
+  font-size: 10px;
+}
+.network-rail-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 2px 7px 8px;
+  overflow: auto;
+}
+.network-rail-label {
+  padding: 10px 7px 4px;
+  color: var(--fc-sub);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.network-rail-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--fc-muted);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.network-rail-item:hover:not(:disabled) {
+  background: var(--fc-surface-2);
+  color: var(--fc-text);
+}
+.network-rail-item.active {
+  background: var(--fc-accent-soft);
+  color: var(--fc-text);
+  font-weight: 600;
+}
+.network-rail-item.active .network-icon {
+  color: var(--fc-accent);
+}
+.network-rail-item:disabled {
+  color: var(--fc-dim);
+  cursor: default;
+}
+.network-rail-count {
+  margin-left: auto;
+  color: var(--fc-sub);
+  font: 11px var(--fc-font-mono);
+}
+.network-rail-soon {
+  margin-left: auto;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--fc-surface-2);
+  color: var(--fc-dim);
+  font-size: 9px;
+}
+.network-rail-foot {
+  flex: none;
+  padding: 9px 12px 11px;
+  border-top: 1px solid var(--fc-line-soft);
+  color: var(--fc-sub);
+  font-size: 10px;
+  line-height: 1.55;
+}
+.network-rail-foot b {
+  color: var(--fc-text);
+  font: 500 10.5px var(--fc-font-mono);
+}
+
+/* ---------- 主区域 ---------- */
+.network-main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+.network-strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius-control);
+  background: var(--fc-surface);
+  box-shadow: var(--fc-shadow);
+}
+.network-strip-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--fc-sub);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.network-strip-text b {
+  color: var(--fc-text);
+  font: 500 11.5px var(--fc-font-mono);
+}
+.network-strip-text .network-icon {
+  width: 13px;
+  height: 13px;
+}
+.network-strip-spacer {
+  flex: 1;
+}
+.network-error {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--fc-bad) 30%, var(--fc-line));
+  border-radius: var(--fc-radius-control);
+  background: color-mix(in srgb, var(--fc-bad) 7%, var(--fc-surface));
+  color: var(--fc-bad);
+  font-size: 12px;
+}
+.network-error .network-icon {
+  margin-top: 1px;
+}
+
+/* ---------- 设备面板 ---------- */
+.network-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.network-list > .fc-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.network-list > .fc-panel > .fc-panel-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.network-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.network-title em {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--fc-surface-2);
+  color: var(--fc-sub);
+  font: 10px/18px var(--fc-font-mono);
+  font-style: normal;
+  text-align: center;
+}
+.network-select {
+  min-width: 220px;
+}
+.network-foot {
+  flex: none;
+  margin: 0;
+  padding: 0 2px;
+  color: var(--fc-sub);
+  font-size: 11px;
+}
+
+/* ---------- 设备行 ---------- */
+.network-device {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.network-device-glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--fc-tone-blue-soft);
+  color: var(--fc-tone-blue);
+}
+.network-device-glyph .network-icon {
+  width: 14px;
+  height: 14px;
+}
+.network-device-copy {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.network-device-copy strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.network-device-copy em {
+  color: var(--fc-sub);
+  font-size: 10px;
+  font-style: normal;
+}
+.network-mono {
+  font-family: var(--fc-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.network-dim {
+  color: var(--fc-dim);
+}
+.network-ports {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.network-port {
+  padding: 1px 6px;
+  border: 1px solid var(--fc-line);
+  border-radius: 999px;
+  background: var(--fc-surface-2);
+  color: var(--fc-muted);
+  font: 10px var(--fc-font-mono);
+}
+
+/* ---------- 空态 ---------- */
+.network-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 24px;
+  text-align: center;
+}
+.network-empty-glyph {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--fc-tone-blue-soft);
+  color: var(--fc-tone-blue);
+}
+.network-empty-glyph .network-icon {
+  width: 22px;
+  height: 22px;
+}
+.network-empty strong {
+  font-size: 14px;
+}
+.network-empty p {
+  max-width: 360px;
+  margin: 0;
+  color: var(--fc-sub);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.network-empty .fc-button {
+  margin-top: 4px;
+}
+
+@media (max-width: 980px) {
+  .network-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .network-rail {
+    display: none;
+  }
+}

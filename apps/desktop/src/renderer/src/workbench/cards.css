@@ -1,0 +1,243 @@
+/** 工作台核心卡：快捷操作与最近打开的尺寸自适应。 */
+
+/* ---------- 快捷操作 ---------- */
+
+.wb-quick {
+  min-height: 0;
+}
+.wb-utility-head {
+  padding-bottom: 8px;
+}
+.wb-head-hint {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--fc-sub);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.wb-quick-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: center;
+  gap: 6px;
+  padding: 0 var(--fc-card-pad) var(--fc-card-pad);
+}
+.wb-quick[data-size='1x1'] .wb-quick-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.wb-quick[data-size='1x1'] .wb-head-sub,
+.wb-recent[data-size='1x1'] .wb-head-sub,
+.wb-recent[data-size='1x1'] .wb-head-hint {
+  display: none;
+}
+.wb-quick-grid .wb-quick-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 37px;
+  padding: 0 8px;
+  border: 1px solid var(--fc-line-soft);
+  border-radius: var(--fc-radius-mark);
+  background: var(--fc-surface-2);
+  color: var(--fc-muted);
+  text-align: left;
+  transition:
+    background 0.14s var(--fc-ease),
+    border-color 0.14s var(--fc-ease),
+    color 0.14s var(--fc-ease);
+}
+.wb-quick-grid .wb-quick-item .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--fc-accent);
+}
+.wb-quick-grid .wb-quick-item span {
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-quick-grid .wb-quick-item:hover:not(:disabled) {
+  border-color: var(--fc-line-strong);
+  background: var(--fc-surface);
+  color: var(--fc-text);
+}
+.wb-quick-grid .wb-quick-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.wb-quick[data-size='1x1'] .wb-quick-item:nth-child(n + 5) {
+  display: none;
+}
+@container widget (min-width: 420px) {
+  .wb-quick-grid .wb-quick-item {
+    min-height: 44px;
+  }
+  .wb-quick-grid .wb-quick-item span {
+    font-size: 12.5px;
+  }
+  .wb-quick-grid .wb-quick-item .icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+@container widget (min-height: 360px) {
+  .wb-quick[data-size='1x1'] .wb-quick-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .wb-quick[data-size='1x1'] .wb-quick-item:nth-child(n + 5) {
+    display: flex;
+  }
+  .wb-quick-grid {
+    gap: 10px;
+  }
+  .wb-quick-grid .wb-quick-item {
+    min-height: 56px;
+  }
+}
+
+/* ---------- 最近打开 ---------- */
+
+.wb-recent {
+  min-height: 0;
+}
+.wb-recent-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  gap: 0 20px;
+  padding: 0 var(--fc-card-pad) 7px;
+}
+.wb-recent[data-size='1x1'] .wb-recent-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.wb-recent[data-size='1x3'] .wb-recent-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 14px;
+}
+.wb-recent-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 0;
+  color: var(--fc-muted);
+  text-align: left;
+}
+.wb-recent[data-size='1x1'] .wb-recent-item {
+  padding: 4px 0;
+}
+.wb-recent[data-size='1x1'] .wb-recent-copy span {
+  display: none;
+}
+.wb-recent-item:nth-child(n + 3) {
+  border-top: 1px solid var(--fc-line-soft);
+}
+.wb-recent[data-size='1x1'] .wb-recent-item:nth-child(n + 2) {
+  border-top: 1px solid var(--fc-line-soft);
+}
+.wb-recent[data-size='1x1'] .wb-recent-item:nth-child(n + 4) {
+  display: none;
+}
+.wb-recent[data-size='1x3'] .wb-recent-item:nth-child(n + 3) {
+  border-top: 0;
+}
+.wb-recent[data-size='1x3'] .wb-recent-item:nth-child(n + 4) {
+  border-top: 1px solid var(--fc-line-soft);
+}
+.wb-recent-item:hover .wb-recent-copy strong {
+  color: var(--fc-accent);
+}
+@container widget (min-width: 420px) {
+  .wb-recent-copy strong {
+    font-size: 12.5px;
+  }
+  .wb-recent-copy span {
+    font-size: 11.5px;
+  }
+  .wb-recent-item {
+    padding: 10px 0;
+  }
+}
+@container widget (min-width: 900px) {
+  .wb-recent-copy strong {
+    font-size: 13px;
+  }
+  .wb-recent-copy span {
+    font-size: 12px;
+  }
+  .wb-recent-icon {
+    --fc-card-icon: 30px;
+  }
+  .wb-recent-time {
+    font-size: 10px;
+  }
+}
+@container widget (min-height: 360px) {
+  .wb-recent[data-size='1x1'] .wb-recent-item:nth-child(n + 4) {
+    display: flex;
+  }
+  .wb-recent-item {
+    padding: 14px 0;
+  }
+}
+.wb-recent-icon {
+  --fc-card-icon: 25px;
+  border-radius: var(--fc-radius-mark);
+}
+.wb-recent-icon .icon {
+  width: 12px;
+  height: 12px;
+}
+.wb-recent-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+.wb-recent-copy strong {
+  overflow: hidden;
+  color: var(--fc-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-recent-copy span {
+  overflow: hidden;
+  color: var(--fc-sub);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-recent-time {
+  flex: none;
+  color: var(--fc-dim);
+  font: 9px/1 var(--fc-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.wb-recent-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px var(--fc-card-pad) var(--fc-card-pad);
+  color: var(--fc-sub);
+  font-size: 11.5px;
+  text-align: center;
+}
+.wb-recent-empty .icon {
+  width: 15px;
+  height: 15px;
+}

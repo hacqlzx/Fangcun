@@ -6,12 +6,12 @@ describe('mainWindowSize', () => {
     expect(mainWindowSize({ width: 1920, height: 1040 })).toEqual({ width: 1440, height: 900 })
   })
 
-  it('1440×900 屏按四周 40px 收敛为 1360×780，仍能看到 bento', () => {
+  it('1440×900 屏按四周 40px 收敛为 1360×780', () => {
     expect(mainWindowSize({ width: 1440, height: 860 })).toEqual({ width: 1360, height: 780 })
   })
 
-  it('1366×768 屏在留白后进入双列布局', () => {
-    expect(mainWindowSize({ width: 1366, height: 728 })).toEqual({ width: 1286, height: 648 })
+  it('1366×768 屏按留白收敛到 1286×720，仍可显示三列', () => {
+    expect(mainWindowSize({ width: 1366, height: 728 })).toEqual({ width: 1286, height: 720 })
   })
 
   it('大屏不会超过设计基准', () => {

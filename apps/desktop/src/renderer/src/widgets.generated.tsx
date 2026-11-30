@@ -3,44 +3,17 @@
 import type { FeatureWidgetContext } from '@fangcun/contracts'
 import { type ComponentType, type LazyExoticComponent, lazy } from 'react'
 
-export interface GeneratedFeatureWidget {
-  readonly id: string
-  readonly span: 4 | 8
-  readonly rowSpan?: 2
-  readonly order: number
-  readonly component: LazyExoticComponent<ComponentType<FeatureWidgetContext>>
-}
-
-export const featureWidgets: Partial<Record<string, readonly GeneratedFeatureWidget[]>> = {
-  servers: [
-    {
-      id: 'servers:servers',
-      span: 8 as const,
-      order: 10,
-      component: lazy(() =>
-        import('@fangcun/servers/widgets').then((module) => ({ default: module.ServersWidget })),
-      ),
-    },
-  ],
-  phone: [
-    {
-      id: 'phone:phone',
-      span: 4 as const,
-      order: 40,
-      component: lazy(() =>
-        import('@fangcun/phone/widgets').then((module) => ({ default: module.PhoneWidget })),
-      ),
-    },
-  ],
-  wallpaper: [
-    {
-      id: 'wallpaper:wallpaper',
-      span: 4 as const,
-      rowSpan: 2 as const,
-      order: 20,
-      component: lazy(() =>
-        import('@fangcun/wallpaper/widgets').then((module) => ({ default: module.WallpaperWidget })),
-      ),
-    },
-  ],
+/** 卡片 key → 懒加载组件；只包含本次构建启用的功能。 */
+export const widgetComponents: Partial<
+  Record<string, LazyExoticComponent<ComponentType<FeatureWidgetContext>>>
+> = {
+  'servers:status': lazy(() =>
+    import('@fangcun/servers/widgets').then((module) => ({ default: module.ServersWidget })),
+  ),
+  'phone:devices': lazy(() =>
+    import('@fangcun/phone/widgets').then((module) => ({ default: module.PhoneWidget })),
+  ),
+  'wallpaper:now-playing': lazy(() =>
+    import('@fangcun/wallpaper/widgets').then((module) => ({ default: module.WallpaperWidget })),
+  ),
 }

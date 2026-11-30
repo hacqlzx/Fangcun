@@ -28,7 +28,16 @@
     "platforms": ["desktop"],
     "sdk": "^1.0.0",
     "widgets": [
-      { "id": "wallpaper", "export": "WallpaperWidget", "span": 4, "rowSpan": 2, "order": 20 }
+      {
+        "id": "now-playing",
+        "name": "正在播放",
+        "desc": "曲目、歌词与桌面壁纸控制",
+        "export": "WallpaperWidget",
+        "sizes": ["1x1", "1x2", "2x2"],
+        "defaultSize": "1x2",
+        "order": 20,
+        "frame": "media"
+      }
     ],
     "communication": {
       "publishes": [],

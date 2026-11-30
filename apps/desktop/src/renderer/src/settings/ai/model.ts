@@ -3,6 +3,7 @@
 import {
   type AiConfigDraft,
   type AiConfigEntryView,
+  type AiConfigPurpose,
   type AiConfigView,
   type AiPresetId,
   type AiStatus,
@@ -16,6 +17,7 @@ export interface AiFormState {
   readonly id: string
   readonly name: string
   readonly preset: AiPresetId
+  readonly purpose: AiConfigPurpose
   readonly baseUrl: string
   readonly modelsUrl: string
   readonly apiKey: string
@@ -42,9 +44,10 @@ export function newForm(name: string): AiFormState {
   return {
     id: '',
     name,
-    preset: 'opencode-zen',
-    baseUrl: aiPresetMeta['opencode-zen'].baseUrl,
-    modelsUrl: aiPresetMeta['opencode-zen'].modelsUrl,
+    preset: 'custom',
+    purpose: 'chat',
+    baseUrl: '',
+    modelsUrl: '',
     apiKey: '',
     model: '',
   }
@@ -55,6 +58,7 @@ export function formFromEntry(entry: AiConfigEntryView): AiFormState {
     id: entry.id,
     name: entry.name,
     preset: entry.preset,
+    purpose: entry.purpose,
     baseUrl: entry.baseUrl,
     modelsUrl: entry.modelsUrl,
     apiKey: entry.apiKey,
@@ -70,6 +74,7 @@ export function draftOf(
   return {
     id: form.id,
     preset: form.preset,
+    purpose: form.purpose,
     name: form.name,
     baseUrl: form.baseUrl,
     modelsUrl: form.modelsUrl,
@@ -95,6 +100,7 @@ export function formMatchesEntry(form: AiFormState, entry: AiConfigEntryView): b
     form.id === entry.id &&
     form.name === entry.name &&
     form.preset === entry.preset &&
+    form.purpose === entry.purpose &&
     form.baseUrl === entry.baseUrl &&
     form.modelsUrl === entry.modelsUrl &&
     form.apiKey === entry.apiKey &&

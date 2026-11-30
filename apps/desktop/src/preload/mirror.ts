@@ -1,4 +1,4 @@
-import { contextBridge, type IpcRendererEvent, ipcRenderer } from 'electron'
+import { contextBridge, type IpcRendererEvent, ipcRenderer, webUtils } from 'electron'
 
 /**
  * 投屏小窗 preload：与主窗同形的薄桥（invoke / send / subscribe）。
@@ -18,5 +18,7 @@ contextBridge.exposeInMainWorld('fangcun', {
         ipcRenderer.removeListener(channel, handler)
       }
     },
+    // 小窗里也能把文件拖到画面上传到手机。
+    filePath: (file: File) => webUtils.getPathForFile(file),
   },
 })

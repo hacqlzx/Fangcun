@@ -10,6 +10,7 @@ export interface AiConfigSnapshot {
 export interface AiConfigSnapshotActive {
   readonly id: string
   readonly preset: AiConfigSnapshotActivePreset
+  readonly purpose: AiConfigSnapshotActivePurpose
   readonly name: string
   readonly baseUrl: string
   readonly modelsUrl: string
@@ -23,9 +24,13 @@ export interface AiConfigSnapshotActive {
   readonly error: string | null
 }
 export enum AiConfigSnapshotActivePreset {
-  OPENCODE_ZEN = 'opencode-zen',
-  OPENCODE_GO = 'opencode-go',
   CUSTOM = 'custom',
+  DEEPSEEK = 'deepseek',
+  OPENCODE_GO = 'opencode-go',
+}
+export enum AiConfigSnapshotActivePurpose {
+  CHAT = 'chat',
+  IMAGE = 'image',
 }
 export enum AiConfigSnapshotActiveStatus {
   UNCONFIGURED = 'unconfigured',
@@ -41,6 +46,7 @@ export interface AiConfigView {
 export interface AiConfigViewConfigsItem {
   readonly id: string
   readonly preset: AiConfigViewConfigsItemPreset
+  readonly purpose: AiConfigViewConfigsItemPurpose
   readonly name: string
   readonly baseUrl: string
   readonly modelsUrl: string
@@ -57,9 +63,13 @@ export interface AiConfigViewConfigsItem {
   readonly modelsFetchedAt: string | null
 }
 export enum AiConfigViewConfigsItemPreset {
-  OPENCODE_ZEN = 'opencode-zen',
-  OPENCODE_GO = 'opencode-go',
   CUSTOM = 'custom',
+  DEEPSEEK = 'deepseek',
+  OPENCODE_GO = 'opencode-go',
+}
+export enum AiConfigViewConfigsItemPurpose {
+  CHAT = 'chat',
+  IMAGE = 'image',
 }
 export enum AiConfigViewConfigsItemStatus {
   UNCONFIGURED = 'unconfigured',
@@ -80,6 +90,7 @@ export interface AiSaveResultTrueView {
 export interface AiSaveResultTrueViewConfigsItem {
   readonly id: string
   readonly preset: AiSaveResultTrueViewConfigsItemPreset
+  readonly purpose: AiSaveResultTrueViewConfigsItemPurpose
   readonly name: string
   readonly baseUrl: string
   readonly modelsUrl: string
@@ -96,9 +107,13 @@ export interface AiSaveResultTrueViewConfigsItem {
   readonly modelsFetchedAt: string | null
 }
 export enum AiSaveResultTrueViewConfigsItemPreset {
-  OPENCODE_ZEN = 'opencode-zen',
-  OPENCODE_GO = 'opencode-go',
   CUSTOM = 'custom',
+  DEEPSEEK = 'deepseek',
+  OPENCODE_GO = 'opencode-go',
+}
+export enum AiSaveResultTrueViewConfigsItemPurpose {
+  CHAT = 'chat',
+  IMAGE = 'image',
 }
 export enum AiSaveResultTrueViewConfigsItemStatus {
   UNCONFIGURED = 'unconfigured',

@@ -25,7 +25,18 @@
     "uiExport": "ServersPage",
     "platforms": ["desktop"],
     "sdk": "^1.0.0",
-    "widgets": [{ "id": "servers", "export": "ServersWidget", "span": 8, "order": 10 }],
+    "widgets": [
+      {
+        "id": "status",
+        "name": "服务器状态",
+        "desc": "连接、CPU、内存、磁盘与文件容量",
+        "export": "ServersWidget",
+        "sizes": ["1x1", "1x2", "2x2"],
+        "defaultSize": "1x2",
+        "order": 10,
+        "frame": "panel"
+      }
+    ],
     "communication": {
       "publishes": ["servers.connection.changed", "servers.status.changed"],
       "subscribes": [],

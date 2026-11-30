@@ -1604,14 +1604,6 @@ body[data-page='tool'] .tool-back { display: inline-flex; }
             <span class="nav-text">音乐壁纸</span>
             <span class="nav-state good" id="nav-wallpaper"></span>
           </button>
-          <button type="button" class="nav-item" data-sheet="clipboard" title="剪贴板中心">
-            <span class="nav-ico tone-slate"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg></span>
-            <span class="nav-text">剪贴板中心</span>
-          </button>
-          <button type="button" class="nav-item" data-sheet="capture" title="截图与识别">
-            <span class="nav-ico tone-sand"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg></span>
-            <span class="nav-text">截图与识别</span>
-          </button>
           <button type="button" class="nav-item" data-sheet="automation" title="快捷任务">
             <span class="nav-ico tone-plum"><svg class="icon" aria-hidden="true"><use href="#i-workflow"/></svg></span>
             <span class="nav-text">快捷任务</span>
@@ -1627,10 +1619,6 @@ body[data-page='tool'] .tool-back { display: inline-flex; }
           <button type="button" class="nav-item" data-sheet="network" title="网络工具箱">
             <span class="nav-ico tone-blue"><svg class="icon" aria-hidden="true"><use href="#i-network"/></svg></span>
             <span class="nav-text">网络工具箱</span>
-          </button>
-          <button type="button" class="nav-item" data-sheet="services" title="个人服务导航">
-            <span class="nav-ico tone-sage"><svg class="icon" aria-hidden="true"><use href="#i-services"/></svg></span>
-            <span class="nav-text">个人服务导航</span>
           </button>
         </nav>
 
@@ -1983,7 +1971,7 @@ body[data-page='tool'] .tool-back { display: inline-flex; }
                 <h1 id="library-title">收藏</h1>
                 <p class="library-sub">常用工具默认一行，展开查看全部；完整目录在下方。</p>
               </div>
-              <span class="library-meta">本机 · 12 个工具</span>
+              <span class="library-meta">本机 · 9 个工具</span>
             </header>
 
             <section class="library-section">
@@ -2031,7 +2019,7 @@ body[data-page='tool'] .tool-back { display: inline-flex; }
       <footer class="statusbar">
         <div class="sb-left">
           <span class="sb-dot" aria-hidden="true"></span>
-          <span id="sb-summary">本机 · 12 个工具 · 1 个设备未连接</span>
+          <span id="sb-summary">本机 · 9 个工具 · 1 个设备未连接</span>
         </div>
         <div class="sb-right">
           <div class="demo-tabs" id="demo-tabs" role="group" aria-label="工具演示状态" hidden></div>
@@ -2114,12 +2102,9 @@ body[data-page='tool'] .tool-back { display: inline-flex; }
     { id: 'phone', label: '手机控制', desc: '手机投屏与远程操控', icon: 'phone', tone: 'tone-blue', category: 'device' },
     { id: 'transfer', label: '局域网快传', desc: '跨设备文件与文本传输', icon: 'transfer', tone: 'tone-blue', category: 'device' },
     { id: 'wallpaper', label: '音乐壁纸', desc: '歌词、封面与桌面壁纸', icon: 'disc', tone: 'tone-plum', category: 'desktop' },
-    { id: 'clipboard', label: '剪贴板中心', desc: '历史记录、收藏与快速粘贴', icon: 'clipboard', tone: 'tone-slate', category: 'desktop' },
-    { id: 'capture', label: '截图与识别', desc: '区域截图、标注与 OCR', icon: 'camera', tone: 'tone-sand', category: 'desktop' },
     { id: 'automation', label: '快捷任务', desc: '一键执行与多步骤自动化', icon: 'workflow', tone: 'tone-plum', category: 'desktop' },
     { id: 'monitor', label: '系统监控', desc: '资源占用、实时网速与趋势', icon: 'activity', tone: 'tone-sage', category: 'system' },
     { id: 'network', label: '网络工具箱', desc: '网络诊断、端口与设备发现', icon: 'network', tone: 'tone-blue', category: 'system' },
-    { id: 'services', label: '个人服务导航', desc: '服务聚合、健康检测与入口', icon: 'services', tone: 'tone-sage', category: 'system' },
     { id: 'devtools', label: '开发者工具', desc: '格式化、编解码与文本处理', icon: 'code', tone: 'tone-slate', category: 'develop' },
     { id: 'reader', label: '阅读器', desc: '多格式文档阅读与目录', icon: 'book', tone: 'tone-plum', category: 'develop' },
   ];
@@ -2208,7 +2193,7 @@ body[data-page='tool'] .tool-back { display: inline-flex; }
     toolReturn: 'workbench',
     libraryFilter: 'all',
     favExpanded: false,
-    favorites: new Set(['servers', 'phone', 'wallpaper', 'clipboard', 'capture', 'monitor', 'devtools', 'reader']),
+    favorites: new Set(['servers', 'phone', 'wallpaper', 'monitor', 'devtools', 'reader']),
     phone: 'idle',
     phoneTimer: null,
     sheetId: null,
@@ -2725,7 +2710,7 @@ body[data-page='tool'] .tool-back { display: inline-flex; }
       1 + (state.files.connected ? 1 : 0) + (phoneOn ? 1 : 0) + (wallpaper.mounted ? 1 : 0);
     $('#sb-summary').textContent = state.page === 'tool'
       ? '工具页 · ' + $('.title-page').textContent
-      : '本机 · 12 个工具 · ' + (4 - online) + ' 个设备未连接';
+      : '本机 · 9 个工具 · ' + (4 - online) + ' 个设备未连接';
   }
 
   function setTheme(theme) {
@@ -3068,12 +3053,9 @@ body[data-page='tool'] .tool-back { display: inline-flex; }
     wallpaper: '工具页/4-音乐壁纸.html',
     servers: '工具页/1-服务器.html',
     transfer: '工具页/3-局域网快传.html',
-    clipboard: '工具页/5-剪贴板.html',
-    capture: '工具页/6-截图与录屏.html',
     automation: '工具页/7-自动化.html',
     monitor: '工具页/8-系统监控.html',
     network: '工具页/9-网络工具.html',
-    services: '工具页/10-服务管理.html',
     devtools: '工具页/11-开发者工具.html',
     reader: '工具页/12-阅读器.html',
   };

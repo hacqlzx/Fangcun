@@ -1,0 +1,137 @@
+/** 工作台卡片外壳：日常悬浮、编辑态整卡拖动与键盘入口、骨架与错误态。 */
+
+.wb-widget {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--fc-radius);
+  container-name: widget;
+  container-type: size;
+  outline: none;
+  transition:
+    transform 0.18s var(--fc-ease),
+    box-shadow 0.18s var(--fc-ease);
+}
+.wb-widget-content {
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.wb-widget[data-frame='media'] {
+  isolation: isolate;
+}
+.wb-widget[data-frame='media'] .wb-card {
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+
+/* 日常态：卡片轻微抬升，不出现任何编辑控件。 */
+.wb-widget[data-editing='false']:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px #0000001f;
+}
+
+/* 编辑态：整卡可拖，内容不抢指针与焦点。 */
+.wb-widget[data-editing='true'] {
+  cursor: grab;
+  outline: 1px dashed color-mix(in srgb, var(--fc-accent) 30%, transparent);
+  outline-offset: -1px;
+}
+.wb-widget[data-editing='true'] .wb-widget-content {
+  pointer-events: none;
+  user-select: none;
+}
+.wb-widget[data-editing='true']:hover {
+  outline-color: color-mix(in srgb, var(--fc-accent) 65%, transparent);
+  box-shadow: 0 18px 42px #00000029;
+}
+.wb-widget[data-editing='true']:active {
+  cursor: grabbing;
+}
+
+/* 拖动中：卡片本体跟手，阴影抬高，不再占用指针事件。 */
+.wb-widget[data-dragging='true'] {
+  z-index: 20;
+  opacity: 0.92;
+  cursor: grabbing;
+  outline-color: color-mix(in srgb, var(--fc-accent) 75%, transparent);
+  box-shadow: 0 26px 56px #0000003d;
+  transition: none;
+  will-change: transform;
+  pointer-events: none;
+}
+.wb-widget[data-dragging='true'] .wb-widget-keyboard {
+  display: none;
+}
+
+/* 覆盖整卡的隐形键盘入口；视觉上不可见，Tab 聚焦时显示焦点框。 */
+.wb-widget-keyboard {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: transparent;
+  font-size: 0;
+  line-height: 0;
+  pointer-events: none;
+}
+.wb-widget-keyboard:focus-visible {
+  outline: 2px solid var(--fc-accent);
+  outline-offset: -2px;
+}
+
+/* ---------- 骨架与错误 ---------- */
+
+.wb-widget-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 16px var(--fc-card-pad);
+}
+.wb-skeleton-line,
+.wb-skeleton-block {
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--fc-surface-2), var(--fc-hover), var(--fc-surface-2));
+  background-size: 200% 100%;
+  animation: wb-shimmer 1.4s linear infinite;
+}
+.wb-skeleton-line {
+  width: 100%;
+  height: 9px;
+}
+.wb-skeleton-short {
+  width: 42%;
+}
+.wb-skeleton-block {
+  flex: 1;
+  min-height: 48px;
+}
+.wb-widget-error {
+  justify-content: center;
+  padding: 18px;
+}
+.wb-widget-error-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.wb-widget-error-body strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.wb-widget-error-body span {
+  color: var(--fc-muted);
+  font-size: 11.5px;
+}
+
+@keyframes wb-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}

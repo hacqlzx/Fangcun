@@ -19,6 +19,9 @@ export type PhoneIconName =
   | 'volume-down'
   | 'check'
   | 'log'
+  | 'clipboard'
+  | 'rotate'
+  | 'upload'
   | 'chevron'
   | 'chevron-down'
   | 'x'
@@ -106,6 +109,25 @@ const paths: Record<PhoneIconName, ReactNode> = {
     </>
   ),
   check: <path d="m5 12.5 4.2 4.2L19 7" />,
+  clipboard: (
+    <>
+      <rect x="5.5" y="4.8" width="13" height="15" rx="2.2" />
+      <path d="M9.2 4.8V3.6a1.2 1.2 0 0 1 1.2-1.2h3.2a1.2 1.2 0 0 1 1.2 1.2v1.2" />
+      <path d="M9 10.5h6M9 14h6" />
+    </>
+  ),
+  rotate: (
+    <>
+      <rect x="8" y="4.5" width="8" height="15" rx="1.8" />
+      <path d="M3.5 9a9 9 0 0 1 3-4M3.5 9V5.2M3.5 9h3.8" />
+    </>
+  ),
+  upload: (
+    <>
+      <path d="M12 16V4.5M7.6 8.9 12 4.5l4.4 4.4" />
+      <path d="M4.5 15.5v2.6a1.9 1.9 0 0 0 1.9 1.9h11.2a1.9 1.9 0 0 0 1.9-1.9v-2.6" />
+    </>
+  ),
   log: (
     <>
       <path d="M5 4h10l4 4v12H5z" />

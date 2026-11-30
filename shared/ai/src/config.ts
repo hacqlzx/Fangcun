@@ -2,10 +2,13 @@ import {
   type AiConfigDraft,
   type AiConfigEntryState,
   type AiConfigEntryView,
+  type AiConfigList,
+  type AiConfigPurpose,
   type AiConfigSnapshot,
   type AiConfigView,
   type AiPresetId,
   type AiStatus,
+  aiConfigPurposeSchema,
   aiPresetIds,
   aiPresetMeta,
 } from '@fangcun/contracts'
@@ -22,6 +25,8 @@ export const AI_CONFIG_FILE = 'ai.local.json'
 export interface StoredAiConfig {
   readonly Id: string
   readonly Preset: AiPresetId
+  /** 对话或生图；旧配置没有该字段时按对话读取。 */
+  readonly Purpose: AiConfigPurpose
   readonly Name: string
   readonly BaseUrl: string
   readonly ModelsUrl: string
@@ -42,11 +47,13 @@ export interface StoredAiDocument {
 /** 第一版单配置文件的字段名，用于无痛迁移。 */
 const LEGACY_FIELDS = ['Preset', 'BaseUrl', 'ModelsUrl', 'ApiKey', 'Model'] as const
 
-/** 由预设与 Base URL 推导出的四个请求地址；自定义服务没有额度端点。 */
+/** 由预设与 Base URL 推导出的请求地址；自定义服务没有额度端点。 */
 export interface AiEndpoints {
   readonly baseUrl: string
   readonly chatUrl: string
   readonly modelsUrl: string
+  readonly imagesUrl: string
+  readonly imagesEditsUrl: string
   readonly usageUrl: string | null
 }
 
@@ -90,7 +97,7 @@ export function normalizeBaseUrl(value: string): string | null {
 
 /**
  * 由预设与配置推导实际请求地址。
- * Go / Zen 的模型、对话、额度端点分属不同层级，不能只靠 Base URL 拼；
+ * Go 的模型、对话、额度端点分属不同层级，不能只靠 Base URL 拼；
  * 自定义服务允许直接填到 /chat/completions，此时模型地址回退到同级的 /models。
  */
 export function resolveEndpoints(
@@ -101,17 +108,33 @@ export function resolveEndpoints(
   const meta = aiPresetMeta[preset]
   const base = stripTrailingSlashes((preset === 'custom' ? baseUrl : meta.baseUrl).trim())
   if (base === '') {
-    return { baseUrl: '', chatUrl: '', modelsUrl: '', usageUrl: null }
+    return {
+      baseUrl: '',
+      chatUrl: '',
+      modelsUrl: '',
+      imagesUrl: '',
+      imagesEditsUrl: '',
+      usageUrl: null,
+    }
   }
   const isChatEndpoint = /\/chat\/completions$/i.test(base)
-  const chatUrl = isChatEndpoint ? base : `${base}/chat/completions`
-  const derivedModels = isChatEndpoint
-    ? base.replace(/\/chat\/completions$/i, '/models')
-    : `${base}/models`
+  const isImagesEndpoint = /\/images\/(generations|edits)$/i.test(base)
+  // 用户可能把 Base URL 直接填到某个具体端点；先退回 API 根路径再拼其他端点。
+  const apiBase = isChatEndpoint
+    ? base.replace(/\/chat\/completions$/i, '')
+    : isImagesEndpoint
+      ? base.replace(/\/images\/(generations|edits)$/i, '')
+      : base
+  const chatUrl = isChatEndpoint ? base : `${apiBase}/chat/completions`
+  const imagesUrl = /\/images\/generations$/i.test(base) ? base : `${apiBase}/images/generations`
+  const imagesEditsUrl = /\/images\/edits$/i.test(base) ? base : `${apiBase}/images/edits`
+  const derivedModels = `${apiBase}/models`
   const customModels = preset === 'custom' ? stripTrailingSlashes(modelsUrl.trim()) : ''
   return {
     baseUrl: base,
     chatUrl,
+    imagesUrl,
+    imagesEditsUrl,
     modelsUrl:
       preset === 'custom' ? (customModels !== '' ? customModels : derivedModels) : meta.modelsUrl,
     usageUrl: preset === 'custom' ? null : meta.usageUrl,
@@ -132,15 +155,16 @@ export function normalizeModels(raw: readonly unknown[]): string[] {
   return models
 }
 
-/** 新建一套使用默认预设（OpenCode Zen）的空配置。 */
-export function createDefaultConfig(id: string): StoredAiConfig {
-  const meta = aiPresetMeta['opencode-zen']
+/** 新建一套使用默认预设（自定义服务）的空配置。 */
+export function createDefaultConfig(id: string, purpose: AiConfigPurpose = 'chat'): StoredAiConfig {
+  const meta = aiPresetMeta.custom
   return {
     Id: id,
-    Preset: 'opencode-zen',
+    Preset: 'custom',
+    Purpose: purpose,
     Name: meta.label,
-    BaseUrl: meta.baseUrl,
-    ModelsUrl: meta.modelsUrl,
+    BaseUrl: '',
+    ModelsUrl: '',
     ApiKey: '',
     Model: '',
     Models: [],
@@ -160,7 +184,7 @@ export function uniqueConfigName(
   configs: readonly StoredAiConfig[],
   excludeId?: string,
 ): string {
-  const candidate = base.trim() === '' ? aiPresetMeta['opencode-zen'].label : base.trim()
+  const candidate = base.trim() === '' ? aiPresetMeta.custom.label : base.trim()
   const names = new Set(
     configs.filter((config) => config.Id !== excludeId).map((config) => config.Name),
   )
@@ -208,6 +232,7 @@ export function buildStoredConfig(
     config: {
       Id: id,
       Preset: draft.preset,
+      Purpose: draft.purpose,
       Name: uniqueConfigName(baseName, existing, id),
       BaseUrl: baseUrl,
       ModelsUrl: modelsUrl,
@@ -222,9 +247,13 @@ export function buildStoredConfig(
 
 function parseEntry(record: Record<string, unknown>, idFactory: () => string): StoredAiConfig {
   const presetValue = asString(record.Preset)
+  // 已下线的预设（如 opencode-zen）按自定义服务读取，保留原 Base URL 继续可用。
   const preset = (aiPresetIds as readonly string[]).includes(presetValue)
     ? (presetValue as AiPresetId)
-    : 'opencode-zen'
+    : 'custom'
+  const purpose = aiConfigPurposeSchema.safeParse(asString(record.Purpose)).success
+    ? (asString(record.Purpose) as AiConfigPurpose)
+    : 'chat'
   const meta = aiPresetMeta[preset]
   const custom = preset === 'custom'
   const baseUrl = custom ? (normalizeBaseUrl(asString(record.BaseUrl)) ?? '') : meta.baseUrl
@@ -235,6 +264,7 @@ function parseEntry(record: Record<string, unknown>, idFactory: () => string): S
   return {
     Id: id,
     Preset: preset,
+    Purpose: purpose,
     Name: asString(record.Name) === '' ? meta.label : asString(record.Name),
     BaseUrl: baseUrl,
     ModelsUrl: modelsUrl,
@@ -275,10 +305,12 @@ export function parseStoredDocument(raw: unknown, idFactory: () => string): Pars
       configs.push(parseEntry(entry, idFactory))
     }
     const rawActive = typeof record.ActiveId === 'string' ? record.ActiveId : null
+    // 「当前」只对对话配置有意义；生图配置由生图页单独选择，不能占用该位置。
     const active =
-      rawActive !== null && configs.some((config) => config.Id === rawActive)
+      rawActive !== null &&
+      configs.some((config) => config.Id === rawActive && config.Purpose === 'chat')
         ? rawActive
-        : (configs[0]?.Id ?? null)
+        : (configs.find((config) => config.Purpose === 'chat')?.Id ?? null)
     if (active !== rawActive) migrated = true
     return { document: { Configs: configs, ActiveId: active }, migrated }
   }
@@ -295,7 +327,9 @@ export function parseStoredDocument(raw: unknown, idFactory: () => string): Pars
 /** 未配置 / 待完善（缺模型、缺地址）/ 已保存待检测；检测结果由运行时另行覆盖。 */
 export function statusOf(config: StoredAiConfig): AiStatus {
   if (config.ApiKey === '') return 'unconfigured'
-  if (config.BaseUrl === '' || config.Model === '') return 'incomplete'
+  if (config.BaseUrl === '') return 'incomplete'
+  // 生图配置的模型可以在生图页单独填写，不要求写在 AI 配置里。
+  if (config.Purpose === 'chat' && config.Model === '') return 'incomplete'
   return 'configured'
 }
 
@@ -311,6 +345,7 @@ export function configsEqual(left: StoredAiConfig, right: StoredAiConfig): boole
   return (
     left.Id === right.Id &&
     left.Preset === right.Preset &&
+    left.Purpose === right.Purpose &&
     left.BaseUrl === right.BaseUrl &&
     left.ModelsUrl === right.ModelsUrl &&
     left.ApiKey === right.ApiKey &&
@@ -347,6 +382,7 @@ export function toEntryState(config: StoredAiConfig, info: AiRuntimeInfo): AiCon
   return {
     id: config.Id,
     preset: config.Preset,
+    purpose: config.Purpose,
     name: config.Name,
     baseUrl: config.BaseUrl,
     modelsUrl: config.ModelsUrl,
@@ -380,6 +416,20 @@ export function toConfigView(
     configs: document.Configs.map((config) =>
       toEntryView(config, infos.get(config.Id) ?? defaultInfo(statusOf(config))),
     ),
+    activeId: document.ActiveId,
+  }
+}
+
+/** 功能包用的脱敏列表：不携带明文 Key，但带缓存模型名供生图页选择。 */
+export function toConfigList(
+  document: StoredAiDocument,
+  infos: ReadonlyMap<string, AiRuntimeInfo>,
+): AiConfigList {
+  return {
+    configs: document.Configs.map((config) => ({
+      ...toEntryState(config, infos.get(config.Id) ?? defaultInfo(statusOf(config))),
+      models: [...config.Models],
+    })),
     activeId: document.ActiveId,
   }
 }

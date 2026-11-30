@@ -14,6 +14,7 @@ import {
   resolveEndpoints,
   sameModelsSource,
   statusOf,
+  toConfigList,
   toConfigView,
   toEntryState,
   toSnapshot,
@@ -34,9 +35,10 @@ beforeEach(() => {
 function draft(overrides: Partial<AiConfigDraft> = {}): AiConfigDraft {
   return {
     id: '',
-    preset: 'opencode-zen',
+    preset: 'custom',
+    purpose: 'chat',
     name: '',
-    baseUrl: '',
+    baseUrl: 'https://relay.example/v1',
     modelsUrl: '',
     apiKey: 'sk-test-1234567890abcdef',
     model: 'kimi-k3',
@@ -54,22 +56,30 @@ describe('resolveEndpoints', () => {
     expect(endpoints).toEqual({
       baseUrl: 'https://opencode.ai/inference/go/openai/v1',
       chatUrl: 'https://opencode.ai/inference/go/openai/v1/chat/completions',
+      imagesUrl: 'https://opencode.ai/inference/go/openai/v1/images/generations',
+      imagesEditsUrl: 'https://opencode.ai/inference/go/openai/v1/images/edits',
       modelsUrl: 'https://opencode.ai/inference/go/v1/models',
       usageUrl: 'https://opencode.ai/inference/go/v1/usage',
     })
   })
 
-  it('OpenCode Zen 与 Go 共用协议但模型端点不同，且没有额度接口', () => {
-    const endpoints = resolveEndpoints('opencode-zen', '', '')
-    expect(endpoints.baseUrl).toBe('https://opencode.ai/inference/openai/v1')
-    expect(endpoints.modelsUrl).toBe('https://opencode.ai/inference/v1/models')
-    expect(endpoints.usageUrl).toBeNull()
+  it('DeepSeek 预设使用官方 OpenAI 兼容地址', () => {
+    expect(resolveEndpoints('deepseek', '', '')).toEqual({
+      baseUrl: 'https://api.deepseek.com/v1',
+      chatUrl: 'https://api.deepseek.com/v1/chat/completions',
+      imagesUrl: 'https://api.deepseek.com/v1/images/generations',
+      imagesEditsUrl: 'https://api.deepseek.com/v1/images/edits',
+      modelsUrl: 'https://api.deepseek.com/models',
+      usageUrl: null,
+    })
   })
 
   it('自定义服务从 Base URL 推导，支持直接填到 chat/completions', () => {
     expect(resolveEndpoints('custom', 'https://relay.example/v1', '')).toEqual({
       baseUrl: 'https://relay.example/v1',
       chatUrl: 'https://relay.example/v1/chat/completions',
+      imagesUrl: 'https://relay.example/v1/images/generations',
+      imagesEditsUrl: 'https://relay.example/v1/images/edits',
       modelsUrl: 'https://relay.example/v1/models',
       usageUrl: null,
     })
@@ -77,11 +87,15 @@ describe('resolveEndpoints', () => {
       resolveEndpoints('custom', 'https://relay.example/v1/chat/completions', ''),
     ).toMatchObject({
       chatUrl: 'https://relay.example/v1/chat/completions',
+      imagesUrl: 'https://relay.example/v1/images/generations',
+      imagesEditsUrl: 'https://relay.example/v1/images/edits',
       modelsUrl: 'https://relay.example/v1/models',
     })
     expect(resolveEndpoints('custom', '', '')).toEqual({
       baseUrl: '',
       chatUrl: '',
+      imagesUrl: '',
+      imagesEditsUrl: '',
       modelsUrl: '',
       usageUrl: null,
     })
@@ -101,6 +115,7 @@ describe('buildStoredConfig', () => {
       expect(built.config).toMatchObject({
         Id: 'id-new',
         Preset: 'opencode-go',
+        Purpose: 'chat',
         Name: 'OpenCode Go',
         BaseUrl: 'https://opencode.ai/inference/go/openai/v1',
         UpdatedAt: '2026-11-28T00:00:00.000Z',
@@ -145,17 +160,17 @@ describe('buildStoredConfig', () => {
 
   it('重名自动加序号，编辑自己时不和自己比较', () => {
     const existing = [
-      { ...createDefaultConfig('a'), Name: 'OpenCode Zen' },
-      { ...createDefaultConfig('b'), Name: 'OpenCode Zen 2' },
+      { ...createDefaultConfig('a'), Name: '自定义服务' },
+      { ...createDefaultConfig('b'), Name: '自定义服务 2' },
     ]
-    expect(uniqueConfigName('OpenCode Zen', existing)).toBe('OpenCode Zen 3')
-    expect(uniqueConfigName('OpenCode Zen', existing, 'a')).toBe('OpenCode Zen')
-    expect(uniqueConfigName('OpenCode Zen 2', existing, 'b')).toBe('OpenCode Zen 2')
+    expect(uniqueConfigName('自定义服务', existing)).toBe('自定义服务 3')
+    expect(uniqueConfigName('自定义服务', existing, 'a')).toBe('自定义服务')
+    expect(uniqueConfigName('自定义服务 2', existing, 'b')).toBe('自定义服务 2')
   })
 })
 
 describe('parseStoredDocument', () => {
-  it('空文件返回一套默认 Zen 配置', () => {
+  it('空文件返回一套默认自定义配置', () => {
     const parsed = parseStoredDocument(null, nextId)
     expect(parsed.migrated).toBe(false)
     expect(parsed.document).toEqual({
@@ -183,6 +198,7 @@ describe('parseStoredDocument', () => {
         {
           Id: 'id-1',
           Preset: 'custom',
+          Purpose: 'chat',
           Name: '旧中转',
           BaseUrl: 'https://relay.example/v1',
           ModelsUrl: '',
@@ -201,7 +217,14 @@ describe('parseStoredDocument', () => {
     const parsed = parseStoredDocument(
       {
         Configs: [
-          { Id: 'zen', Preset: 'opencode-zen', Name: 'Zen', ApiKey: 'sk-a', Model: 'kimi-k3' },
+          {
+            Id: 'first',
+            Preset: 'custom',
+            Name: 'First',
+            BaseUrl: 'https://relay.example/v1',
+            ApiKey: 'sk-a',
+            Model: 'kimi-k3',
+          },
           { Id: 'go', Preset: 'opencode-go', Name: 'Go', ApiKey: 'sk-b', Model: 'glm-5.3' },
         ],
         ActiveId: 'missing',
@@ -209,7 +232,7 @@ describe('parseStoredDocument', () => {
       nextId,
     )
     expect(parsed.migrated).toBe(true)
-    expect(parsed.document.ActiveId).toBe('zen')
+    expect(parsed.document.ActiveId).toBe('first')
     expect(parsed.document.Configs).toHaveLength(2)
     expect(parsed.document.Configs[1]).toMatchObject({
       Id: 'go',
@@ -219,11 +242,74 @@ describe('parseStoredDocument', () => {
     })
   })
 
+  it('保留生图用途；未知用途回落对话', () => {
+    const parsed = parseStoredDocument(
+      {
+        Configs: [
+          {
+            Id: 'image',
+            Preset: 'custom',
+            Purpose: 'image',
+            BaseUrl: 'https://relay.example/v1',
+            ApiKey: 'sk-a',
+            Model: 'gpt-image-2',
+          },
+          {
+            Id: 'unknown',
+            Preset: 'custom',
+            Purpose: 'video',
+            BaseUrl: 'https://relay.example/v1',
+            ApiKey: 'sk-b',
+          },
+        ],
+        ActiveId: 'image',
+      },
+      nextId,
+    )
+    expect(parsed.document.Configs[0]?.Purpose).toBe('image')
+    expect(parsed.document.Configs[1]?.Purpose).toBe('chat')
+    // 生图配置不能占「当前」；ActiveId 指向它时回落到第一套对话配置。
+    expect(parsed.document.ActiveId).toBe('unknown')
+  })
+
+  it('已下线的预设按自定义服务读取，并保留原 Base URL', () => {
+    const parsed = parseStoredDocument(
+      {
+        Configs: [
+          {
+            Id: 'old',
+            Preset: 'opencode-zen',
+            Name: '旧服务',
+            BaseUrl: 'https://opencode.ai/inference/openai/v1/',
+            ModelsUrl: 'https://opencode.ai/inference/v1/models',
+            ApiKey: 'sk-old',
+            Model: 'kimi-k3',
+          },
+        ],
+        ActiveId: 'old',
+      },
+      nextId,
+    )
+    expect(parsed.document.Configs[0]).toMatchObject({
+      Preset: 'custom',
+      Purpose: 'chat',
+      BaseUrl: 'https://opencode.ai/inference/openai/v1',
+      ModelsUrl: 'https://opencode.ai/inference/v1/models',
+      ApiKey: 'sk-old',
+    })
+  })
+
   it('缺失 id 的条目补 id；非法条目跳过', () => {
     const parsed = parseStoredDocument(
       {
         Configs: [
-          { Preset: 'opencode-zen', Name: '无 id', ApiKey: 'sk-a', Model: 'kimi-k3' },
+          {
+            Preset: 'custom',
+            Name: '无 id',
+            BaseUrl: 'https://relay.example/v1',
+            ApiKey: 'sk-a',
+            Model: 'kimi-k3',
+          },
           'bad',
         ],
         ActiveId: null,
@@ -259,12 +345,16 @@ describe('parseStoredDocument', () => {
 })
 
 describe('状态、脱敏与快照', () => {
-  it('未填 Key 是未配置，缺模型是待完善', () => {
-    expect(statusOf({ ...createDefaultConfig('a'), ApiKey: '', Model: 'x' })).toBe('unconfigured')
-    expect(statusOf({ ...createDefaultConfig('a'), ApiKey: 'sk-x', Model: '' })).toBe('incomplete')
-    expect(statusOf({ ...createDefaultConfig('a'), ApiKey: 'sk-x', Model: 'glm-5.3' })).toBe(
-      'configured',
-    )
+  it('未填 Key 是未配置，缺模型是待完善；生图配置不要求默认模型', () => {
+    const ready = {
+      ...createDefaultConfig('a'),
+      BaseUrl: 'https://relay.example/v1',
+      ApiKey: 'sk-x',
+    }
+    expect(statusOf({ ...ready, ApiKey: '' })).toBe('unconfigured')
+    expect(statusOf({ ...ready, Model: '' })).toBe('incomplete')
+    expect(statusOf({ ...ready, Model: 'glm-5.3' })).toBe('configured')
+    expect(statusOf({ ...ready, Purpose: 'image', Model: '' })).toBe('configured')
   })
 
   it('遮罩保留首尾，短 Key 全部遮掉；快照不含明文，视图才带 Key', () => {
@@ -273,16 +363,20 @@ describe('状态、脱敏与快照', () => {
     expect(maskSecret('sk-1234567890')).toBe('••••••')
     expect(maskSecret('sk-1234567890abcdef')).toBe('sk-1…cdef')
 
-    const zen = { ...createDefaultConfig('zen'), ApiKey: 'sk-1234567890abcdef', Model: 'kimi-k3' }
+    const first = {
+      ...createDefaultConfig('first'),
+      ApiKey: 'sk-1234567890abcdef',
+      Model: 'kimi-k3',
+    }
     const go = {
       ...createDefaultConfig('go'),
       Name: 'Go',
       ApiKey: 'sk-go-1234567890abcdef',
       Model: 'glm-5.3',
     }
-    const document = { Configs: [zen, go], ActiveId: 'go' }
+    const document = { Configs: [first, go], ActiveId: 'go' }
     const infos = new Map<string, AiRuntimeInfo>([
-      ['zen', defaultInfo('configured')],
+      ['first', defaultInfo('configured')],
       [
         'go',
         {
@@ -308,14 +402,34 @@ describe('状态、脱敏与快照', () => {
 
     const view = toConfigView(document, infos)
     expect(view.activeId).toBe('go')
-    expect(view.configs.map((entry) => entry.id)).toEqual(['zen', 'go'])
+    expect(view.configs.map((entry) => entry.id)).toEqual(['first', 'go'])
     expect(view.configs[0]?.apiKey).toBe('sk-1234567890abcdef')
     expect(view.configs[1]?.status).toBe('ok')
   })
 
+  it('功能包列表只含脱敏字段与用途，并带缓存模型名', () => {
+    const config = {
+      ...createDefaultConfig('image', 'image'),
+      BaseUrl: 'https://relay.example/v1',
+      ApiKey: 'sk-1234567890abcdef',
+      Model: 'gpt-image-2',
+      Models: ['gpt-image-2', 'gpt-image-2.5-free'],
+    }
+    const list = toConfigList({ Configs: [config], ActiveId: null }, new Map())
+    expect(list.activeId).toBeNull()
+    expect(list.configs[0]).toMatchObject({
+      id: 'image',
+      purpose: 'image',
+      hasApiKey: true,
+      keyMasked: 'sk-1…cdef',
+      models: ['gpt-image-2', 'gpt-image-2.5-free'],
+    })
+    expect(list.configs[0] !== undefined && 'apiKey' in list.configs[0]).toBe(false)
+  })
+
   it('单条状态包含 id 与检测信息', () => {
     const config = {
-      ...createDefaultConfig('zen'),
+      ...createDefaultConfig('one'),
       ApiKey: 'sk-1234567890abcdef',
       Model: 'kimi-k3',
     }
@@ -326,7 +440,7 @@ describe('状态、脱敏与快照', () => {
       error: null,
     })
     expect(state).toMatchObject({
-      id: 'zen',
+      id: 'one',
       hasApiKey: true,
       keyMasked: 'sk-1…cdef',
       status: 'ok',
@@ -338,6 +452,7 @@ describe('状态、脱敏与快照', () => {
     const base = createDefaultConfig('a')
     expect(configsEqual(base, { ...base, Name: '另一个名字' })).toBe(true)
     expect(configsEqual(base, { ...base, Model: 'glm-5.3' })).toBe(false)
+    expect(configsEqual(base, { ...base, Purpose: 'image' })).toBe(false)
     expect(configsEqual(base, { ...base, Id: 'b' })).toBe(false)
   })
 
@@ -365,15 +480,16 @@ describe('模型缓存', () => {
       {
         Configs: [
           {
-            Id: 'zen',
-            Preset: 'opencode-zen',
+            Id: 'one',
+            Preset: 'custom',
+            BaseUrl: 'https://relay.example/v1',
             ApiKey: 'sk-a',
             Model: 'kimi-k3',
             Models: ['kimi-k3', 'glm-5.3', 'kimi-k3'],
             ModelsFetchedAt: '2026-11-28T00:00:00.000Z',
           },
         ],
-        ActiveId: 'zen',
+        ActiveId: 'one',
       },
       nextId,
     )

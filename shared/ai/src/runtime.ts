@@ -9,8 +9,11 @@ import {
   type AiChatResponse,
   type AiCheck,
   type AiConfigDraft,
+  type AiConfigList,
   type AiConfigSnapshot,
   type AiConfigView,
+  type AiImagesRequest,
+  type AiImagesResponse,
   type AiModelsResult,
   type AiMutationResult,
   type AiSaveResult,
@@ -19,7 +22,12 @@ import {
   busError,
 } from '@fangcun/contracts'
 import { readConfig, writeConfig } from '@fangcun/platform'
-import { chatCompletion, fetchModels, fetchUsage } from './client'
+import {
+  generateImages as callGenerateImages,
+  chatCompletion,
+  fetchModels,
+  fetchUsage,
+} from './client'
 import {
   AI_CONFIG_FILE,
   type AiRuntimeInfo,
@@ -33,6 +41,7 @@ import {
   type StoredAiDocument,
   sameModelsSource,
   statusOf,
+  toConfigList,
   toConfigView,
   toSnapshot,
   withModels,
@@ -40,6 +49,8 @@ import {
 
 const DETECT_PROMPT = '只回复 pong 这两个字母，不要解释。'
 const SERVICE_CHAT_TIMEOUT_MS = 25_000
+/** 生图比对话慢得多，gpt-image 高质量档位常见 30–90s。 */
+const SERVICE_IMAGES_TIMEOUT_MS = 150_000
 
 function newId(): string {
   return randomUUID().replace(/-/g, '')
@@ -157,6 +168,11 @@ export class AiRuntime {
     return toConfigView(this.document, this.infos)
   }
 
+  /** 功能包用的脱敏列表：不含明文 Key，供生图等模块选择配置。 */
+  list(): AiConfigList {
+    return toConfigList(this.document, this.infos)
+  }
+
   /** 广播快照只含当前配置的脱敏状态。 */
   snapshot(): AiConfigSnapshot {
     return toSnapshot(this.document, this.infos)
@@ -182,7 +198,7 @@ export class AiRuntime {
     }
   }
 
-  /** 保存草稿并处理模型缓存；只有新建且完整的配置才自动设为当前。 */
+  /** 保存草稿并处理模型缓存；只有新建且完整（Key + 模型）的对话配置才自动设为当前。 */
   async save(draft: AiConfigDraft): Promise<AiSaveResult> {
     const now = this.now().toISOString()
     const existing =
@@ -197,12 +213,16 @@ export class AiRuntime {
       existing === undefined
         ? [...this.document.Configs, config]
         : this.document.Configs.map((item) => (item.Id === id ? config : item))
-    // 新建配置：完整（Key + 模型）才自动设为当前，避免新空配置把正在用的配置顶掉；
-    // 如果当前还没有任何配置，则即使不完整也先占位。编辑旧配置不改变当前选择。
-    const canActivateNew = statusOf(config) === 'configured'
+    // 新建配置：只有对话配置且完整（Key + 模型）才自动设为当前，避免生图配置
+    // 或空配置把正在用的对话配置顶掉；如果当前还没有任何配置，则先占位。
+    const canActivateNew = config.Purpose === 'chat' && statusOf(config) === 'configured'
     let activeId = this.document.ActiveId
     if (existing === undefined && (activeId === null || canActivateNew)) {
       activeId = id
+    }
+    // 把正在使用的对话配置改成生图用途时，自动切到另一套对话配置，避免对话功能失效。
+    if (activeId === id && config.Purpose === 'image') {
+      activeId = configs.find((item) => item.Id !== id && item.Purpose === 'chat')?.Id ?? null
     }
     const next: StoredAiDocument = { Configs: configs, ActiveId: activeId }
 
@@ -216,8 +236,12 @@ export class AiRuntime {
   }
 
   async activate(id: string): Promise<AiMutationResult> {
-    if (this.configById(id) === undefined) {
+    const target = this.configById(id)
+    if (target === undefined) {
       return { ok: false, message: '配置不存在，可能已被删除。' }
+    }
+    if (target.Purpose === 'image') {
+      return { ok: false, message: '生图配置不能设为当前对话配置；请在生图页单独选择它。' }
     }
     if (this.document.ActiveId === id) {
       return { ok: true, view: this.view() }
@@ -352,8 +376,8 @@ export class AiRuntime {
   }
 
   /**
-   * 依次检测模型列表、对话与（Go）订阅额度。
-   * 只有对话成功才算整体通过；模型列表缺失不会阻止自定义中转站使用。
+   * 按用途检测：对话配置跑模型列表 + 对话；生图配置只跑模型列表，
+   * 不真实生成图片以免计费与长等待。只有对话 / 模型列表成功才算整体通过。
    * 只有检测的是已保存配置时才更新状态；非当前配置只更新设置页数据，不广播。
    */
   async test(draft: AiConfigDraft): Promise<AiTestReport> {
@@ -417,13 +441,29 @@ export class AiRuntime {
       detail: modelsResult.ok ? `获取到 ${models.length} 个模型` : modelsResult.message,
     })
 
-    const model = config.Model === '' ? (models[0] ?? '') : config.Model
-    let chatOk = false
+    const model =
+      config.Purpose === 'chat' && config.Model === '' ? (models[0] ?? '') : config.Model
+    let ok = false
     let latencyMs: number | null = null
-    let chatDetail = ''
-    if (model === '') {
-      chatDetail = '没有可用模型，请先获取模型列表或手动填写模型名'
-      checks.push({ id: 'chat', label: '对话请求', ok: false, ms: 0, detail: chatDetail })
+    let resultDetail = ''
+
+    if (config.Purpose === 'image') {
+      // 生图探针不真实生成图片：请求耗时且会计费，实际生成留给用户在生图页显式发起。
+      resultDetail =
+        model === ''
+          ? '未填写默认模型；可在生图页选择模型后直接生成'
+          : `模型 ${model}；实际生成请在生图页测试`
+      checks.push({
+        id: 'images',
+        label: '生图配置',
+        ok: modelsResult.ok,
+        ms: 0,
+        detail: modelsResult.ok ? resultDetail : `模型列表不可用：${modelsResult.message}`,
+      })
+      ok = modelsResult.ok
+    } else if (model === '') {
+      resultDetail = '没有可用模型，请先获取模型列表或手动填写模型名'
+      checks.push({ id: 'chat', label: '对话请求', ok: false, ms: 0, detail: resultDetail })
     } else {
       // 检测不设 max_tokens：deepseek 等推理模型会把小额输出额度全用在思考上，
       // HTTP 200 但最终 content 为空；提示只要求回 pong，不设上限的成本也很低。
@@ -433,22 +473,30 @@ export class AiRuntime {
         sessionId: `fangcun-detect-${randomUUID()}`,
       })
       latencyMs = chat.ms
+      let chatOk = false
       if (chat.ok) {
         const content = chat.data.content.trim()
         const reasoning = chat.data.reasoning.trim()
         const finish = chat.data.finishReason ?? '未知'
         if (content !== '') {
           chatOk = true
-          chatDetail = `返回「${shorten(content)}」`
+          resultDetail = `返回「${shorten(content)}」`
         } else if (reasoning !== '') {
-          chatDetail = `模型只返回了推理内容，未给出最终答复（finish_reason: ${finish}）`
+          resultDetail = `模型只返回了推理内容，未给出最终答复（finish_reason: ${finish}）`
         } else {
-          chatDetail = `服务返回了空内容（finish_reason: ${finish}）`
+          resultDetail = `服务返回了空内容（finish_reason: ${finish}）`
         }
       } else {
-        chatDetail = chat.message
+        resultDetail = chat.message
       }
-      checks.push({ id: 'chat', label: '对话请求', ok: chatOk, ms: chat.ms, detail: chatDetail })
+      checks.push({
+        id: 'chat',
+        label: '对话请求',
+        ok: chatOk,
+        ms: chat.ms,
+        detail: resultDetail,
+      })
+      ok = chatOk
     }
 
     const usage: AiUsageMeter[] = []
@@ -474,13 +522,17 @@ export class AiRuntime {
       }
     }
 
-    const ok = chatOk
     const message = ok
-      ? `连接正常 · ${model} · ${latencyMs ?? 0} ms`
-      : chatDetail === ''
+      ? config.Purpose === 'image'
+        ? `配置可用 · ${model || '未指定默认模型'}（未实际生成图片）`
+        : `连接正常 · ${model} · ${latencyMs ?? 0} ms`
+      : resultDetail === ''
         ? '连接失败'
-        : `连接失败：${chatDetail}`
-    const saved = existing !== undefined && configsEqual(config, existing) && config.Model !== ''
+        : `连接失败：${resultDetail}`
+    const saved =
+      existing !== undefined &&
+      configsEqual(config, existing) &&
+      (config.Purpose === 'image' || config.Model !== '')
 
     if (saved) {
       this.infos.set(config.Id, {
@@ -519,6 +571,12 @@ export class AiRuntime {
     if (config.ApiKey === '') {
       throw busError('service_unavailable', 'AI 服务未配置：请先在设置页填写 API Key')
     }
+    if (config.Purpose === 'image') {
+      throw busError(
+        'service_unavailable',
+        '这套配置用途是生图，不能用于对话；请在设置 → AI 服务切换到对话配置',
+      )
+    }
     const model = (request.model ?? config.Model).trim()
     if (model === '') {
       throw busError('service_unavailable', 'AI 服务未选择默认模型')
@@ -545,6 +603,50 @@ export class AiRuntime {
       model: result.data.model,
       latencyMs: result.ms,
       usage: result.data.usage,
+    }
+  }
+
+  /** 给功能包的生图代理；模型可由调用方覆盖，Key 与端点解析都留在主进程。 */
+  async generateImages(request: AiImagesRequest, signal: AbortSignal): Promise<AiImagesResponse> {
+    const config =
+      request.configId === undefined || request.configId === ''
+        ? this.activeConfig()
+        : this.configById(request.configId)
+    if (config === undefined) {
+      throw busError('service_unavailable', 'AI 服务未配置：请先在设置页保存一套配置')
+    }
+    if (config.ApiKey === '') {
+      throw busError('service_unavailable', 'AI 服务未配置：请先在设置页填写 API Key')
+    }
+    const model = (request.model ?? config.Model).trim()
+    if (model === '') {
+      throw busError('service_unavailable', '还没有填写生图模型，请在生图页选择或输入模型名')
+    }
+    const endpoints = resolveEndpoints(config.Preset, config.BaseUrl, config.ModelsUrl)
+    const result = await callGenerateImages(
+      endpoints,
+      {
+        apiKey: config.ApiKey,
+        preset: config.Preset,
+        signal,
+        timeoutMs: SERVICE_IMAGES_TIMEOUT_MS,
+      },
+      {
+        model,
+        prompt: request.prompt,
+        ...(request.n === undefined ? {} : { n: request.n }),
+        ...(request.size === undefined ? {} : { size: request.size }),
+        ...(request.quality === undefined ? {} : { quality: request.quality }),
+        ...(request.background === undefined ? {} : { background: request.background }),
+        ...(request.references === undefined ? {} : { references: request.references }),
+      },
+    )
+    if (!result.ok) throw busError('provider_error', result.message)
+    return {
+      images: [...result.data.images],
+      model: result.data.model,
+      latencyMs: result.ms,
+      revisedPrompt: result.data.revisedPrompt,
     }
   }
 }

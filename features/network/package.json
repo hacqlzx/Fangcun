@@ -1,0 +1,44 @@
+{
+  "name": "@fangcun/network",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./main": "./src/main/index.ts",
+    "./plugin": "./src/main/plugin.ts",
+    "./ui": "./src/ui/index.tsx",
+    "./ui/styles.css": "./src/ui/styles.css"
+  },
+  "fangcun": {
+    "id": "network",
+    "name": "网络工具箱",
+    "desc": "查看局域网设备与本机网络信息",
+    "group": "system",
+    "keywords": "网络 局域网 LAN 设备 IP MAC 扫描 网关 网卡",
+    "icon": "network",
+    "palette": "blue",
+    "tone": "blue",
+    "status": "未扫描",
+    "order": 90,
+    "uiExport": "NetworkPage",
+    "platforms": ["desktop"],
+    "sdk": "^1.0.0",
+    "communication": {
+      "publishes": [],
+      "subscribes": [],
+      "provides": [],
+      "consumes": []
+    },
+    "permissions": ["network:tcp"],
+    "requires": [],
+    "optional": []
+  },
+  "devDependencies": {
+    "@fangcun/contracts": "workspace:*",
+    "@fangcun/ipc": "workspace:*",
+    "@fangcun/ui": "workspace:*",
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "vitest": "catalog:"
+  }
+}

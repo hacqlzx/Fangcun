@@ -17,6 +17,7 @@ body {
 }
 
 .mirror-root {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -100,4 +101,39 @@ body {
 
 .mirror-body .phone-canvas-slot {
   inset: 0;
+}
+
+/* 小窗内提示：剪贴板同步、文件传输等一次性反馈。 */
+.mirror-toast {
+  position: absolute;
+  z-index: 10;
+  bottom: 18px;
+  left: 50%;
+  max-width: calc(100% - 32px);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgb(20 25 26 / 92%);
+  color: #dbe3e5;
+  font-size: 12px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 45%);
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: mirror-toast-in 0.16s ease-out;
+}
+
+.mirror-toast.is-error {
+  background: #b65350;
+  color: #fff;
+}
+
+@keyframes mirror-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
 }

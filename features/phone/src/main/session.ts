@@ -5,6 +5,7 @@
 
 import { connect, createServer, type Socket } from 'node:net'
 import type { PhoneCodec, PhoneVideoSize } from '@fangcun/contracts'
+import { log } from '@fangcun/platform'
 import {
   addForward,
   killRemoteServer,
@@ -16,6 +17,7 @@ import { audioServerOptions, newScid, type Scid, videoServerOptions } from './op
 import {
   type AudioStreamCodec,
   AudioStreamParser,
+  DeviceMessageParser,
   type MediaPacket,
   type PhoneAudioCodec,
   resetVideoMessage,
@@ -131,6 +133,8 @@ export interface VideoSessionHandlers {
   readonly onCodec: (codec: PhoneCodec) => void
   readonly onSession: (size: PhoneVideoSize) => void
   readonly onPacket: (packet: MediaPacket) => void
+  /** 设备剪贴板变化（clipboard_autosync 推送），用于同步到电脑。 */
+  readonly onClipboard: (text: string) => void
   readonly onExit: (error: Error | null) => void
 }
 
@@ -179,8 +183,23 @@ export class VideoSession {
     videoSocket.on('close', () => this.fail(new Error('投屏画面通道已关闭')))
     videoSocket.on('error', (error) => this.fail(error))
     controlSocket.on('error', (error) => this.fail(error))
-    // 控制通道的反向消息（剪贴板回执等）本设计不使用，读取是为了避免内核缓冲区堆积。
-    controlSocket.on('data', () => undefined)
+    // 控制通道是双向的：设备把剪贴板变化写回来，解析失败只停回执，不影响画面。
+    const replyParser = new DeviceMessageParser()
+    let repliesBroken = false
+    controlSocket.on('data', (chunk: Buffer) => {
+      if (repliesBroken) return
+      try {
+        for (const message of replyParser.push(chunk)) {
+          if (message.type === 'clipboard') this.handlers.onClipboard(message.text)
+        }
+      } catch (error) {
+        repliesBroken = true
+        log('phone', '控制通道回执解析失败', {
+          serial: this.serial,
+          error: error instanceof Error ? error.message : String(error),
+        })
+      }
+    })
     await this.waitForFirstFrame()
   }
 
