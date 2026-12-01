@@ -3,6 +3,7 @@
 export * from './config'
 export * from './json-store'
 export * from './log'
+export * from './native-helper'
 export * from './paths'
 export * from './secret'
 export * from './text'
