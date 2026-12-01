@@ -13,4 +13,8 @@
     <RootNamespace>Fangcun.Helper</RootNamespace>
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- 帧率来自 DxgKrnl 的 Present 包；TraceEvent 负责 ETW 会话与事件投递。 -->
+    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.1.8" />
+  </ItemGroup>
 </Project>

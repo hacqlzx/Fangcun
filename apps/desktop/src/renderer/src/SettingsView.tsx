@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { AiPanel } from './ai-panel'
 import { Icon, type IconName } from './icons'
 import { KernelPanel } from './kernel-panel'
+import { StartupPanel } from './startup-panel'
 import { type Density, densities } from './storage'
 import type { ThemePreference } from './theme'
 
@@ -32,6 +33,7 @@ interface SettingsSection {
 
 const sections: readonly SettingsSection[] = [
   { id: 'settings-appearance', label: '外观', icon: 'sun', tone: 'sand' },
+  { id: 'settings-startup', label: '启动', icon: 'play', tone: 'blue' },
   { id: 'settings-workbench', label: '工作台', icon: 'desktop', tone: 'blue' },
   { id: 'settings-ai', label: 'AI 服务', icon: 'sparkle', tone: 'sage' },
   { id: 'settings-packages', label: '功能包', icon: 'workflow', tone: 'plum' },
@@ -96,6 +98,14 @@ export function SettingsView({
                 />
               </div>
             </Panel>
+          </section>
+
+          <section
+            id="settings-startup"
+            className="settings-section"
+            hidden={active !== 'settings-startup'}
+          >
+            <StartupPanel />
           </section>
 
           <section

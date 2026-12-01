@@ -9,7 +9,6 @@ import type { ServersMetricSnapshot } from '@fangcun/contracts'
 export const STATUS_COMMANDS = {
   stat: 'cat /proc/stat',
   meminfo: 'cat /proc/meminfo',
-  loadavg: 'cat /proc/loadavg',
   uptime: 'cat /proc/uptime',
   netdev: 'cat /proc/net/dev',
   osRelease: 'cat /etc/os-release',
@@ -97,16 +96,6 @@ export function parseMeminfo(meminfo: string): {
   }
   const usedBytes = Math.max(0, totalBytes - available)
   return { usedBytes, totalBytes, percent: Math.min(100, (usedBytes / totalBytes) * 100) }
-}
-
-/** `/proc/loadavg` 前三项即 1 / 5 / 15 分钟负载。 */
-export function parseLoad(loadavg: string): number[] {
-  return loadavg
-    .trim()
-    .split(/\s+/)
-    .slice(0, 3)
-    .map(Number)
-    .filter((value) => Number.isFinite(value))
 }
 
 /** `/proc/uptime` 第一项是秒数，含小数。 */
@@ -202,7 +191,6 @@ export function parseStatus(
       diskUsedBytes: disk?.usedBytes ?? null,
       diskTotalBytes: disk?.totalBytes ?? null,
       diskPercent: disk?.percent ?? null,
-      load: parseLoad(raw.loadavg),
       uptimeSeconds: parseUptimeSeconds(raw.uptime),
       netRxBytesPerSecond: rxRate,
       netTxBytesPerSecond: txRate,

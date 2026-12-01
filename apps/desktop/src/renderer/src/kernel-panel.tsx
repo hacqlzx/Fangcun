@@ -9,7 +9,7 @@ import {
 } from '@fangcun/contracts'
 import { call } from '@fangcun/ipc/renderer'
 import { useBusState } from '@fangcun/plugin-sdk/renderer'
-import { Button, Panel, Status } from '@fangcun/ui'
+import { Button, Icon, Panel, Status } from '@fangcun/ui'
 import { useCallback, useEffect, useState } from 'react'
 
 const stateLabels: Record<FeatureState, string> = {
@@ -63,6 +63,7 @@ export function KernelPanel() {
       title="功能包"
       actions={
         <Button onClick={loadDiagnostics} disabled={loading}>
+          <Icon name="refresh" size={16} />
           {loading ? '刷新中' : '刷新诊断'}
         </Button>
       }

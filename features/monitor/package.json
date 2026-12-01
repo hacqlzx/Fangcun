@@ -1,0 +1,49 @@
+{
+  "name": "@fangcun/monitor",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./main": "./src/main/index.ts",
+    "./plugin": "./src/main/plugin.ts",
+    "./ui": "./src/ui/index.tsx",
+    "./window": "./src/window/index.tsx",
+    "./ui/styles.css": "./src/ui/styles.css",
+    "./window/styles.css": "./src/window/styles.css"
+  },
+  "fangcun": {
+    "id": "monitor",
+    "name": "系统监控",
+    "desc": "资源占用、实时网速与趋势",
+    "group": "system",
+    "keywords": "系统 监控 CPU GPU 内存 网速 趋势 帧率 FPS 悬浮窗",
+    "icon": "activity",
+    "palette": "sage",
+    "tone": "sage",
+    "status": "等待采样",
+    "order": 90,
+    "uiExport": "MonitorPage",
+    "platforms": ["desktop"],
+    "sdk": "^1.0.0",
+    "communication": {
+      "publishes": [],
+      "subscribes": [],
+      "provides": [],
+      "consumes": []
+    },
+    "permissions": [],
+    "requires": [],
+    "optional": []
+  },
+  "devDependencies": {
+    "@fangcun/contracts": "workspace:*",
+    "@fangcun/ipc": "workspace:*",
+    "@fangcun/platform": "workspace:*",
+    "@fangcun/ui": "workspace:*",
+    "@types/react": "catalog:",
+    "electron": "catalog:",
+    "react": "catalog:",
+    "vitest": "catalog:",
+    "zod": "catalog:"
+  }
+}

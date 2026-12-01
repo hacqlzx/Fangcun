@@ -5,16 +5,19 @@
 
 import { join } from 'node:path'
 import {
+  type WallpaperPreferences,
   type WallpaperSnapshot,
   wallpaperChannels,
   wallpaperCommandResultSchema,
   wallpaperLatestSchema,
+  wallpaperPreferencesPatchSchema,
+  wallpaperPreferencesSchema,
   wallpaperRuntimeStatusSchema,
   wallpaperSnapshotSchema,
   wallpaperStateSchema,
 } from '@fangcun/contracts'
 import { emit, handle } from '@fangcun/ipc/main'
-import { logDir } from '@fangcun/platform'
+import { logDir, readConfig, writeConfig } from '@fangcun/platform'
 import { BrowserWindow, nativeTheme, protocol, screen, shell } from 'electron'
 import { createQqLyricsResolver } from './lyrics'
 import { type DesktopAttachMode, NativeHelper, resolveHelperPath } from './native'
@@ -23,6 +26,16 @@ import { WallpaperService, type WallpaperWindowController } from './service'
 import { startSmtcSidecar } from './smtc'
 
 const coverCache = new Map<string, Buffer>()
+
+const PREFERENCES_FILE = 'wallpaper.local.json'
+const DEFAULT_PREFERENCES: WallpaperPreferences = { autoStart: false }
+
+/** 读取壁纸偏好；文件缺失或内容损坏时回到默认值。 */
+async function readPreferences(): Promise<WallpaperPreferences> {
+  const raw = await readConfig<unknown>(PREFERENCES_FILE, null)
+  const parsed = wallpaperPreferencesSchema.safeParse(raw)
+  return parsed.success ? parsed.data : DEFAULT_PREFERENCES
+}
 
 /** 自定义封面协议：壁纸窗用 angcun-cover://media/<albumMid>.jpg，由主进程抓取并缓存。 */
 function registerCoverProtocol(): void {
@@ -209,6 +222,7 @@ export async function registerWallpaperFeature(): Promise<WallpaperFeatureHandle
       emit(wallpaperChannels.snapshot, wallpaperSnapshotSchema, snapshot)
     },
   })
+  const preferences = await readPreferences()
 
   handle(wallpaperChannels.runtimeStatus, wallpaperRuntimeStatusSchema, () =>
     service.getRuntimeStatus(),
@@ -218,10 +232,29 @@ export async function registerWallpaperFeature(): Promise<WallpaperFeatureHandle
   handle(wallpaperChannels.start, wallpaperCommandResultSchema, () => service.start())
   handle(wallpaperChannels.stop, wallpaperCommandResultSchema, () => service.stop())
   handle(wallpaperChannels.reattach, wallpaperCommandResultSchema, () => service.reattach())
+  handle(wallpaperChannels.preferences, wallpaperPreferencesSchema, () => readPreferences())
+  handle(
+    wallpaperChannels.setPreferences,
+    wallpaperPreferencesPatchSchema,
+    wallpaperPreferencesSchema,
+    async (patch) => {
+      const current = await readPreferences()
+      const next = { autoStart: patch.autoStart ?? current.autoStart }
+      await writeConfig(PREFERENCES_FILE, next)
+      return next
+    },
+  )
   handle(wallpaperChannels.openDiagnostics, wallpaperCommandResultSchema, async () => {
     const error = await shell.openPath(logDir())
     return error === '' ? { ok: true, message: '已打开日志目录' } : { ok: false, message: error }
   })
+
+  // 截图验证会读写隔离配置；壁纸窗是真实系统窗口，不能因为历史偏好被拉起。
+  if (preferences.autoStart && process.env.FANGCUN_CAPTURE !== '1') {
+    void service.start().catch((error) => {
+      console.error('[wallpaper] 自动开启失败', error)
+    })
+  }
 
   const relayout = () => windowController.handleDisplayChange()
   screen.on('display-metrics-changed', relayout)

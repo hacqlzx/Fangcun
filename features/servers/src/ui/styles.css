@@ -122,6 +122,15 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.files-key-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.files-key-row .fc-input {
+  flex: 1;
+  min-width: 0;
+}
 .files-hint {
   margin: 0;
   color: var(--fc-sub);
@@ -530,105 +539,152 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.servers-load-card {
-  display: grid;
+/* 概览底部的简易日志：占满指标卡以下的空间，行多时在面板内滚动。 */
+.servers-log-preview {
+  display: flex;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto 1fr auto;
+  flex-direction: column;
   gap: 6px;
-  min-width: 0;
-  min-height: 160px;
+  min-height: 120px;
   padding: 10px 12px 8px;
   border: 1px solid var(--fc-line);
   border-radius: var(--fc-radius);
   background: var(--fc-surface);
 }
-.servers-load-card header {
+.servers-log-preview header {
   display: flex;
-  grid-column: 1 / -1;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   min-width: 0;
 }
-.servers-load-title {
+.servers-log-preview-title {
   flex: none;
   color: var(--fc-text);
   font-size: 11.5px;
   font-weight: 600;
 }
-.servers-load-note {
+.servers-log-preview-note {
   overflow: hidden;
   color: var(--fc-sub);
   font-size: 10.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.servers-load-values {
-  display: flex;
-  align-self: start;
-  align-items: flex-end;
-  gap: 18px;
-  min-width: 0;
+.fc-button.servers-log-preview-action {
+  padding: 2px 5px;
+  color: var(--fc-accent);
+  font-size: 11px;
 }
-.servers-load-values div {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: 1px;
+.fc-button.servers-log-preview-action:hover:not(:disabled) {
+  background: var(--fc-hover);
 }
-.servers-load-values span {
+.servers-log-preview-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* 预留滚动条槽位，悬停出现滚动条时文字不横向跳动。 */
+  scrollbar-gutter: stable;
+}
+.servers-log-preview-empty {
+  margin: 0;
+  padding: 12px 2px;
   color: var(--fc-sub);
-  font-size: 10.5px;
+  font-size: 11.5px;
 }
-.servers-load-values strong {
-  color: var(--fc-text);
-  font: 500 18px/1.2 var(--fc-font-mono);
+/* ---------- 日志页 ---------- */
+.servers-logs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.servers-logs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.servers-logs-range {
+  flex: none;
+  width: 132px;
+}
+.servers-logs-limit {
+  flex: none;
+  width: 96px;
+}
+.servers-logs-keyword {
+  flex: none;
+  width: 210px;
+}
+.servers-logs-count {
+  color: var(--fc-sub);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* 日志面板铺满剩余高度，行多时在面板内滚动。 */
+.servers-logs > .fc-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.servers-logs > .fc-panel > .fc-panel-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.servers-logs-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px 12px;
+}
+.servers-logs-empty {
+  margin: 0;
+  padding: 24px 4px;
+  color: var(--fc-sub);
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+.servers-logs-empty.is-error {
+  color: var(--fc-warn);
+}
+.servers-logs-lines {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.servers-log-line {
+  display: flex;
+  gap: 10px;
+  padding: 1px 0;
+  font: 11.5px/1.75 var(--fc-font-mono);
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+.servers-log-line time {
+  flex: none;
+  color: var(--fc-sub);
   font-variant-numeric: tabular-nums;
 }
-.servers-load-spark {
-  align-self: stretch;
-  width: 100%;
-  height: 100%;
-  min-height: 54px;
-  /* 避免 viewBox 宽高比把负载面板的最小高度撑大。 */
-  contain: size;
-  overflow: visible;
+.servers-log-text {
+  min-width: 0;
+  color: var(--fc-muted);
 }
-/* 负载图的参考网格，横线不随纵向拉伸变粗。 */
-.servers-load-grid line {
-  stroke: var(--fc-line-soft);
-  stroke-width: 1;
-  stroke-dasharray: 2 4;
-  vector-effect: non-scaling-stroke;
+.servers-log-line.is-warn .servers-log-text {
+  color: var(--fc-warn);
 }
-.servers-load-area {
-  fill: color-mix(in srgb, var(--fc-accent) 12%, transparent);
-  stroke: none;
-}
-.servers-load-card footer {
-  display: flex;
-  grid-column: 1 / -1;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--fc-sub);
-  font-size: 10.5px;
-}
-.servers-load-card footer span:first-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.servers-load-card footer span:last-child {
-  flex: none;
-  white-space: nowrap;
-}
-.servers-footnote {
-  margin: 0;
-  color: var(--fc-sub);
-  font-size: 10.5px;
-  line-height: 1.6;
+.servers-log-line.is-error .servers-log-text {
+  color: var(--fc-bad);
 }
 /* 空状态行不占高度，左栏才能和右侧内容底边对齐。 */
 .servers-main > .files-message:empty {

@@ -9,6 +9,7 @@ import {
   mergeConfig,
   parseConfig,
   parseHistory,
+  referenceUrl,
   toGeneration,
 } from '../store'
 
@@ -109,6 +110,40 @@ describe('parseHistory', () => {
     })
     expect(toGeneration(stored).images[0]?.url).toBe('fangcun-image://media/abc/0')
   })
+
+  it('旧记录缺少配置与参考图时回落默认值', () => {
+    const stored = parseHistory({ Items: [valid] }).Items[0]
+    if (stored === undefined) throw new Error('缺少测试数据')
+    expect(stored).toMatchObject({
+      Background: false,
+      Align16: true,
+      RequestedCount: 1,
+      References: [],
+    })
+  })
+
+  it('保留透明背景、请求张数与参考图', () => {
+    const stored = parseHistory({
+      Items: [
+        {
+          ...valid,
+          Background: true,
+          Align16: false,
+          RequestedCount: 4,
+          References: [{ Path: 'D:/out/ref-1.png', Mime: 'image/png', Name: 'cat.png' }],
+        },
+      ],
+    }).Items[0]
+    if (stored === undefined) throw new Error('缺少测试数据')
+    const view = toGeneration(stored)
+    expect(view).toMatchObject({
+      background: true,
+      align16: false,
+      requestedCount: 4,
+      references: [{ index: 0, name: 'cat.png', mime: 'image/png', url: referenceUrl('abc', 0) }],
+    })
+    expect(view.references[0]?.url).toBe('fangcun-image://reference/abc/0')
+  })
 })
 
 describe('mergeConfig', () => {
@@ -157,6 +192,10 @@ describe('appendPrompt / appendGeneration', () => {
         Model: 'm',
         Size: '',
         Quality: '',
+        Background: false,
+        Align16: true,
+        RequestedCount: 1,
+        References: [],
         Files: [{ Path: 'p', Mime: 'image/png' }],
         LatencyMs: null,
         CreatedAt: '2026-11-30T10:00:00.000Z',
@@ -169,6 +208,10 @@ describe('appendPrompt / appendGeneration', () => {
       Model: 'm',
       Size: '',
       Quality: '',
+      Background: false,
+      Align16: true,
+      RequestedCount: 1,
+      References: [],
       Files: [{ Path: 'p', Mime: 'image/png' }],
       LatencyMs: null,
       CreatedAt: '2026-11-30T11:00:00.000Z',

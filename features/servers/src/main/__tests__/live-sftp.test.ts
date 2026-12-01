@@ -50,7 +50,7 @@ describe.skipIf(!enabled)('真实 SFTP（FCAN_SFTP_*）', () => {
   }
 
   beforeAll(async () => {
-    session = await openSession(connection, password)
+    session = await openSession(connection, { password })
     storage = new ServersStorage(session.fs, connection.rootPath)
     workspace = await mkdtemp(join(tmpdir(), 'fangcun-live-'))
     await storage.mkdir('', directory)
@@ -70,7 +70,7 @@ describe.skipIf(!enabled)('真实 SFTP（FCAN_SFTP_*）', () => {
 
   it('故意错误指纹被拒，不回退 TOFU', async () => {
     await expect(
-      openSession({ ...connection, hostKeyFingerprint: fingerprintMismatch }, password),
+      openSession({ ...connection, hostKeyFingerprint: fingerprintMismatch }, { password }),
     ).rejects.toMatchObject({ code: 'HOST_KEY_MISMATCH' })
   }, 20_000)
 

@@ -19,6 +19,7 @@ import {
   imagegenImageInputSchema,
   imagegenOutcomeSchema,
   imagegenPickDirectorySchema,
+  imagegenReferenceLoadSchema,
   imagegenRemoveManyInputSchema,
   imagegenVoidOutcomeSchema,
 } from '@fangcun/contracts'
@@ -77,6 +78,13 @@ export async function registerImagegenFeature(context: FeatureMainContext): Prom
   handle(imagegenChannels.openDir, imagegenVoidOutcomeSchema, () => service.openDir())
 
   handle(imagegenChannels.clipboard, imagegenClipboardSchema, () => service.readClipboard())
+
+  handle(
+    imagegenChannels.referenceLoad,
+    imagegenImageInputSchema,
+    imagegenReferenceLoadSchema,
+    ({ id, index }) => service.loadReference(id, index),
+  )
 
   handle(
     imagegenChannels.openImage,

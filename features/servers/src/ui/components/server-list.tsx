@@ -1,7 +1,7 @@
 /** 服务器页左栏：服务器列表与新增入口。 */
 
 import type { ServersProfilesView } from '@fangcun/contracts'
-import { IconButton } from '@fangcun/ui'
+import { Icon, IconButton } from '@fangcun/ui'
 
 interface ServerListProps {
   readonly profiles: ServersProfilesView['profiles']
@@ -24,7 +24,7 @@ export function ServerList({
         <span>服务器</span>
         <span className="servers-count">{profiles.length}</span>
         <IconButton label="添加服务器" size="sm" className="servers-add-icon" onClick={onAdd}>
-          +
+          <Icon name="plus" size={14} />
         </IconButton>
       </header>
       <div className="servers-list-scroll">
@@ -54,7 +54,7 @@ export function ServerList({
         )}
       </div>
       <button type="button" className="servers-add" onClick={onAdd}>
-        <span aria-hidden="true">+</span>
+        <Icon name="plus" size={14} />
         添加服务器
       </button>
     </aside>

@@ -1,5 +1,5 @@
 /**
- * 服务器配置读写：多 profile 文档、旧单连接迁移、密码加解密与视图投影。
+ * 服务器配置读写：多 profile 文档、旧单连接迁移、密码 / 私钥口令加解密与视图投影。
  * 设置 IO 由调用方注入，便于单测不碰 Electron / 真实配置。
  */
 
@@ -17,6 +17,7 @@ import { normalizeRootPath } from './paths'
 /** 新配置文件；旧版单连接文件已废弃但只读兼容。 */
 export const SETTINGS_FILE = 'servers.local.json'
 export const LEGACY_SETTINGS_FILE = 'storage.local.json'
+/** 密码与私钥口令共用同一套 safeStorage 封装方案。 */
 const PASSWORD_SCHEME = 'safeStorage-v1'
 
 export interface StoredConnection {
@@ -25,6 +26,10 @@ export interface StoredConnection {
   readonly Username: string
   readonly RootPath: string
   readonly HostKeyFingerprint: string
+  /** 缺省为密码登录，兼容旧配置。 */
+  readonly AuthMethod?: 'password' | 'privateKey'
+  /** 本机私钥文件路径；仅私钥登录写入。 */
+  readonly PrivateKeyPath?: string
 }
 
 /** 落盘 profile：旧字段（DPAPI 密文）保留可读，新密码写 ProtectedPassword。 */
@@ -35,6 +40,9 @@ export interface StoredProfile {
   readonly EncryptedPassword?: string
   readonly ProtectedPassword?: string
   readonly PasswordScheme?: string
+  /** 私钥口令密文；私钥登录时使用，独立字段避免与密码混淆。 */
+  readonly ProtectedPassphrase?: string
+  readonly PassphraseScheme?: string
   /** 概览是否采集状态；旧配置缺省视为开启。 */
   readonly StatusEnabled?: boolean
   readonly LastConnectedAt?: string
@@ -86,12 +94,16 @@ function readConnection(raw: unknown): StoredConnection | null {
   if (host === '' || username === '' || rootPath === '') return null
   if (!Number.isInteger(port) || port < 1 || port > 65535) return null
   if (!fingerprint.startsWith('SHA256:')) return null
+  const authMethod = record.AuthMethod === 'privateKey' ? 'privateKey' : 'password'
+  const privateKeyPath = typeof record.PrivateKeyPath === 'string' ? record.PrivateKeyPath : ''
   return {
     Host: host,
     Port: port,
     Username: username,
     RootPath: rootPath,
     HostKeyFingerprint: fingerprint,
+    AuthMethod: authMethod,
+    ...(privateKeyPath === '' ? {} : { PrivateKeyPath: privateKeyPath }),
   }
 }
 
@@ -113,6 +125,10 @@ function readProfiles(raw: unknown[]): StoredProfile[] | null {
     const protectedPassword =
       typeof record.ProtectedPassword === 'string' ? record.ProtectedPassword : ''
     const scheme = typeof record.PasswordScheme === 'string' ? record.PasswordScheme : undefined
+    const protectedPassphrase =
+      typeof record.ProtectedPassphrase === 'string' ? record.ProtectedPassphrase : ''
+    const passphraseScheme =
+      typeof record.PassphraseScheme === 'string' ? record.PassphraseScheme : undefined
     const lastConnectedAt =
       typeof record.LastConnectedAt === 'string' ? record.LastConnectedAt : undefined
     profiles.push({
@@ -123,6 +139,8 @@ function readProfiles(raw: unknown[]): StoredProfile[] | null {
       ...(encrypted === '' ? {} : { EncryptedPassword: encrypted }),
       ...(protectedPassword === '' ? {} : { ProtectedPassword: protectedPassword }),
       ...(scheme === undefined ? {} : { PasswordScheme: scheme }),
+      ...(protectedPassphrase === '' ? {} : { ProtectedPassphrase: protectedPassphrase }),
+      ...(passphraseScheme === undefined ? {} : { PassphraseScheme: passphraseScheme }),
       ...(lastConnectedAt === undefined ? {} : { LastConnectedAt: lastConnectedAt }),
     })
   }
@@ -180,6 +198,14 @@ async function summarize(io: SettingsIo, profile: StoredProfile): Promise<Server
   ) {
     hasSavedPassword = (await io.decrypt(profile.ProtectedPassword)) !== null
   }
+  let hasSavedPassphrase = false
+  if (
+    profile.PassphraseScheme === PASSWORD_SCHEME &&
+    profile.ProtectedPassphrase !== undefined &&
+    profile.ProtectedPassphrase !== ''
+  ) {
+    hasSavedPassphrase = (await io.decrypt(profile.ProtectedPassphrase)) !== null
+  }
   const hasLegacyPassword =
     !hasSavedPassword && profile.EncryptedPassword !== undefined && profile.EncryptedPassword !== ''
   return {
@@ -191,8 +217,13 @@ async function summarize(io: SettingsIo, profile: StoredProfile): Promise<Server
       username: profile.Connection.Username,
       rootPath: profile.Connection.RootPath,
       hostKeyFingerprint: profile.Connection.HostKeyFingerprint,
+      authMethod: profile.Connection.AuthMethod === 'privateKey' ? 'privateKey' : 'password',
+      ...(profile.Connection.PrivateKeyPath === undefined
+        ? {}
+        : { privateKeyPath: profile.Connection.PrivateKeyPath }),
     },
     hasSavedPassword,
+    hasSavedPassphrase,
     hasLegacyPassword,
     statusEnabled: profile.StatusEnabled !== false,
   }
@@ -260,12 +291,19 @@ function toStoredConnection(connection: ServersConnection): StoredConnection {
   if (!connection.hostKeyFingerprint.startsWith('SHA256:')) {
     throw new ServersSettingsError('CONFIG_INVALID')
   }
+  const authMethod = connection.authMethod === 'privateKey' ? 'privateKey' : 'password'
+  const privateKeyPath = authMethod === 'privateKey' ? (connection.privateKeyPath ?? '').trim() : ''
+  if (authMethod === 'privateKey' && privateKeyPath === '') {
+    throw new ServersSettingsError('PRIVATE_KEY_REQUIRED')
+  }
   return {
     Host: host,
     Port: connection.port,
     Username: username,
     RootPath: normalizeRootPath(connection.rootPath),
     HostKeyFingerprint: connection.hostKeyFingerprint,
+    AuthMethod: authMethod,
+    ...(privateKeyPath === '' ? {} : { PrivateKeyPath: privateKeyPath }),
   }
 }
 
@@ -285,9 +323,26 @@ async function resolveIncomingPassword(
   return ''
 }
 
+async function resolveIncomingPassphrase(
+  io: SettingsIo,
+  existing: StoredProfile | undefined,
+  input: ServersProfileSaveInput,
+): Promise<string> {
+  if (input.passphrase !== undefined && input.passphrase !== '') return input.passphrase
+  if (
+    existing?.PassphraseScheme === PASSWORD_SCHEME &&
+    existing.ProtectedPassphrase !== undefined &&
+    existing.ProtectedPassphrase !== ''
+  ) {
+    return (await io.decrypt(existing.ProtectedPassphrase)) ?? ''
+  }
+  return ''
+}
+
 /**
- * 构造保存后的文档：新建或更新配置；`rememberPassword` 为真时用注入的 encrypt 落 ProtectedPassword。
- * 旧版 DPAPI 字段不再写入，取消记住时把两种密文都清掉。写盘由调用方负责。
+ * 构造保存后的文档：新建或更新配置；`rememberPassword` 为真时用注入的 encrypt 落密文。
+ * 密码登录只写 ProtectedPassword，私钥登录只写 ProtectedPassphrase，切换方式会清掉另一侧；
+ * 旧版 DPAPI 字段不再写入。写盘由调用方负责。
  */
 export async function saveProfile(
   io: SettingsIo,
@@ -300,9 +355,13 @@ export async function saveProfile(
       ? undefined
       : document.Profiles.find((profile) => profile.Id === input.profileId)
 
-  const password = await resolveIncomingPassword(io, existing, input)
-  const remember = input.rememberPassword && password !== ''
-  const protectedPassword = remember ? ((await io.encrypt(password)) ?? '') : ''
+  const privateKeyAuth = connection.AuthMethod === 'privateKey'
+  const password = privateKeyAuth ? '' : await resolveIncomingPassword(io, existing, input)
+  const passphrase = privateKeyAuth ? await resolveIncomingPassphrase(io, existing, input) : ''
+  const rememberPassword = input.rememberPassword && password !== ''
+  const rememberPassphrase = input.rememberPassword && passphrase !== ''
+  const protectedPassword = rememberPassword ? ((await io.encrypt(password)) ?? '') : ''
+  const protectedPassphrase = rememberPassphrase ? ((await io.encrypt(passphrase)) ?? '') : ''
 
   const profile: StoredProfile = {
     Id: existing?.Id ?? randomUUID().replace(/-/g, ''),
@@ -318,6 +377,9 @@ export async function saveProfile(
     ...(protectedPassword === ''
       ? {}
       : { ProtectedPassword: protectedPassword, PasswordScheme: PASSWORD_SCHEME }),
+    ...(protectedPassphrase === ''
+      ? {}
+      : { ProtectedPassphrase: protectedPassphrase, PassphraseScheme: PASSWORD_SCHEME }),
   }
 
   const profiles =
@@ -355,22 +417,32 @@ export function withLastConnected(
   }
 }
 
-/** 连接时取密码：只有 safeStorage 密文能解出；旧 DPAPI 密文返回空串，由上层提示重输。 */
-export async function resolveProfilePassword(
+/** 连接时解析凭据：按认证方式只返回密码或口令，密文解不出时为空串由上层提示重输。 */
+export interface ProfileCredential {
+  readonly password: string
+  readonly passphrase: string
+}
+
+export async function resolveProfileCredential(
   io: SettingsIo,
   document: StoredSettings,
   profileId: string | null,
-): Promise<string> {
+): Promise<ProfileCredential> {
   const profile =
     profileId === null
       ? document.Profiles[0]
       : document.Profiles.find((item) => item.Id === profileId)
-  if (
-    profile === undefined ||
-    profile.PasswordScheme !== PASSWORD_SCHEME ||
-    profile.ProtectedPassword === undefined
-  ) {
-    return ''
+  if (profile === undefined) return { password: '', passphrase: '' }
+
+  if (profile.Connection.AuthMethod === 'privateKey') {
+    if (profile.PassphraseScheme !== PASSWORD_SCHEME || profile.ProtectedPassphrase === undefined) {
+      return { password: '', passphrase: '' }
+    }
+    return { password: '', passphrase: (await io.decrypt(profile.ProtectedPassphrase)) ?? '' }
   }
-  return (await io.decrypt(profile.ProtectedPassword)) ?? ''
+
+  if (profile.PasswordScheme !== PASSWORD_SCHEME || profile.ProtectedPassword === undefined) {
+    return { password: '', passphrase: '' }
+  }
+  return { password: (await io.decrypt(profile.ProtectedPassword)) ?? '', passphrase: '' }
 }

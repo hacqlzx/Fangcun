@@ -49,4 +49,12 @@ export const toolArt: Partial<Record<string, ToolArt>> = {
     palette: 'slate',
     svg: '<rect x="22" y="25" width="115" height="112" rx="8" fill="var(--art-paper)" stroke="var(--art-ink)"/><path d="M22 44h115M53 44v93" stroke="var(--art-ink)" opacity=".7"/><path d="M30 55h15m-15 11h11m-11 11h15m-15 11h10" stroke="var(--art-mid)" stroke-width="3"/><path d="M64 61h50" stroke="var(--art-deep)" stroke-width="4"/><path d="M64 75h61m-61 9h47" stroke="var(--art-ink)" stroke-width="2.5"/><rect x="63" y="94" width="63" height="30" rx="4" fill="var(--art-light)"/><path d="m75 102-5 6 5 6m16-12 5 6-5 6m-7-12-3 12" fill="none" stroke="var(--art-ink)" stroke-width="2"/><rect x="101" y="12" width="45" height="30" rx="6" fill="var(--art-deep)"/><path d="M108 33V21l6 7 6-7v12m6-6 5 5 5-5m-5-7v12" fill="none" stroke="var(--art-paper)" stroke-width="2"/>',
   },
+  vault: {
+    palette: 'slate',
+    svg: '<rect x="20" y="30" width="120" height="100" rx="10" fill="var(--art-paper)" stroke="var(--art-ink)" stroke-width="2.5"/><rect x="45" y="55" width="70" height="52" rx="6" fill="var(--art-light)" stroke="var(--art-ink)" stroke-width="2"/><circle cx="80" cy="78" r="10" fill="var(--art-deep)"/><path d="M80 88v9" stroke="var(--art-ink)" stroke-width="4"/><path d="M52 55V43a28 28 0 0 1 56 0v12" fill="none" stroke="var(--art-ink)" stroke-width="4"/><path d="M64 105h32" stroke="var(--art-mid)" stroke-width="3"/><path d="M30 45h9m-9 0v9M130 45h-9m9 0v9M30 115h9m-9 0v-9M130 115h-9m9 0v-9" fill="none" stroke="var(--art-mid)" stroke-width="2.4"/>',
+  },
+  imagegen: {
+    palette: 'sand',
+    svg: '<rect x="17" y="20" width="104" height="88" rx="9" fill="var(--art-paper)" stroke="var(--art-ink)" stroke-width="2.4"/><rect x="26" y="29" width="86" height="70" rx="4" fill="var(--art-light)"/><circle cx="95" cy="47" r="8" fill="var(--art-mid)"/><path d="M26 99 52 69l17 19 11-13 32 24Z" fill="var(--art-deep)"/><path d="M26 99 45 83l14 12 10-9 22 13Z" fill="var(--art-mid)"/><rect x="107" y="9" width="40" height="40" rx="10" fill="var(--art-ink)"/><path d="m127 18 2.9 7.4 7.4 2.9-7.4 2.9L127 38.6l-2.9-7.4-7.4-2.9 7.4-2.9Z" fill="var(--art-paper)"/><rect x="17" y="117" width="104" height="26" rx="13" fill="var(--art-paper)" stroke="var(--art-ink)" stroke-width="2.4"/><path d="M29 130h36" stroke="var(--art-mid)" stroke-width="3"/><circle cx="107" cy="130" r="7.5" fill="var(--art-ink)"/><path d="M104 130h6m-2.6-2.6 2.6 2.6-2.6 2.6" stroke="var(--art-paper)" fill="none" stroke-width="1.9"/>',
+  },
 }

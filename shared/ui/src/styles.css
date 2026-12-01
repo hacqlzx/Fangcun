@@ -1,3 +1,5 @@
+@import "./buttons.css";
+
 :root {
   color-scheme: light;
 
@@ -190,7 +192,7 @@ a {
   outline: 2px solid var(--fc-accent);
   outline-offset: 2px;
 }
-/* 细滚动条：悬停加深，不抢视觉。 */
+/* 细滚动条：默认透明，鼠标悬停可滚动区域时才出现，不抢视觉。 */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
@@ -201,6 +203,11 @@ a {
 ::-webkit-scrollbar-thumb {
   border: 3px solid transparent;
   border-radius: 999px;
+  background: transparent;
+  background-clip: content-box;
+}
+/* 悬停内容或滚动条本身都显示；滚动条槽位始终保留，出现时不挤动内容。 */
+:hover::-webkit-scrollbar-thumb {
   background: rgb(35 42 45 / 16%);
   background-clip: content-box;
 }
@@ -208,147 +215,13 @@ a {
   background: rgb(35 42 45 / 28%);
   background-clip: content-box;
 }
-html[data-theme='dark'] ::-webkit-scrollbar-thumb {
+html[data-theme='dark'] :hover::-webkit-scrollbar-thumb {
   background: rgb(255 255 255 / 14%);
   background-clip: content-box;
 }
 html[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
   background: rgb(255 255 255 / 24%);
   background-clip: content-box;
-}
-/* ---------- 按钮 ---------- */
-/* 基础按钮：功能包里的统一按钮，配色跟随强调色。 */
-.fc-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 11px;
-  border: 1px solid var(--fc-line);
-  border-radius: var(--fc-radius-control);
-  background: var(--fc-surface);
-  color: var(--fc-text);
-  font-size: 11.5px;
-  font-weight: 500;
-  white-space: nowrap;
-  transition:
-    background 0.14s var(--fc-ease),
-    border-color 0.14s var(--fc-ease),
-    color 0.14s var(--fc-ease);
-}
-.fc-button:hover:not(:disabled) {
-  background: var(--fc-hover);
-}
-.fc-button:disabled {
-  opacity: 0.45;
-}
-.fc-button-size-sm {
-  min-height: 28px;
-  padding: 0 9px;
-  font-size: 11px;
-}
-.fc-button-size-lg {
-  min-height: 34px;
-  padding: 0 13px;
-  font-size: 12.5px;
-}
-.fc-button-block {
-  width: 100%;
-}
-.fc-button-primary {
-  border-color: var(--fc-accent);
-  background: var(--fc-accent);
-  color: var(--fc-accent-ink);
-}
-.fc-button-primary:hover:not(:disabled) {
-  border-color: var(--fc-accent-hover);
-  background: var(--fc-accent-hover);
-}
-.fc-button-ghost {
-  border-color: transparent;
-  background: none;
-  color: var(--fc-muted);
-}
-.fc-button-ghost:hover:not(:disabled) {
-  background: var(--fc-hover);
-  color: var(--fc-text);
-}
-.fc-button-danger {
-  border-color: color-mix(in srgb, var(--fc-bad) 45%, var(--fc-line));
-  background: transparent;
-  color: var(--fc-bad);
-}
-.fc-button-danger:hover:not(:disabled) {
-  border-color: var(--fc-bad);
-  background: color-mix(in srgb, var(--fc-bad) 8%, var(--fc-surface));
-}
-.fc-button-link {
-  min-height: 0;
-  padding: 0;
-  border-color: transparent;
-  background: none;
-  color: var(--fc-accent);
-  font-size: inherit;
-}
-.fc-button-link:hover:not(:disabled) {
-  background: none;
-  text-decoration: underline;
-}
-/* 图标按钮：28 基准，sm 收进树行，lg 用于页面头部。 */
-.fc-icon-button {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--fc-radius-mark);
-  background: none;
-  color: var(--fc-muted);
-  cursor: pointer;
-  transition:
-    background 0.14s var(--fc-ease),
-    border-color 0.14s var(--fc-ease),
-    color 0.14s var(--fc-ease);
-}
-.fc-icon-button:hover:not(:disabled) {
-  background: var(--fc-hover);
-  color: var(--fc-text);
-}
-.fc-icon-button-size-sm {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-}
-.fc-icon-button-size-lg {
-  width: 32px;
-  height: 32px;
-}
-
-.fc-icon-button-outline {
-  border-color: var(--fc-line);
-  background: var(--fc-surface-2);
-}
-.fc-icon-button-outline:hover:not(:disabled) {
-  border-color: var(--fc-line-strong);
-  background: var(--fc-surface);
-}
-.fc-icon-button.is-active {
-  background: var(--fc-accent-soft);
-  color: var(--fc-accent);
-}
-.fc-icon-button.is-active:hover:not(:disabled) {
-  background: var(--fc-accent-soft);
-  color: var(--fc-accent);
-}
-.fc-icon-button-danger {
-  color: var(--fc-bad);
-}
-.fc-icon-button-danger:hover:not(:disabled) {
-  border-color: var(--fc-bad);
-  background: color-mix(in srgb, var(--fc-bad) 8%, var(--fc-surface));
 }
 /* 工具页统一页头。 */
 .fc-page-header {
@@ -381,11 +254,6 @@ html[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
   flex: none;
   align-items: center;
   gap: 8px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .fc-button {
-    transition: none;
-  }
 }
 /* ---------- 功能页共用控件 ---------- */
 .fc-panel {

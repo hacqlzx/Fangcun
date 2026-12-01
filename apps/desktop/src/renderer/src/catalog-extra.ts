@@ -59,17 +59,6 @@ export const extraTools = [
     tone: 'blue',
     order: 100,
   },
-  {
-    id: 'devtools',
-    name: '开发者工具',
-    desc: '格式化、编解码与文本处理',
-    icon: 'code',
-    group: 'develop',
-    keywords: '开发 格式化 编码 解码 文本 JSON',
-    palette: 'slate',
-    tone: 'slate',
-    order: 120,
-  },
 ] as const satisfies readonly ExtraTool[]
 
 export type ExtraToolId = (typeof extraTools)[number]['id']

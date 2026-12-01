@@ -16,9 +16,13 @@ import {
   serversEntrySchema,
   serversListInputSchema,
   serversListResultSchema,
+  serversLogInputSchema,
+  serversLogResultSchema,
   serversMkdirInputSchema,
   serversOk,
   serversOutcomeSchema,
+  serversPickPrivateKeyResultSchema,
+  serversPickPrivateKeySchema,
   serversPickSaveInputSchema,
   serversPickSaveResultSchema,
   serversPickUploadResultSchema,
@@ -163,6 +167,13 @@ export async function registerServersFeature(
   )
 
   handle(
+    serversChannels.pickPrivateKey,
+    serversPickPrivateKeySchema,
+    serversOutcomeSchema(serversPickPrivateKeyResultSchema),
+    () => service.pickPrivateKey(),
+  )
+
+  handle(
     serversChannels.pickSaveTarget,
     serversPickSaveInputSchema,
     serversOutcomeSchema(serversPickSaveResultSchema),
@@ -194,6 +205,13 @@ export async function registerServersFeature(
       service.setOverviewActive(serverId, active)
       return { ok: true as const }
     },
+  )
+
+  handle(
+    serversChannels.logFetch,
+    serversLogInputSchema,
+    serversOutcomeSchema(serversLogResultSchema),
+    ({ source, lines }) => service.fetchLog(source, lines),
   )
 
   return {

@@ -1,7 +1,7 @@
 /** 服务器页的三块侧板：连接设置、文本预览与新建文件夹。 */
 
 import type { ServersPreviewResult, ServersProfileSummary } from '@fangcun/contracts'
-import { Button, Checkbox, Field, Input, SidePanel } from '@fangcun/ui'
+import { Button, Checkbox, Field, Icon, Input, Segmented, SidePanel } from '@fangcun/ui'
 import { formatBytes } from '../format'
 import type { SettingsDraft } from '../settings'
 
@@ -12,6 +12,7 @@ interface ServersSettingsPanelProps {
   readonly busy: boolean
   readonly onClose: () => void
   readonly onChange: (patch: Partial<SettingsDraft>) => void
+  readonly onPickKey: () => void
   readonly onSave: (connectAfterSave: boolean) => void
   readonly onNew: () => void
   readonly onRemove: () => void
@@ -24,10 +25,12 @@ export function ServersSettingsPanel({
   busy,
   onClose,
   onChange,
+  onPickKey,
   onSave,
   onNew,
   onRemove,
 }: ServersSettingsPanelProps) {
+  const privateKeyAuth = draft?.authMethod === 'privateKey'
   return (
     <SidePanel open={open} title="服务器设置" onClose={onClose}>
       {draft === null ? null : (
@@ -74,25 +77,72 @@ export function ServersSettingsPanel({
               onChange={(event) => onChange({ fingerprint: event.target.value })}
             />
           </Field>
-          <Field
-            label="密码"
-            hint={
-              draftProfile?.hasLegacyPassword === true
-                ? '旧版保存的密码无法在新版本解密，请重新输入。'
-                : draftProfile?.hasSavedPassword === true
-                  ? '已保存密码，留空表示沿用。'
-                  : undefined
-            }
-          >
-            <Input
-              type="password"
-              autoComplete="off"
-              value={draft.password}
-              onChange={(event) => onChange({ password: event.target.value })}
+          <Field label="认证方式">
+            <Segmented
+              ariaLabel="认证方式"
+              value={draft.authMethod}
+              onChange={(authMethod) => onChange({ authMethod })}
+              options={[
+                { value: 'password', label: '密码' },
+                { value: 'privateKey', label: '私钥' },
+              ]}
             />
           </Field>
+          {privateKeyAuth ? (
+            <>
+              <Field
+                label="私钥文件"
+                hint="支持 OpenSSH / PEM 私钥；文件只在本机读取，不经过网络。"
+              >
+                <div className="files-key-row">
+                  <Input
+                    value={draft.privateKeyPath}
+                    placeholder="C:\Users\你\.ssh\id_ed25519"
+                    onChange={(event) => onChange({ privateKeyPath: event.target.value })}
+                  />
+                  <Button onClick={onPickKey} disabled={busy}>
+                    <Icon name="folder" size={16} />
+                    选择文件
+                  </Button>
+                </div>
+              </Field>
+              <Field
+                label="私钥口令"
+                hint={
+                  draftProfile?.hasSavedPassphrase === true
+                    ? '已保存口令，留空表示沿用；未加密私钥无需填写。'
+                    : '私钥未加密时留空。'
+                }
+              >
+                <Input
+                  type="password"
+                  autoComplete="off"
+                  value={draft.passphrase}
+                  onChange={(event) => onChange({ passphrase: event.target.value })}
+                />
+              </Field>
+            </>
+          ) : (
+            <Field
+              label="密码"
+              hint={
+                draftProfile?.hasLegacyPassword === true
+                  ? '旧版保存的密码无法在新版本解密，请重新输入。'
+                  : draftProfile?.hasSavedPassword === true
+                    ? '已保存密码，留空表示沿用。'
+                    : undefined
+              }
+            >
+              <Input
+                type="password"
+                autoComplete="off"
+                value={draft.password}
+                onChange={(event) => onChange({ password: event.target.value })}
+              />
+            </Field>
+          )}
           <Checkbox
-            label="记住密码"
+            label={privateKeyAuth ? '记住私钥口令' : '记住密码'}
             checked={draft.remember}
             onChange={(event) => onChange({ remember: event.target.checked })}
           />
@@ -106,24 +156,28 @@ export function ServersSettingsPanel({
           </p>
           <div className="files-settings-actions">
             <Button variant="primary" onClick={() => onSave(true)} disabled={busy}>
+              <Icon name="plug" size={16} />
               保存并连接
             </Button>
             <Button onClick={() => onSave(false)} disabled={busy}>
+              <Icon name="save" size={16} />
               仅保存
             </Button>
             {draft.profileId === null ? null : (
               <Button onClick={onNew} disabled={busy}>
+                <Icon name="plus" size={16} />
                 新建服务器
               </Button>
             )}
             {draft.profileId === null ? null : (
               <Button onClick={onRemove} disabled={busy}>
+                <Icon name="trash" size={16} />
                 删除服务器
               </Button>
             )}
           </div>
           <p className="files-hint">
-            密码只在主进程内使用；配置保存在本机，删除服务器不会删除远端文件。
+            密码与私钥口令只在主进程内使用；配置保存在本机，删除服务器不会删除远端文件。
           </p>
         </div>
       )}
@@ -180,6 +234,7 @@ export function MkdirPanel({ open, name, onNameChange, onCreate, onClose }: Mkdi
         </Field>
         <div className="files-settings-actions">
           <Button variant="primary" onClick={onCreate}>
+            <Icon name="folderPlus" size={16} />
             创建
           </Button>
         </div>

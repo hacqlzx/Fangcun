@@ -23,6 +23,7 @@ export const imagegenChannels = {
   revealImage: 'imagegen:reveal-image',
   openDir: 'imagegen:open-dir',
   clipboard: 'imagegen:clipboard',
+  referenceLoad: 'imagegen:reference-load',
 } as const
 
 /** 参考图：渲染层读取后以 base64 传给主进程，由主进程组 multipart。 */
@@ -84,6 +85,8 @@ export const imagegenGenerateInputSchema = z.object({
   size: z.string().trim().max(32),
   quality: z.string().trim().max(32),
   background: z.boolean(),
+  /** 仅用于历史复现：下次编辑尺寸时是否继续按 16 的倍数对齐。 */
+  align16: z.boolean(),
   count: z.number().int().min(1).max(IMAGEGEN_MAX_COUNT),
   references: z.array(imagegenReferenceSchema).max(IMAGEGEN_MAX_REFERENCES),
 })
@@ -96,6 +99,15 @@ export const imagegenImageSchema = z.object({
 })
 export type ImagegenImage = z.infer<typeof imagegenImageSchema>
 
+/** 历史里保存的参考图；图片文件随生成目录落盘，页面只拿协议地址。 */
+export const imagegenGenerationReferenceSchema = z.object({
+  index: z.number().int().nonnegative(),
+  name: z.string(),
+  mime: z.string(),
+  url: z.string(),
+})
+export type ImagegenGenerationReference = z.infer<typeof imagegenGenerationReferenceSchema>
+
 export const imagegenGenerationSchema = z.object({
   id: z.string(),
   prompt: z.string(),
@@ -103,7 +115,16 @@ export const imagegenGenerationSchema = z.object({
   model: z.string(),
   size: z.string(),
   quality: z.string(),
+  /** 本次是否请求透明背景。 */
+  background: z.boolean(),
+  /** 修改 W/H 时是否按 16 的倍数对齐；复用参数时一并恢复。 */
+  align16: z.boolean(),
+  /** 服务端实际返回的张数。 */
   count: z.number().int().nonnegative(),
+  /** 用户请求的张数；服务端少返回时与 count 不同。 */
+  requestedCount: z.number().int().positive(),
+  /** 本次使用的参考图；旧记录没有该字段时为空数组。 */
+  references: z.array(imagegenGenerationReferenceSchema),
   /** 服务端返回耗时；旧历史没有该字段时为 null。 */
   latencyMs: z.number().nonnegative().nullable(),
   createdAt: z.string(),
@@ -195,6 +216,11 @@ export const imagegenRemoveManyInputSchema = z.object({
 
 /** 剪贴板图片：主进程读取后以 PNG base64 返回，不落盘。 */
 export const imagegenClipboardSchema = z.object({
+  image: imagegenReferenceSchema.nullable(),
+})
+
+/** 读取历史参考图：复用参数时按需把文件转回 base64。 */
+export const imagegenReferenceLoadSchema = z.object({
   image: imagegenReferenceSchema.nullable(),
 })
 

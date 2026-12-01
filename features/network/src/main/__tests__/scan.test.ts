@@ -220,6 +220,34 @@ describe('NetworkService', () => {
     expect(result.value.devices[2]?.role).toBe('computer')
   })
 
+  it('仅 ARP 邻居表命中的设备也算在线，网段外的条目忽略', async () => {
+    const service = new NetworkService({
+      listInterfaces: () => interfaces,
+      readRoute: async () => ({ gateway: '192.168.1.1', interfaceAddress: '192.168.1.23' }),
+      readArp: async () => ({
+        '192.168.1.4': '72:DD:58:89:58:23',
+        '100.82.160.65': 'AA:BB:CC:DD:EE:01',
+      }),
+      hostname: () => 'DESKTOP-TEST',
+      reverse: async (ip) => (ip === '192.168.1.4' ? 'PLA-AL10' : null),
+      probe: async () => ({ alive: false, latencyMs: null, openPorts: [] }),
+    })
+
+    const result = await service.scan(null)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+
+    expect(result.value.devices.map((device) => device.ip)).toEqual(['192.168.1.4'])
+    expect(result.value.devices[0]).toMatchObject({
+      mac: '72:DD:58:89:58:23',
+      hostname: 'PLA-AL10',
+      latencyMs: null,
+      openPorts: [],
+      role: 'unknown',
+      isSelf: false,
+    })
+  })
+
   it('按本机地址选择扫描目标', async () => {
     const service = new NetworkService({
       listInterfaces: () => [

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>方寸 · 设计语言</title>
+<link rel="stylesheet" href="../../shared/ui/src/styles.css">
 <style>
 /* ============================================================
    方寸设计语言
@@ -123,8 +124,9 @@ html[data-theme='dark'] {
 }
 
 * { box-sizing: border-box; }
-html, body { min-height: 100%; }
+html, body { height: auto; min-height: 100%; }
 body {
+  user-select: auto;
   margin: 0;
   background: var(--bg);
   color: var(--ink);
@@ -395,18 +397,6 @@ html[data-theme='dark'] ::-webkit-scrollbar-thumb { background: rgb(255 255 255 
 .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
 .btn.ghost:hover { background: var(--hover); color: var(--ink); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
-.icon-btn {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  background: var(--surface);
-  color: var(--muted);
-}
-.icon-btn:hover { border-color: var(--line-strong); color: var(--ink); }
-.icon-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .search-demo { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); color: var(--sub); font-size: 11px; }
 .search-demo svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .search-demo input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 11px; }
@@ -778,15 +768,16 @@ html[data-theme='dark'] ::-webkit-scrollbar-thumb { background: rgb(255 255 255 
 
       <div class="component-grid" style="margin-top:14px">
         <article class="demo">
-          <div class="demo-head"><h3>按钮</h3><span>height 32</span></div>
+          <div class="demo-head"><h3>按钮</h3><span>28 / 32 / 40 px</span></div>
           <div class="demo-row">
-            <button class="btn primary" type="button">保存并连接</button>
-            <button class="btn" type="button">仅保存</button>
-            <button class="btn ghost" type="button">取消</button>
-            <button class="btn danger" type="button">删除</button>
-            <button class="btn link" type="button">下载</button>
-            <button class="btn" type="button" disabled>不可用</button>
+            <button class="fc-button fc-button-primary" type="button">保存并连接</button>
+            <button class="fc-button fc-button-secondary" type="button">仅保存</button>
+            <button class="fc-button fc-button-ghost" type="button">取消</button>
+            <button class="fc-button fc-button-danger" type="button">删除</button>
+            <button class="fc-button fc-button-link" type="button">下载</button>
+            <button class="fc-button fc-button-secondary" type="button" disabled>不可用</button>
           </div>
+          <p class="demo-note"><a href="按钮系统.html">查看按钮尺寸、状态与可点击样例</a></p>
         </article>
 
         <article class="demo">
@@ -805,10 +796,10 @@ html[data-theme='dark'] ::-webkit-scrollbar-thumb { background: rgb(255 255 255 
         </article>
 
         <article class="demo">
-          <div class="demo-head"><h3>图标按钮 / 状态</h3><span>28–30</span></div>
+          <div class="demo-head"><h3>图标按钮 / 状态</h3><span>24 / 28 / 32 px</span></div>
           <div class="demo-row">
-            <button class="icon-btn" type="button" aria-label="刷新"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>
-            <button class="icon-btn" type="button" aria-label="设置"><svg viewBox="0 0 24 24"><path d="M4 7h8m4 0h4M4 17h4m4 0h8"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+            <button class="fc-icon-button fc-icon-button-outline" type="button" aria-label="刷新"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4.5V10h-5.5M4 19.5V14h5.5"/><path d="M19.5 10A7.8 7.8 0 0 0 6 6.5L4 9m16 6-2 2.5A7.8 7.8 0 0 1 4.5 14"/></svg></button>
+            <button class="fc-icon-button fc-icon-button-outline" type="button" aria-label="设置"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h7m6 0h3M4 16.5h3m6 0h7"/><circle cx="14" cy="7.5" r="3"/><circle cx="10" cy="16.5" r="3"/></svg></button>
             <span class="status"><i></i>在线</span>
             <span class="status warn"><i></i>等待连接</span>
             <span class="status muted"><i></i>未启动</span>
@@ -1046,10 +1037,10 @@ html[data-theme='dark'] ::-webkit-scrollbar-thumb { background: rgb(255 255 255 
     <section id="a11y">
       <div class="section-head"><h2>无障碍</h2><span>09</span></div>
       <div class="stack-list">
-        <div class="stack-item"><div><strong>焦点可见</strong><code>2px pine</code></div><p>所有可交互元素获得 2px 松绿焦点环，偏移 2px；不要用 outline: none。</p></div>
+        <div class="stack-item"><div><strong>焦点可见</strong><code>2px pine</code></div><p>所有可交互元素获得 2px 松绿焦点环，默认偏移 2px，按钮偏移 3px。</p></div>
         <div class="stack-item"><div><strong>键盘</strong><code>Ctrl K / Esc / Enter</code></div><p>搜索聚焦、关闭浮层、确认操作；侧板打开时 Esc 关闭，关闭后焦点回到触发按钮。</p></div>
         <div class="stack-item"><div><strong>状态不只靠颜色</strong><code>dot + text</code></div><p>在线 / 等待 / 错误都配文字；开关与分段使用 aria-pressed，收起状态不隐藏主操作。</p></div>
-        <div class="stack-item"><div><strong>尺寸</strong><code>28 / 34</code></div><p>图标按钮至少 28px，主要控件 34px；高密度下不缩小可点击区域。</p></div>
+        <div class="stack-item"><div><strong>尺寸</strong><code>24 / 28 / 32 / 40</code></div><p>独立图标按钮默认占位 28px，常规文字按钮 32px，重点操作用 40px。</p></div>
       </div>
     </section>
 

@@ -28,7 +28,6 @@ const netdev = `Inter-|   Receive                                               
 const raw = {
   stat,
   meminfo,
-  loadavg: '0.42 0.38 0.31 1/128 4242',
   uptime: '987654.00 1234.00',
   netdev,
   osRelease: 'PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"\nNAME="Debian GNU/Linux"',
@@ -39,7 +38,7 @@ const raw = {
 }
 
 describe('状态解析', () => {
-  it('内存与负载读取', () => {
+  it('内存与运行时间读取', () => {
     const memory = parseMeminfo(meminfo)
     expect(memory.totalBytes).toBe(16384000 * 1024)
     expect(memory.usedBytes).toBe((16384000 - 8192000) * 1024)

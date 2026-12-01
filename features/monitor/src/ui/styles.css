@@ -1,0 +1,717 @@
+/* 系统监控页：指标卡、趋势、进程与设置抽屉；全部使用共享设计令牌。 */
+.monitor-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.monitor-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 2px;
+}
+
+.monitor-live {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--fc-line);
+  border-radius: 999px;
+  background: var(--fc-surface);
+  color: var(--fc-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.monitor-live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fc-good);
+  animation: monitor-pulse 2.4s var(--fc-ease) infinite;
+}
+
+@keyframes monitor-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--fc-good) 45%, transparent);
+  }
+
+  50% {
+    box-shadow: 0 0 0 4px transparent;
+  }
+}
+
+.monitor-host {
+  overflow: hidden;
+  color: var(--fc-sub);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.monitor-grow {
+  flex: 1;
+}
+
+.monitor-banner {
+  flex: none;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--fc-warn) 30%, var(--fc-line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--fc-warn) 7%, var(--fc-surface));
+  color: var(--fc-warn);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.monitor-banner.is-error {
+  border-color: color-mix(in srgb, var(--fc-bad) 32%, var(--fc-line));
+  background: color-mix(in srgb, var(--fc-bad) 7%, var(--fc-surface));
+  color: var(--fc-bad);
+}
+
+/* ---------- 指标卡 ---------- */
+.monitor-cards {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.monitor-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-bottom: 8px;
+  overflow: hidden;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  box-shadow: var(--fc-shadow);
+}
+
+.monitor-metric .fc-stat {
+  padding: 12px 14px 6px;
+  border: 0;
+  background: transparent;
+}
+
+.monitor-metric .fc-stat-value {
+  font-size: 24px;
+}
+
+.monitor-metric-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.monitor-metric-label svg {
+  color: var(--fc-sub);
+}
+
+.monitor-spark {
+  display: block;
+  width: 100%;
+  height: 30px;
+  color: var(--fc-accent);
+}
+
+.monitor-metric-disk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding: 0 14px;
+  color: var(--fc-sub);
+  font-size: 10.5px;
+}
+
+/* ---------- 主区 ---------- */
+.monitor-grid {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  gap: 12px;
+}
+
+.monitor-main,
+.monitor-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.monitor-trend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.monitor-trend-chart {
+  display: block;
+  width: 100%;
+  height: 168px;
+}
+
+.monitor-trend-grid {
+  stroke: var(--fc-line-soft);
+  stroke-dasharray: 3 4;
+  stroke-width: 1;
+}
+
+.monitor-trend-line {
+  fill: none;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.monitor-trend-line.is-cpu {
+  stroke: var(--fc-accent);
+}
+
+.monitor-trend-line.is-memory {
+  stroke: var(--fc-tone-blue);
+}
+
+.monitor-trend-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--fc-sub);
+  font-size: 11px;
+}
+
+.monitor-trend-legend .is-cpu::before,
+.monitor-trend-legend .is-memory::before {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 2px;
+  content: '';
+}
+
+.monitor-trend-legend .is-cpu::before {
+  background: var(--fc-accent);
+}
+
+.monitor-trend-legend .is-memory::before {
+  background: var(--fc-tone-blue);
+}
+
+.monitor-trend-time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.monitor-trend-note {
+  margin: 0;
+  color: var(--fc-sub);
+  font-size: 11px;
+}
+
+/* ---------- 进程 ---------- */
+.monitor-proc-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.monitor-proc-name i {
+  display: grid;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 6px;
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.monitor-proc-name i.is-sage {
+  background: var(--fc-tone-sage-soft);
+  color: var(--fc-tone-sage);
+}
+
+.monitor-proc-name i.is-blue {
+  background: var(--fc-tone-blue-soft);
+  color: var(--fc-tone-blue);
+}
+
+.monitor-proc-name i.is-sand {
+  background: var(--fc-tone-sand-soft);
+  color: var(--fc-tone-sand);
+}
+
+.monitor-proc-name i.is-slate {
+  background: var(--fc-tone-slate-soft);
+  color: var(--fc-tone-slate);
+}
+
+.monitor-proc-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.monitor-proc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+}
+
+.monitor-proc-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.monitor-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius-control);
+  background: var(--fc-surface-2);
+  color: var(--fc-sub);
+}
+
+.monitor-search:focus-within {
+  border-color: var(--fc-accent);
+}
+
+.monitor-search input {
+  width: 170px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--fc-text);
+  font: inherit;
+}
+
+.monitor-proc-count {
+  color: var(--fc-sub);
+  font-size: 11px;
+}
+
+.monitor-proc-list .fc-table {
+  flex: 1;
+  min-height: 0;
+}
+
+/* 进程列表比默认侧栏宽：六列都要能看清。 */
+.fc-side-panel:has(.monitor-proc-list) {
+  width: min(620px, 100vw);
+}
+
+.fc-side-panel-body:has(.monitor-proc-list) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* ---------- 侧栏卡片 ---------- */
+.monitor-gpu {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--fc-line-soft);
+}
+
+.monitor-gpu-icon {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--fc-tone-blue-soft);
+  color: var(--fc-tone-blue);
+}
+
+.monitor-gpu-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.monitor-gpu-copy strong {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.monitor-gpu-copy em {
+  overflow: hidden;
+  color: var(--fc-sub);
+  font-size: 10.5px;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.monitor-gpu-value {
+  font-family: var(--fc-font-display);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.monitor-gpu-value.is-warn {
+  color: var(--fc-warn);
+}
+
+.monitor-gpu-value.is-bad {
+  color: var(--fc-bad);
+}
+
+.monitor-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.monitor-rows div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11.5px;
+}
+
+.monitor-rows span {
+  color: var(--fc-sub);
+}
+
+.monitor-rows strong {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.monitor-disks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.monitor-disk-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+}
+
+.monitor-meter {
+  height: 5px;
+  margin: 5px 0 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--fc-line-soft);
+}
+
+.monitor-meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--fc-accent);
+}
+
+.monitor-meter i.is-warn {
+  background: var(--fc-warn);
+}
+
+.monitor-meter i.is-bad {
+  background: var(--fc-bad);
+}
+
+.monitor-disk em {
+  color: var(--fc-sub);
+  font-size: 10.5px;
+  font-style: normal;
+}
+
+.monitor-net-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.monitor-net-icon {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--fc-tone-sage-soft);
+  color: var(--fc-tone-sage);
+}
+
+.monitor-net-head div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.monitor-net-head strong {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.monitor-net-head em {
+  color: var(--fc-sub);
+  font-size: 10.5px;
+  font-style: normal;
+}
+
+.monitor-net-rates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.monitor-net-rates div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--fc-surface-2);
+}
+
+.monitor-net-rates span {
+  color: var(--fc-sub);
+  font-size: 10.5px;
+}
+
+.monitor-net-rates strong {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.monitor-muted {
+  color: var(--fc-sub);
+  font-size: 11.5px;
+}
+
+/* ---------- 设置 ---------- */
+.monitor-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-bottom: 8px;
+}
+
+.monitor-settings-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--fc-line-soft);
+}
+
+.monitor-sec-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.monitor-sec-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.monitor-sec-head span {
+  color: var(--fc-sub);
+  font-size: 11px;
+}
+
+.monitor-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.monitor-field-label {
+  color: var(--fc-text);
+  font-size: 12px;
+}
+
+.monitor-field-note {
+  margin: 0;
+  color: var(--fc-sub);
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+
+.monitor-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.monitor-switch-row strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.monitor-switch-row em {
+  display: block;
+  margin-top: 2px;
+  color: var(--fc-sub);
+  font-size: 10.5px;
+  font-style: normal;
+}
+
+.monitor-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.monitor-stat-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--fc-line);
+  border-radius: 8px;
+  background: var(--fc-surface-2);
+  font-size: 11.5px;
+}
+
+.monitor-range {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.monitor-range input {
+  flex: 1;
+  accent-color: var(--fc-accent);
+}
+
+.monitor-range em {
+  width: 40px;
+  color: var(--fc-sub);
+  font-size: 11px;
+  font-style: normal;
+  text-align: right;
+}
+
+.monitor-color {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.monitor-color input[type='color'] {
+  width: 34px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--fc-line);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.monitor-color em {
+  color: var(--fc-sub);
+  font-size: 10.5px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.monitor-cap-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+}
+
+.monitor-cap {
+  color: var(--fc-sub);
+  font-size: 11px;
+}
+
+.monitor-cap.is-on {
+  color: var(--fc-good);
+}
+
+.monitor-toast {
+  position: fixed;
+  z-index: 90;
+  top: 154px;
+  left: 50%;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--fc-toast-bg);
+  color: var(--fc-toast-ink);
+  font-size: 12px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 25%);
+  transform: translateX(-50%);
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 1180px) {
+  .monitor-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .monitor-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .monitor-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+@media (max-width: 820px) {
+  .monitor-host {
+    display: none;
+  }
+
+  .monitor-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .monitor-live i {
+    animation: none;
+  }
+}
+

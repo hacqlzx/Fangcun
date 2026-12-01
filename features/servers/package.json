@@ -16,7 +16,7 @@
     "name": "服务器",
     "desc": "多台服务器的状态与文件",
     "group": "devices",
-    "keywords": "服务器 状态 CPU 内存 磁盘 负载 SFTP SSH NAS 远程 文件 上传 下载 树莓派",
+    "keywords": "服务器 状态 CPU 内存 磁盘 日志 SFTP SSH NAS 远程 文件 上传 下载 树莓派",
     "icon": "server",
     "palette": "sand",
     "tone": "sand",

@@ -16,6 +16,7 @@ import {
   imagegenImageInputSchema,
   imagegenOutcomeSchema,
   imagegenPickDirectorySchema,
+  imagegenReferenceLoadSchema,
   imagegenRemoveManyInputSchema,
   imagegenVoidOutcomeSchema,
 } from '@fangcun/contracts'
@@ -32,7 +33,13 @@ import { imageEntryOf, imageGateOf } from './ai'
 import { Composer } from './Composer'
 import { HistoryPanel } from './HistoryPanel'
 import { Lightbox } from './Lightbox'
-import { configKeyOf, type ImagegenParams, paramsFromConfig, sizeOfParams } from './params'
+import {
+  configKeyOf,
+  type ImagegenParams,
+  paramsFromConfig,
+  paramsFromGeneration,
+  sizeOfParams,
+} from './params'
 import { ResultPanel } from './ResultPanel'
 import { useAiConfig } from './use-ai-config'
 
@@ -188,10 +195,13 @@ export function ImagegenPage(_props: FeaturePageProps) {
   useEffect(() => {
     if (preview === null) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setPreview(null)
+      if (event.key !== 'Escape') return
+      // 用捕获阶段先于应用层的「Esc 回工作台」监听，否则关大图时会连带退出整个生图页。
+      event.preventDefault()
+      setPreview(null)
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [preview])
 
   const updateParams = useCallback((patch: Partial<ImagegenParams>) => {
@@ -233,6 +243,7 @@ export function ImagegenPage(_props: FeaturePageProps) {
           size: sizeOfParams(params),
           quality: params.quality,
           background: params.background,
+          align16: params.align16,
           count: params.count,
           references: [...references],
         },
@@ -421,6 +432,42 @@ export function ImagegenPage(_props: FeaturePageProps) {
     document.getElementById('imagegen-prompt')?.focus()
   }, [])
 
+  /** 从历史恢复提示词、参数与参考图；参考图按需从主进程读回 base64。 */
+  const reuseGeneration = useCallback(async (item: ImagegenGeneration) => {
+    setPrompt(item.prompt)
+    setParams(paramsFromGeneration(item))
+    setPromptLibraryOpen(false)
+    setError(null)
+    if (item.references.length === 0) {
+      setReferences([])
+      setNotice('已填入历史提示词与参数。')
+      return
+    }
+    try {
+      const loaded = await Promise.all(
+        item.references.map((reference) =>
+          call(
+            imagegenChannels.referenceLoad,
+            {
+              request: imagegenImageInputSchema,
+              response: imagegenReferenceLoadSchema,
+            },
+            { id: item.id, index: reference.index },
+          ),
+        ),
+      )
+      const images = loaded.flatMap((result) => (result.image === null ? [] : [result.image]))
+      setReferences(images)
+      setNotice(
+        images.length < item.references.length
+          ? `已填入历史提示词与参数；${item.references.length - images.length} 张参考图已不可用。`
+          : `已填入历史提示词、参数与 ${images.length} 张参考图。`,
+      )
+    } catch (reason) {
+      setError(messageOf(reason))
+    }
+  }, [])
+
   const selectedItem = history.find((item) => item.id === selectedId) ?? null
 
   return (
@@ -469,6 +516,7 @@ export function ImagegenPage(_props: FeaturePageProps) {
         onPreview={(item, index) => setPreview({ item, index })}
         onOpenFile={(item, index) => void openFile(item, index)}
         onReveal={(item, index) => void reveal(item, index)}
+        onReuse={(item) => void reuseGeneration(item)}
         onChangeDir={() => void pickDirectory()}
       />
 

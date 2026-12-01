@@ -3,7 +3,7 @@
 import type { ImagegenGeneration } from '@fangcun/contracts'
 import { Button } from '@fangcun/ui'
 import { ImagegenIcon } from './icons'
-import { qualityText, sizeText } from './options'
+import { formatDuration, formatTime, qualityText, sizeText } from './options'
 
 export interface ResultPanelProps {
   readonly item: ImagegenGeneration | null
@@ -11,6 +11,7 @@ export interface ResultPanelProps {
   readonly onPreview: (item: ImagegenGeneration, index: number) => void
   readonly onOpenFile: (item: ImagegenGeneration, index: number) => void
   readonly onReveal: (item: ImagegenGeneration, index: number) => void
+  readonly onReuse: (item: ImagegenGeneration) => void
   readonly onChangeDir: () => void
 }
 
@@ -21,6 +22,7 @@ export function ResultPanel({
   onPreview,
   onOpenFile,
   onReveal,
+  onReuse,
   onChangeDir,
 }: ResultPanelProps) {
   return (
@@ -37,6 +39,10 @@ export function ResultPanel({
         <div className="imagegen-result-actions">
           {item !== null ? (
             <>
+              <Button size="sm" variant="ghost" onClick={() => onReuse(item)} disabled={busy}>
+                <ImagegenIcon name="clipboard" />
+                复用参数
+              </Button>
               <Button size="sm" variant="ghost" onClick={() => onReveal(item, 0)}>
                 <ImagegenIcon name="folder" />
                 所在文件夹
@@ -69,6 +75,55 @@ export function ResultPanel({
           </div>
         ) : (
           <>
+            <div className="imagegen-result-detail">
+              <p className="imagegen-result-prompt">{item.prompt}</p>
+              {item.revisedPrompt !== null && item.revisedPrompt !== item.prompt ? (
+                <p className="imagegen-result-revised">服务端改写：{item.revisedPrompt}</p>
+              ) : null}
+              <div className="imagegen-result-facts">
+                <span>
+                  模型 <b>{item.model || '未记录'}</b>
+                </span>
+                <span>
+                  尺寸 <b>{sizeText(item.size)}</b>
+                </span>
+                <span>
+                  质量 <b>{qualityText(item.quality)}</b>
+                </span>
+                <span>
+                  背景 <b>{item.background ? '透明' : '不透明'}</b>
+                </span>
+                <span>
+                  张数 <b>{item.count}</b>
+                  {item.count < item.requestedCount ? `（请求 ${item.requestedCount}）` : ''}
+                </span>
+                <span>
+                  耗时 <b>{formatDuration(item.latencyMs)}</b>
+                </span>
+                <span>
+                  时间 <b>{formatTime(item.createdAt)}</b>
+                </span>
+              </div>
+              {item.references.length > 0 ? (
+                <div className="imagegen-result-refs">
+                  <span className="imagegen-result-refs-title">
+                    参考图 {item.references.length}
+                  </span>
+                  <div className="imagegen-result-refs-list">
+                    {item.references.map((reference) => (
+                      <figure className="imagegen-result-ref" key={reference.index}>
+                        <img
+                          src={reference.url}
+                          alt={reference.name}
+                          title={reference.name}
+                          loading="lazy"
+                        />
+                      </figure>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
             <div className={`imagegen-result-grid is-count-${Math.min(item.images.length, 4)}`}>
               {item.images.map((image) => (
                 <button

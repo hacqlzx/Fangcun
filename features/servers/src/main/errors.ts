@@ -57,6 +57,12 @@ export function mapSshError(error: unknown): ServersOperationError {
   if (/fingerprint|host verification/i.test(message)) {
     return new ServersOperationError('HOST_KEY_MISMATCH')
   }
+  if (/no passphrase given|bad passphrase|incorrect passphrase/i.test(message)) {
+    return new ServersOperationError('PRIVATE_KEY_PASSPHRASE_REQUIRED')
+  }
+  if (/cannot parse privatekey|unsupported key format|invalid private key/i.test(message)) {
+    return new ServersOperationError('PRIVATE_KEY_INVALID')
+  }
   if (/all configured authentication methods failed|authentication/i.test(message)) {
     return new ServersOperationError('AUTH_FAILED')
   }

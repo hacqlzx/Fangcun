@@ -5,6 +5,8 @@ import {
   type FeaturePageProps,
   type ServersConnection,
   type ServersEntry,
+  type ServersLogLineLimit,
+  type ServersLogSource,
   type ServersMetricSnapshot,
   type ServersPreviewResult,
   type ServersProfilesView,
@@ -24,6 +26,8 @@ import {
   serversListResultSchema,
   serversMkdirInputSchema,
   serversOutcomeSchema,
+  serversPickPrivateKeyResultSchema,
+  serversPickPrivateKeySchema,
   serversPickSaveInputSchema,
   serversPickSaveResultSchema,
   serversPickUploadResultSchema,
@@ -46,17 +50,19 @@ import {
   serversVoidOutcomeSchema,
 } from '@fangcun/contracts'
 import { call, listen } from '@fangcun/ipc/renderer'
-import { Button, Status, type TableColumn, Tabs } from '@fangcun/ui'
+import { Button, Icon, Status, type TableColumn, Tabs } from '@fangcun/ui'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ServersFilesView } from './components/files'
+import { ServersLogsView } from './components/logs'
 import { ServersOverview } from './components/overview'
 import { MkdirPanel, PreviewPanel, ServersSettingsPanel } from './components/panels'
 import { ServerList } from './components/server-list'
-import { formatBytes, formatClock, formatGib, formatTime, loadPaths, sparkPaths } from './format'
+import { formatBytes, formatClock, formatGib, formatTime, sparkPaths } from './format'
 import { draftFromConnection, emptyDraft, type SettingsDraft } from './settings'
+import { useLogFeed } from './use-log-feed'
 
 type ConnectionState = 'connected' | 'connecting' | 'disconnected'
-type Tab = 'overview' | 'files'
+type Tab = 'overview' | 'files' | 'logs'
 type PanelId = 'settings' | 'preview' | 'mkdir' | null
 type Message = { readonly text: string; readonly kind: 'info' | 'error' } | null
 
@@ -102,7 +108,8 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
   const [settingsBusy, setSettingsBusy] = useState(false)
   const [status, setStatus] = useState<ServersStatus>(idleStatus)
   const [cpuHistory, setCpuHistory] = useState<readonly number[]>([])
-  const [loadHistory, setLoadHistory] = useState<readonly number[]>([])
+  const [logSource, setLogSource] = useState<ServersLogSource>('system')
+  const [logLines, setLogLines] = useState<ServersLogLineLimit>(300)
   const messageTimer = useRef<number | null>(null)
   const switchToken = useRef(0)
   const listToken = useRef(0)
@@ -120,6 +127,10 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
     if (messageTimer.current !== null) window.clearTimeout(messageTimer.current)
     if (kind === 'info') messageTimer.current = window.setTimeout(() => setMessage(null), 3000)
   }, [])
+
+  /** 日志页签按所选来源与行数读取；概览摘要固定看最近 300 行系统日志。 */
+  const pageLog = useLogFeed(logSource, logLines, showMessage)
+  const overviewLog = useLogFeed('system', 300, showMessage)
 
   const refreshList = useCallback(
     async (path: string) => {
@@ -175,7 +186,8 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
       setCapacity(null)
       setCurrentPath('')
       setCpuHistory([])
-      setLoadHistory([])
+      pageLog.reset()
+      overviewLog.reset()
       if (profileId === null) {
         setConnection('disconnected')
         return
@@ -199,7 +211,7 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
       })
       await refreshList('')
     },
-    [applyServerState, refreshList],
+    [applyServerState, refreshList, pageLog.reset, overviewLog.reset],
   )
 
   useEffect(() => {
@@ -221,6 +233,8 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
           setEntries([])
           setCapacity(null)
           setCurrentPath('')
+          pageLog.reset()
+          overviewLog.reset()
           if (state.reason !== undefined) showMessage(state.reason, 'error')
         }
         onConnectionChange?.(state.state === 'connected')
@@ -249,10 +263,6 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
       setStatus(value)
       if (value.snapshot?.cpuPercent !== null && value.snapshot?.cpuPercent !== undefined) {
         setCpuHistory((current) => [...current, value.snapshot?.cpuPercent ?? 0].slice(-24))
-      }
-      const load = value.snapshot?.load?.[0] ?? null
-      if (load !== null) {
-        setLoadHistory((current) => [...current, load].slice(-24))
       }
     })
     return () => {
@@ -305,15 +315,7 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
     if (target === undefined) {
       setDraft(emptyDraft)
     } else {
-      setDraft(
-        draftFromConnection(
-          target.id,
-          target.name,
-          target.connection,
-          target.hasSavedPassword,
-          target.statusEnabled,
-        ),
-      )
+      setDraft(draftFromConnection(target))
     }
     setPanel('settings')
   }
@@ -327,7 +329,10 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
     await activateProfile(profileId, { resetTab: true })
   }
 
-  const connect = async (profileId: string | null, password?: string) => {
+  const connect = async (
+    profileId: string | null,
+    credential: { readonly password?: string; readonly passphrase?: string } = {},
+  ) => {
     setBusy(true)
     const result = await call(
       serversChannels.connect,
@@ -337,7 +342,12 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
       },
       {
         profileId,
-        ...(password === undefined || password === '' ? {} : { password }),
+        ...(credential.password === undefined || credential.password === ''
+          ? {}
+          : { password: credential.password }),
+        ...(credential.passphrase === undefined || credential.passphrase === ''
+          ? {}
+          : { passphrase: credential.passphrase }),
       },
     )
     setBusy(false)
@@ -460,15 +470,33 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
     await refreshList(currentPath)
   }
 
+  const pickPrivateKey = async () => {
+    const result = await call(
+      serversChannels.pickPrivateKey,
+      {
+        request: serversPickPrivateKeySchema,
+        response: serversOutcomeSchema(serversPickPrivateKeyResultSchema),
+      },
+      {},
+    )
+    if (!result.ok || result.value.path === null) return
+    setDraft((current) =>
+      current === null ? current : { ...current, privateKeyPath: result.value.path ?? '' },
+    )
+  }
+
   const saveDraft = async (connectAfterSave: boolean) => {
     if (draft === null) return
     setSettingsBusy(true)
+    const privateKeyAuth = draft.authMethod === 'privateKey'
     const connectionInput: ServersConnection = {
       host: draft.host.trim(),
       port: Number(draft.port),
       username: draft.username.trim(),
       rootPath: draft.rootPath.trim(),
       hostKeyFingerprint: draft.fingerprint.trim(),
+      authMethod: privateKeyAuth ? 'privateKey' : 'password',
+      ...(privateKeyAuth ? { privateKeyPath: draft.privateKeyPath.trim() } : {}),
     }
     const result = await call(
       serversChannels.profileSave,
@@ -480,7 +508,13 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
         profileId: draft.profileId,
         ...(draft.name.trim() === '' ? {} : { name: draft.name.trim() }),
         connection: connectionInput,
-        ...(draft.password === '' ? {} : { password: draft.password }),
+        ...(privateKeyAuth
+          ? draft.passphrase === ''
+            ? {}
+            : { passphrase: draft.passphrase }
+          : draft.password === ''
+            ? {}
+            : { password: draft.password }),
         rememberPassword: draft.remember,
         statusEnabled: draft.statusEnabled,
       },
@@ -496,7 +530,10 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
     showMessage('已保存', 'info')
     if (connectAfterSave) {
       setActiveProfileId(profileId)
-      await connect(profileId, draft.password === '' ? undefined : draft.password)
+      await connect(
+        profileId,
+        privateKeyAuth ? { passphrase: draft.passphrase } : { password: draft.password },
+      )
     } else {
       await activateProfile(profileId)
     }
@@ -553,6 +590,18 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
     ).catch(() => undefined)
   }
 
+  // 进入对应页签、切换来源或重连后自动读取；切换服务器时由 activateProfile 清空。
+  useEffect(() => {
+    if (tab !== 'logs' || connection !== 'connected') return
+    void pageLog.fetchLog()
+  }, [tab, connection, profile?.id, pageLog.fetchLog])
+
+  // 概览摘要固定看系统日志，只在进入概览或切换服务器时读一次。
+  useEffect(() => {
+    if (tab !== 'overview' || connection !== 'connected') return
+    void overviewLog.fetchLog()
+  }, [tab, connection, profile?.id, overviewLog.fetchLog])
+
   const connectionLabel =
     connection === 'connected'
       ? `已连接 · ${capacity?.rootLabel ?? ''}`
@@ -567,20 +616,6 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
       ? null
       : Math.min(100, Math.round((progress.completed / progress.total) * 100))
   const spark = useMemo(() => sparkPaths(cpuHistory), [cpuHistory])
-  const peakLoad = useMemo(
-    () =>
-      loadHistory.length === 0 ? null : loadHistory.reduce((max, value) => Math.max(max, value), 0),
-    [loadHistory],
-  )
-  const loadScale = useMemo(
-    () => Math.max(0.05, Math.ceil((peakLoad ?? 0) * 1.25 * 100) / 100),
-    [peakLoad],
-  )
-  const loadSpark = useMemo(() => loadPaths(loadHistory, loadScale), [loadHistory, loadScale])
-  const loadArea = useMemo(
-    () => (loadSpark === null ? null : `${loadSpark} L600,58 L0,58 Z`),
-    [loadSpark],
-  )
   const diskPercent =
     capacity === null || capacity.capacity === null || capacity.capacity.totalBytes === 0
       ? null
@@ -633,6 +668,7 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
       render: (entry) =>
         entry.isRegularFile && !entry.isSymbolicLink ? (
           <Button variant="link" onClick={() => void download(entry)} disabled={busy}>
+            <Icon name="download" size={14} />
             下载
           </Button>
         ) : null,
@@ -653,38 +689,12 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
         {profile === null ? (
           <div className="servers-empty">
             <span className="servers-empty-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" role="img" aria-label="服务器">
-                <rect
-                  x="4"
-                  y="4"
-                  width="16"
-                  height="7"
-                  rx="2"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                />
-                <rect
-                  x="4"
-                  y="13"
-                  width="16"
-                  height="7"
-                  rx="2"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                />
-                <path
-                  d="M8 7.5h.01M8 16.5h.01M12 7.5h5M12 16.5h5"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                />
-              </svg>
+              <Icon name="server" size={22} role="img" aria-label="服务器" aria-hidden={false} />
             </span>
             <h2>添加第一台服务器</h2>
             <p>支持 SSH / SFTP 文件与只读状态采集。连接信息只保存在本机。</p>
             <Button variant="primary" onClick={() => openSettings(null)}>
+              <Icon name="plus" size={16} />
               添加服务器
             </Button>
           </div>
@@ -702,6 +712,7 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
               <div className="servers-head-actions">
                 {connection === 'connected' ? (
                   <Button onClick={() => void disconnect()} disabled={busy}>
+                    <Icon name="power" size={16} />
                     断开
                   </Button>
                 ) : (
@@ -710,10 +721,14 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
                     onClick={() => void connect(profile.id)}
                     disabled={busy || connection === 'connecting'}
                   >
+                    <Icon name="plug" size={16} />
                     连接
                   </Button>
                 )}
-                <Button onClick={() => openSettings(profile.id)}>设置</Button>
+                <Button onClick={() => openSettings(profile.id)}>
+                  <Icon name="settings" size={16} />
+                  设置
+                </Button>
               </div>
             </header>
 
@@ -721,13 +736,14 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
               items={[
                 { value: 'overview', label: '概览' },
                 { value: 'files', label: '文件' },
+                { value: 'logs', label: '日志' },
               ]}
               value={tab}
               onChange={setTab}
               ariaLabel="服务器页签"
               trailing={
-                <>
-                  {tab === 'overview' ? (
+                tab === 'overview' ? (
+                  <>
                     <span className="fc-tabs-note">
                       {profile.statusEnabled
                         ? activeStatus.collectedAt === null
@@ -735,48 +751,68 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
                           : `最近更新 ${formatClock(activeStatus.collectedAt)}`
                         : '状态采集已关闭'}
                     </span>
-                  ) : (
+                    <Button onClick={() => void refreshStatus()} disabled={!profile.statusEnabled}>
+                      <Icon name="refresh" size={16} />
+                      刷新
+                    </Button>
+                  </>
+                ) : tab === 'files' ? (
+                  <>
                     <span className="fc-tabs-note">
                       {capacity === null
                         ? ''
                         : `可用 ${formatGib(capacity.capacity?.availableBytes ?? null)} / 共 ${formatGib(capacity.capacity?.totalBytes ?? null)} GiB`}
                     </span>
-                  )}
-                  {tab === 'overview' ? (
-                    <Button onClick={() => void refreshStatus()} disabled={!profile.statusEnabled}>
+                    {busy ? (
+                      <Button
+                        onClick={() => void cancelOperation()}
+                        disabled={operationId === null}
+                      >
+                        取消操作
+                      </Button>
+                    ) : null}
+                    <Button
+                      onClick={() => void upload()}
+                      disabled={connection !== 'connected' || busy}
+                    >
+                      <Icon name="upload" size={16} />
+                      上传
+                    </Button>
+                    <Button
+                      onClick={() => setPanel('mkdir')}
+                      disabled={connection !== 'connected' || busy}
+                    >
+                      <Icon name="folderPlus" size={16} />
+                      新建文件夹
+                    </Button>
+                    <Button
+                      onClick={() => void refreshList(currentPath)}
+                      disabled={connection !== 'connected' || busy}
+                    >
+                      <Icon name="refresh" size={16} />
                       刷新
                     </Button>
-                  ) : (
-                    <>
-                      {busy ? (
-                        <Button
-                          onClick={() => void cancelOperation()}
-                          disabled={operationId === null}
-                        >
-                          取消操作
-                        </Button>
-                      ) : null}
-                      <Button
-                        onClick={() => void upload()}
-                        disabled={connection !== 'connected' || busy}
-                      >
-                        上传
-                      </Button>
-                      <Button
-                        onClick={() => setPanel('mkdir')}
-                        disabled={connection !== 'connected' || busy}
-                      >
-                        新建文件夹
-                      </Button>
-                      <Button
-                        onClick={() => void refreshList(currentPath)}
-                        disabled={connection !== 'connected' || busy}
-                      >
-                        刷新
-                      </Button>
-                    </>
-                  )}
-                </>
+                  </>
+                ) : (
+                  <>
+                    <span className="fc-tabs-note">
+                      {connection !== 'connected'
+                        ? '未连接'
+                        : pageLog.loading
+                          ? '读取中'
+                          : pageLog.log === null
+                            ? '尚未读取'
+                            : `最近更新 ${formatClock(pageLog.log.fetchedAt)}`}
+                    </span>
+                    <Button
+                      onClick={() => void pageLog.fetchLog()}
+                      disabled={connection !== 'connected' || pageLog.loading}
+                    >
+                      <Icon name="refresh" size={16} />
+                      刷新
+                    </Button>
+                  </>
+                )
               }
             />
 
@@ -788,15 +824,16 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
                 connection={connection}
                 connectionKind={connectionKind}
                 spark={spark}
-                peakLoad={peakLoad}
-                loadSpark={loadSpark}
-                loadArea={loadArea}
                 diskPercent={diskPercent}
+                log={overviewLog.log}
+                logLoading={overviewLog.loading}
                 onRefresh={() => void refreshStatus()}
+                onRefreshLog={() => void overviewLog.fetchLog()}
+                onOpenLogs={() => setTab('logs')}
                 onOpenSettings={() => openSettings(profile.id)}
                 onOpenFiles={() => setTab('files')}
               />
-            ) : (
+            ) : tab === 'files' ? (
               <ServersFilesView
                 connection={connection}
                 entries={entries}
@@ -806,6 +843,17 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
                 progress={progress}
                 progressPercent={progressPercent}
                 onRefresh={(path) => void refreshList(path)}
+              />
+            ) : (
+              <ServersLogsView
+                connection={connection}
+                source={logSource}
+                lines={logLines}
+                log={pageLog.log}
+                loading={pageLog.loading}
+                error={pageLog.error}
+                onSourceChange={setLogSource}
+                onLinesChange={setLogLines}
               />
             )}
 
@@ -830,6 +878,7 @@ export function ServersPage({ onConnectionChange }: ServersPageProps) {
         onChange={(patch) =>
           setDraft((current) => (current === null ? current : { ...current, ...patch }))
         }
+        onPickKey={() => void pickPrivateKey()}
         onSave={(connectAfter) => void saveDraft(connectAfter)}
         onNew={() => setDraft(emptyDraft)}
         onRemove={() => void removeProfile()}

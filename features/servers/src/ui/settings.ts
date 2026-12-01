@@ -1,6 +1,6 @@
 /** 服务器连接设置的草稿模型。 */
 
-import type { ServersConnection } from '@fangcun/contracts'
+import type { ServersAuthMethod, ServersProfileSummary } from '@fangcun/contracts'
 
 export interface SettingsDraft {
   readonly profileId: string | null
@@ -10,7 +10,10 @@ export interface SettingsDraft {
   readonly username: string
   readonly rootPath: string
   readonly fingerprint: string
+  readonly authMethod: ServersAuthMethod
+  readonly privateKeyPath: string
   readonly password: string
+  readonly passphrase: string
   readonly remember: boolean
   readonly statusEnabled: boolean
 }
@@ -23,28 +26,32 @@ export const emptyDraft: SettingsDraft = {
   username: '',
   rootPath: '',
   fingerprint: '',
+  authMethod: 'password',
+  privateKeyPath: '',
   password: '',
+  passphrase: '',
   remember: false,
   statusEnabled: true,
 }
 
-export function draftFromConnection(
-  profileId: string | null,
-  name: string,
-  connection: ServersConnection,
-  remember: boolean,
-  statusEnabled: boolean,
-): SettingsDraft {
+export function draftFromConnection(profile: ServersProfileSummary): SettingsDraft {
+  const { connection } = profile
   return {
-    profileId,
-    name,
+    profileId: profile.id,
+    name: profile.name,
     host: connection.host,
     port: String(connection.port),
     username: connection.username,
     rootPath: connection.rootPath,
     fingerprint: connection.hostKeyFingerprint,
+    authMethod: connection.authMethod === 'privateKey' ? 'privateKey' : 'password',
+    privateKeyPath: connection.privateKeyPath ?? '',
     password: '',
-    remember,
-    statusEnabled,
+    passphrase: '',
+    remember:
+      connection.authMethod === 'privateKey'
+        ? profile.hasSavedPassphrase
+        : profile.hasSavedPassword,
+    statusEnabled: profile.statusEnabled,
   }
 }

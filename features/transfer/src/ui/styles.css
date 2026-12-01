@@ -171,8 +171,13 @@
   flex-direction: column;
   gap: 16px;
 }
+/* 长保存路径按内容撑宽会把右侧按钮挤出侧板，这里把字段列固定成可收缩宽度。 */
+.transfer-settings .fc-field {
+  grid-template-columns: minmax(0, 1fr);
+}
 .transfer-setting-dir {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 10px;
 }

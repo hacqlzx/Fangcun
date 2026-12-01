@@ -1,6 +1,7 @@
 # Fangcun.Helper
 
-壁纸桌面挂载 helper：把 Electron 壁纸窗挂到 Windows 桌面的 `Progman` / `WorkerW` 之下，等价旧仓库 `Runtime/DesktopHost.cs` 的挂载分支。
+桌面挂载与系统采样 helper：把 Electron 壁纸窗挂到 Windows 桌面的 `Progman` / `WorkerW` 之下
+（等价旧仓库 `Runtime/DesktopHost.cs` 的挂载分支），并通过 `metrics` 命令返回系统监控快照。
 
 ## 构建
 
@@ -22,6 +23,7 @@ stdin / stdout JSONL，一行一条：
 {"cmd":"ping"}
 {"cmd":"attach","hwnd":12345}
 {"cmd":"detach"}
+{"cmd":"metrics"}
 {"cmd":"quit"}
 ```
 
@@ -31,7 +33,16 @@ stdin / stdout JSONL，一行一条：
 {"ok":true,"mode":"ready","pid":1234}
 {"ok":true,"mode":"progman","detail":"parent=Progman hwnd=0x... z=behind-defview"}
 {"ok":false,"mode":"failed","detail":"未找到 Progman/WorkerW"}
+{"ok":true,"metrics":{"at":1733000000000,"cpu":{...},"memory":{...},"gpu":{...},"disks":[...],"diskIo":{...},"network":{...},"system":{...},"processes":[...],"processCount":218,"foreground":{...},"fps":60,"fpsSource":"game.exe","capabilities":{...}}}
 ```
+
+- `metrics`：采集 CPU / 内存 / GPU / 磁盘 / 网络 / 进程与帧率。PDH 速率计数器在进程内保留两次采样的状态，
+  首次调用会等待约 250ms；GPU 使用率只汇总 3D 引擎，帧率来自 DxgKrnl 的 Present 包（按 swapchain 取最忙的一条），
+  同时给出最近 10 秒平均帧率与最近 60 秒 LOW 帧（5% 分位）。
+  某项不可用时对应字段为 `null`，`capabilities` 标出能力；ETW 会话被系统拒绝时只是没有帧率，不影响其他指标。
+  采样只在请求时进行，不打开监控页就不会有额外开销。
+- 帧率依赖 NuGet 包 `Microsoft.Diagnostics.Tracing.TraceEvent`，首次构建需要联网还原。
+- ETW 会话固定为 `FangcunMonitorFps`；helper 被强杀留下的会话会在下次启动时清理，避免会话累积耗尽系统资源。
 
 - `attach`：先在 `Progman` 上尝试 `0x052C` 拆分；若 `Progman` 下存在 `SHELLDLL_DefView`（Win11 分支）直接挂 `Progman`，否则枚举顶层窗口找到含 `SHELLDLL_DefView` 的 `WorkerW`（Win10 分支）。
 - 挂载时清除 `WS_POPUP`、设置 `WS_CHILD`，按虚拟屏幕尺寸 `SetWindowPos`，并把窗口插到 `SHELLDLL_DefView` 之后（z 序位于桌面图标之下）。

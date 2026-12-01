@@ -384,6 +384,24 @@ importers:
         specifier: 'catalog:'
         version: 8.3.8(@types/node@26.6.6)(jiti@2.7.0)
 
+  features/devtools:
+    devDependencies:
+      '@fangcun/contracts':
+        specifier: workspace:*
+        version: link:../../shared/contracts
+      '@fangcun/ui':
+        specifier: workspace:*
+        version: link:../../shared/ui
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0))
+
   features/imagegen:
     devDependencies:
       '@fangcun/contracts':
@@ -410,6 +428,36 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0))
+
+  features/monitor:
+    devDependencies:
+      '@fangcun/contracts':
+        specifier: workspace:*
+        version: link:../../shared/contracts
+      '@fangcun/ipc':
+        specifier: workspace:*
+        version: link:../../shared/ipc
+      '@fangcun/platform':
+        specifier: workspace:*
+        version: link:../../shared/platform
+      '@fangcun/ui':
+        specifier: workspace:*
+        version: link:../../shared/ui
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      electron:
+        specifier: 'catalog:'
+        version: 45.4.1(supports-color@7.2.0)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0))
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
 
   features/network:
     devDependencies:
@@ -617,6 +665,33 @@ importers:
         specifier: 'catalog:'
         version: 5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0))
 
+  features/vault:
+    devDependencies:
+      '@fangcun/contracts':
+        specifier: workspace:*
+        version: link:../../shared/contracts
+      '@fangcun/ipc':
+        specifier: workspace:*
+        version: link:../../shared/ipc
+      '@fangcun/platform':
+        specifier: workspace:*
+        version: link:../../shared/platform
+      '@fangcun/ui':
+        specifier: workspace:*
+        version: link:../../shared/ui
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      electron:
+        specifier: 'catalog:'
+        version: 45.4.1(supports-color@7.2.0)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0))
+
   features/wallpaper:
     devDependencies:
       '@fangcun/contracts':
@@ -670,6 +745,21 @@ importers:
       zod:
         specifier: 'catalog:'
         version: 4.6.7
+
+  shared/icons:
+    devDependencies:
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0))
 
   shared/ipc:
     devDependencies:
@@ -727,6 +817,9 @@ importers:
 
   shared/ui:
     devDependencies:
+      '@fangcun/icons':
+        specifier: workspace:*
+        version: link:../icons
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.0

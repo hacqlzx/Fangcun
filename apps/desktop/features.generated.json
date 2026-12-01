@@ -5,8 +5,11 @@
     "transfer",
     "wallpaper",
     "imagegen",
+    "monitor",
     "network",
+    "vault",
     "notes",
-    "reader"
+    "reader",
+    "devtools"
   ]
 }

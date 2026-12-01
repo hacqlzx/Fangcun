@@ -1,0 +1,1063 @@
+/* 密码箱：快速录入、搜索列表、详情、编辑侧板与导入预览。 */
+
+.vault-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: calc(100dvh - 250px);
+  min-height: 540px;
+}
+
+.vault-mono,
+.fc-mono {
+  font-family: var(--fc-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.vault-dim {
+  color: var(--fc-sub);
+  font-style: normal;
+}
+
+/* ---------- 顶部工具条 ---------- */
+
+.vault-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+}
+
+.vault-toolbar-copy {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.vault-toolbar-copy strong {
+  color: var(--fc-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vault-toolbar-copy span {
+  color: var(--fc-sub);
+  font-size: 11px;
+}
+
+.vault-toolbar-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- 快速录入 ---------- */
+
+.vault-quick-add {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  box-shadow: var(--fc-shadow);
+}
+
+.vault-quick-kind {
+  flex: none;
+  padding-bottom: 1px;
+}
+
+.vault-quick-kind .fc-seg {
+  height: 34px;
+}
+
+.vault-quick-field {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.vault-quick-field > span {
+  color: var(--fc-sub);
+  font-size: 10px;
+}
+
+.vault-quick-field .fc-input {
+  height: 32px;
+}
+
+.vault-quick-title {
+  width: 180px;
+}
+
+.vault-quick-port {
+  width: 76px;
+}
+
+.vault-quick-protocol {
+  width: 104px;
+}
+
+.vault-quick-protocol .fc-select {
+  width: 100%;
+}
+
+.vault-quick-grow {
+  flex: 1;
+  min-width: 180px;
+}
+
+.vault-quick-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.vault-quick-more {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.vault-quick-more .vault-quick-field {
+  flex: 1;
+  min-width: 200px;
+}
+
+.vault-quick-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--fc-bad);
+  font-size: 11px;
+}
+
+/* ---------- 列表与详情 ---------- */
+
+.vault-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 330px minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+}
+
+.vault-list-panel,
+.vault-detail {
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  box-shadow: var(--fc-shadow);
+}
+
+.vault-list-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.vault-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 10px 6px;
+  padding: 0 4px 0 9px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius-control);
+  background: var(--fc-surface-2);
+  color: var(--fc-sub);
+}
+
+.vault-search:focus-within {
+  border-color: var(--fc-accent);
+  background: var(--fc-surface);
+  box-shadow: 0 0 0 3px var(--fc-accent-soft);
+}
+
+.vault-search .fc-input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.vault-search .fc-button {
+  flex: none;
+}
+
+.vault-filters {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 0 10px 8px;
+}
+
+.vault-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  color: var(--fc-sub);
+  font-size: 11px;
+}
+
+.vault-filter:hover {
+  background: var(--fc-hover);
+  color: var(--fc-text);
+}
+
+.vault-filter.active {
+  background: var(--fc-accent-soft);
+  color: var(--fc-accent);
+  font-weight: 600;
+}
+
+.vault-filter span {
+  color: var(--fc-dim);
+  font: 9.5px var(--fc-font-mono);
+}
+
+.vault-select-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  min-height: 30px;
+  padding: 0 10px 6px;
+}
+
+.vault-select-bar strong {
+  color: var(--fc-text);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.vault-select-bar .spacer {
+  flex: 1;
+}
+
+.vault-select-hint {
+  color: var(--fc-sub);
+  font-size: 10.5px;
+}
+
+.vault-select-box {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--fc-line-strong);
+  border-radius: 4px;
+  color: transparent;
+}
+
+.vault-select-box.on {
+  border-color: var(--fc-accent);
+  background: var(--fc-accent);
+  color: var(--fc-accent-ink);
+}
+
+.vault-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 6px 8px;
+  overflow: auto;
+  list-style: none;
+}
+
+.vault-list > li {
+  display: block;
+  flex: none;
+}
+
+.vault-list-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 30px 16px;
+  color: var(--fc-sub);
+  font-size: 11px;
+  text-align: center;
+}
+
+.vault-list-empty svg {
+  color: var(--fc-dim);
+}
+
+.vault-list-empty strong {
+  color: var(--fc-text);
+  font-size: 12.5px;
+}
+
+.vault-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  width: 100%;
+  padding: 8px 9px;
+  border-radius: var(--fc-radius-control);
+  text-align: left;
+}
+
+.vault-row:hover {
+  background: var(--fc-surface-2);
+}
+
+.vault-row.active,
+.vault-row.selected {
+  background: var(--fc-accent-soft);
+}
+
+.vault-row.selecting {
+  grid-template-columns: 20px 30px minmax(0, 1fr) auto;
+}
+
+.vault-row-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--fc-tone-slate-soft);
+  color: var(--fc-tone-slate);
+}
+
+.vault-row-icon.kind-server {
+  background: var(--fc-tone-blue-soft);
+  color: var(--fc-tone-blue);
+}
+
+.vault-row-icon.kind-note {
+  background: var(--fc-tone-plum-soft);
+  color: var(--fc-tone-plum);
+}
+
+.vault-favicon {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+}
+
+.vault-favicon img {
+  border-radius: 3px;
+  object-fit: contain;
+}
+
+.vault-row-copy {
+  min-width: 0;
+}
+
+.vault-row-copy strong {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  color: var(--fc-text);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vault-row-star {
+  flex: none;
+  color: var(--fc-accent);
+  fill: currentColor;
+}
+
+.vault-row-copy em {
+  display: block;
+  overflow: hidden;
+  margin-top: 1px;
+  color: var(--fc-sub);
+  font-size: 10.5px;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vault-row-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  color: var(--fc-dim);
+  font-size: 9.5px;
+}
+
+.vault-row-side time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 服务器主机分组 ---------- */
+
+.vault-group {
+  display: block;
+  flex: none;
+}
+
+.vault-group-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.vault-group-toggle {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 14px 30px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  padding: 6px 6px 6px 2px;
+  border-radius: var(--fc-radius-control);
+  text-align: left;
+}
+
+.vault-group-toggle > .icon {
+  color: var(--fc-dim);
+}
+
+.vault-group-toggle:hover {
+  background: var(--fc-surface-2);
+}
+
+.vault-group-row.has-active .vault-group-toggle {
+  background: var(--fc-accent-soft);
+}
+
+.vault-group-add {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--fc-sub);
+}
+
+.vault-group-add:hover {
+  background: var(--fc-hover);
+  color: var(--fc-text);
+}
+
+.vault-group-children {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0 0 3px;
+  list-style: none;
+}
+
+.vault-row-child {
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  width: calc(100% - 20px);
+  margin-left: 20px;
+  padding: 6px 8px;
+}
+
+.vault-row-child.selecting {
+  grid-template-columns: 20px 44px minmax(0, 1fr) auto;
+}
+
+.vault-account-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--fc-tone-blue-soft);
+  color: var(--fc-tone-blue);
+  font: 9px var(--fc-font-mono);
+}
+
+.vault-select-box.partial {
+  border-color: var(--fc-accent);
+  background: var(--fc-accent-soft);
+}
+
+.vault-select-dash {
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--fc-accent);
+}
+
+/* ---------- 详情 ---------- */
+
+.vault-detail {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+
+.vault-detail-empty {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 40px;
+  color: var(--fc-sub);
+  font-size: 11px;
+  text-align: center;
+}
+
+.vault-detail-empty svg {
+  color: var(--fc-dim);
+}
+
+.vault-detail-empty strong {
+  color: var(--fc-text);
+  font-size: 14px;
+}
+
+.vault-detail-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--fc-line-soft);
+}
+
+.vault-detail-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: var(--fc-tone-slate-soft);
+  color: var(--fc-tone-slate);
+}
+
+.vault-detail-icon.kind-server {
+  background: var(--fc-tone-blue-soft);
+  color: var(--fc-tone-blue);
+}
+
+.vault-detail-icon.kind-note {
+  background: var(--fc-tone-plum-soft);
+  color: var(--fc-tone-plum);
+}
+
+.vault-detail-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.vault-detail-title h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--fc-text);
+  font-family: var(--fc-font-display);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+
+.vault-detail-title p {
+  margin: 3px 0 0;
+  overflow: hidden;
+  color: var(--fc-sub);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vault-detail-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+}
+
+.vault-fields {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 18px 8px;
+}
+
+.vault-field {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 1px solid var(--fc-line-soft);
+}
+
+.vault-field > span:first-child {
+  color: var(--fc-sub);
+  font-size: 11px;
+}
+
+.vault-field > b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--fc-text);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.vault-field-buttons {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.vault-link {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--fc-accent);
+  font-size: 12px;
+  text-align: left;
+}
+
+.vault-link:hover {
+  text-decoration: underline;
+}
+
+.vault-mask {
+  color: var(--fc-muted);
+  letter-spacing: 0.16em;
+}
+
+.vault-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.vault-field-note {
+  align-items: start;
+  padding-top: 11px;
+}
+
+.vault-note {
+  margin: 0;
+  padding: 0 0 12px;
+  color: var(--fc-muted);
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.vault-detail-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+  padding: 12px 18px;
+  border-top: 1px solid var(--fc-line-soft);
+  color: var(--fc-dim);
+  font-size: 10px;
+}
+
+.vault-detail-path {
+  margin-left: auto;
+}
+
+/* ---------- 编辑侧板 ---------- */
+
+.vault-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vault-editor .fc-seg {
+  align-self: flex-start;
+}
+
+.vault-editor-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.vault-editor-password {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vault-editor-password .fc-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.vault-editor-notes {
+  height: auto;
+  min-height: 84px;
+  padding: 7px 9px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.vault-editor-error {
+  margin: 6px 0 0;
+  color: var(--fc-bad);
+  font-size: 11px;
+}
+
+.vault-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--fc-line-soft);
+}
+
+/* ---------- 设置侧板 ---------- */
+
+.vault-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vault-settings-block {
+  padding: 14px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+}
+
+.vault-settings-block h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 5px;
+  color: var(--fc-text);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.vault-settings-block p {
+  margin: 0;
+  color: var(--fc-sub);
+  font-size: 10.5px;
+  line-height: 1.65;
+}
+
+.vault-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--fc-line-soft);
+}
+
+.vault-settings-row strong {
+  display: block;
+  color: var(--fc-text);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.vault-settings-row em {
+  display: block;
+  margin-top: 2px;
+  color: var(--fc-sub);
+  font-size: 10px;
+  font-style: normal;
+}
+
+.vault-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.vault-settings-hint {
+  margin-top: 8px !important;
+  color: var(--fc-dim) !important;
+}
+
+.vault-path {
+  display: block;
+  margin-top: 8px;
+  padding: 8px 9px;
+  border: 1px solid var(--fc-line-soft);
+  border-radius: var(--fc-radius-mark);
+  background: var(--fc-surface-2);
+  color: var(--fc-sub);
+  font: 10px/1.5 var(--fc-font-mono);
+  overflow-wrap: anywhere;
+}
+
+.vault-settings-danger {
+  border-color: color-mix(in srgb, var(--fc-bad) 22%, var(--fc-line));
+}
+
+.vault-settings-danger h3 {
+  color: var(--fc-bad);
+}
+
+.vault-dialog-text {
+  margin: 0 0 10px;
+  color: var(--fc-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* ---------- 导入预览 ---------- */
+
+.vault-import {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vault-import-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.vault-import-head strong {
+  display: block;
+  color: var(--fc-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vault-import-head span {
+  display: block;
+  margin-top: 2px;
+  color: var(--fc-sub);
+  font-size: 10.5px;
+}
+
+.vault-import-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vault-import-counts span {
+  padding: 3px 8px;
+  border: 1px solid var(--fc-line);
+  border-radius: 999px;
+  background: var(--fc-surface-2);
+  color: var(--fc-sub);
+  font-size: 10.5px;
+}
+
+.vault-import-counts b {
+  color: var(--fc-text);
+  font-family: var(--fc-font-mono);
+}
+
+.vault-import-counts .good {
+  border-color: color-mix(in srgb, var(--fc-good) 25%, var(--fc-line));
+  color: var(--fc-good);
+}
+
+.vault-import-counts .warn {
+  border-color: color-mix(in srgb, var(--fc-warn) 25%, var(--fc-line));
+  color: var(--fc-warn);
+}
+
+.vault-import-map {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--fc-line-soft);
+  border-radius: var(--fc-radius-mark);
+  background: var(--fc-surface-2);
+  color: var(--fc-sub);
+  font-size: 10.5px;
+}
+
+.vault-import-map code {
+  color: var(--fc-text);
+  font-family: var(--fc-font-mono);
+}
+
+.vault-import-table-wrap {
+  max-height: 210px;
+  overflow: auto;
+  border: 1px solid var(--fc-line-soft);
+  border-radius: var(--fc-radius-mark);
+}
+
+.vault-import-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.5px;
+}
+
+.vault-import-table th,
+.vault-import-table td {
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--fc-line-soft);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.vault-import-table th {
+  background: var(--fc-surface-2);
+  color: var(--fc-sub);
+  font-weight: 500;
+}
+
+.vault-import-table td {
+  color: var(--fc-muted);
+}
+
+.vault-import-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.vault-import-empty {
+  color: var(--fc-sub);
+  font-size: 11px;
+}
+
+.vault-import-note {
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--fc-warn) 22%, var(--fc-line));
+  border-radius: var(--fc-radius-mark);
+  background: var(--fc-tone-sand-soft);
+  color: var(--fc-warn);
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+
+/* ---------- 错误 / 消息 ---------- */
+
+.vault-error-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 360px;
+  padding: 30px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  color: var(--fc-sub);
+  text-align: center;
+}
+
+.vault-error-panel svg {
+  color: var(--fc-warn);
+}
+
+.vault-error-panel h2 {
+  margin: 0;
+  color: var(--fc-text);
+  font-family: var(--fc-font-display);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.vault-error-panel p {
+  max-width: 520px;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+.vault-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.vault-toast {
+  position: fixed;
+  z-index: 90;
+  bottom: 34px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: min(620px, calc(100vw - 80px));
+  min-height: 34px;
+  padding: 7px 10px 7px 14px;
+  border-radius: 999px;
+  background: var(--fc-toast-bg);
+  color: var(--fc-toast-ink);
+  font-size: 11.5px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 24%);
+  transform: translateX(-50%);
+}
+
+.vault-toast span {
+  flex: 1;
+  min-width: 0;
+}
+
+.vault-toast button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: inherit;
+  opacity: 0.72;
+}
+
+.vault-toast button:hover {
+  background: rgb(255 255 255 / 12%);
+  opacity: 1;
+}
+
+.vault-toast.error {
+  background: var(--fc-bad);
+  color: #fff;
+}
+
+.vault-toast svg {
+  flex: none;
+}

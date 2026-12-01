@@ -1,15 +1,21 @@
-/** 服务器概览：状态提示、指标卡与负载趋势。 */
+/** 服务器概览：状态提示、指标卡与最近日志摘要。 */
 
 import type {
+  ServersLogResult,
   ServersMetricSnapshot,
   ServersProfileSummary,
   ServersStatus,
 } from '@fangcun/contracts'
-import { Button, Status } from '@fangcun/ui'
-import { barWidth, formatBytes, formatLoad, formatRate, formatUptime, percent } from '../format'
+import { Button, Icon, Status } from '@fangcun/ui'
+import { useEffect, useRef } from 'react'
+import { barWidth, formatBytes, formatClock, formatRate, formatUptime, percent } from '../format'
+import { ServersLogLines } from './logs'
 
 type ConnectionState = 'connected' | 'connecting' | 'disconnected'
 type StatusKind = 'good' | 'warn' | 'muted'
+
+/** 概览摘要展示的日志条数；完整 300 行在「日志」页签查看。 */
+const LOG_PREVIEW_LIMIT = 100
 
 interface ServersOverviewProps {
   readonly profile: ServersProfileSummary
@@ -18,11 +24,12 @@ interface ServersOverviewProps {
   readonly connection: ConnectionState
   readonly connectionKind: StatusKind
   readonly spark: string | null
-  readonly peakLoad: number | null
-  readonly loadSpark: string | null
-  readonly loadArea: string | null
   readonly diskPercent: number | null
+  readonly log: ServersLogResult | null
+  readonly logLoading: boolean
   readonly onRefresh: () => void
+  readonly onRefreshLog: () => void
+  readonly onOpenLogs: () => void
   readonly onOpenSettings: () => void
   readonly onOpenFiles: () => void
 }
@@ -34,34 +41,54 @@ export function ServersOverview({
   connection,
   connectionKind,
   spark,
-  peakLoad,
-  loadSpark,
-  loadArea,
   diskPercent,
+  log,
+  logLoading,
   onRefresh,
+  onRefreshLog,
+  onOpenLogs,
   onOpenSettings,
   onOpenFiles,
 }: ServersOverviewProps) {
+  // 日志按时间倒序展示，最新一条在顶部；重新读取后回到顶部。
+  const logBody = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = logBody.current
+    if (element !== null) element.scrollTop = 0
+  }, [log?.fetchedAt])
+
   return (
     <div className="servers-overview">
       {!profile.statusEnabled ? (
         <div className="servers-status-note">
           <strong>状态采集已关闭</strong>
           <span>打开设置里的「采集服务器状态」，概览会每 5 秒读取 CPU、内存、磁盘与网络。</span>
-          <Button onClick={onOpenSettings}>打开设置</Button>
+          <Button onClick={onOpenSettings}>
+            <Icon name="settings" size={16} />
+            打开设置
+          </Button>
         </div>
       ) : activeStatus.state === 'error' ? (
         <div className="servers-status-note is-error">
           <strong>暂时无法读取状态</strong>
           <span>{activeStatus.message ?? '请检查 SSH 连接与密码后重试。'}</span>
-          <Button onClick={onRefresh}>重试</Button>
+          <Button onClick={onRefresh}>
+            <Icon name="refresh" size={16} />
+            重试
+          </Button>
         </div>
       ) : activeStatus.state === 'unavailable' ? (
         <div className="servers-status-note">
           <strong>状态采集不可用</strong>
           <span>{activeStatus.message ?? '需要 Linux 与 /proc。文件页仍可正常使用。'}</span>
-          <Button onClick={onRefresh}>重试</Button>
-          <Button onClick={onOpenFiles}>打开文件页</Button>
+          <Button onClick={onRefresh}>
+            <Icon name="refresh" size={16} />
+            重试
+          </Button>
+          <Button onClick={onOpenFiles}>
+            <Icon name="folder" size={16} />
+            打开文件页
+          </Button>
         </div>
       ) : null}
 
@@ -223,59 +250,47 @@ export function ServersOverview({
         </article>
       </div>
 
-      <section className="servers-load-card" aria-label="负载趋势">
+      <section className="servers-log-preview" aria-label="最近日志">
         <header>
-          <span className="servers-load-title">负载趋势</span>
-          <span className="servers-load-note">最近 2 分钟 · 峰值 {formatLoad(peakLoad)}</span>
-        </header>
-        <div className="servers-load-values">
-          <div>
-            <span>1 分钟</span>
-            <strong>{formatLoad(snapshot?.load?.[0] ?? null)}</strong>
-          </div>
-          <div>
-            <span>5 分钟</span>
-            <strong>{formatLoad(snapshot?.load?.[1] ?? null)}</strong>
-          </div>
-          <div>
-            <span>15 分钟</span>
-            <strong>{formatLoad(snapshot?.load?.[2] ?? null)}</strong>
-          </div>
-        </div>
-        <svg
-          className="servers-load-spark"
-          viewBox="0 0 600 58"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <g className="servers-load-grid">
-            <line x1="0" y1="16.5" x2="600" y2="16.5" />
-            <line x1="0" y1="29" x2="600" y2="29" />
-            <line x1="0" y1="41.5" x2="600" y2="41.5" />
-          </g>
-          {loadSpark === null ? (
-            <line x1="0" y1="54" x2="600" y2="54" className="servers-spark-wait" />
-          ) : (
-            <>
-              <path d={loadArea ?? undefined} className="servers-load-area" />
-              <path d={loadSpark} className="servers-spark-line" />
-            </>
-          )}
-        </svg>
-        <footer>
-          <span>按 1 分钟负载绘制，纵轴自适应</span>
-          <span>
-            {snapshot?.cores === null || snapshot?.cores === undefined
-              ? '—'
-              : `${snapshot.cores} 核`}{' '}
-            · 5 秒采样
+          <span className="servers-log-preview-title">最近日志</span>
+          <span className="servers-log-preview-note">
+            {connection !== 'connected'
+              ? '连接后显示系统日志'
+              : log === null
+                ? logLoading
+                  ? '读取中'
+                  : '尚未读取'
+                : `系统日志 · ${Math.min(log.lines.length, LOG_PREVIEW_LIMIT)} 条 · ${formatClock(log.fetchedAt)}`}
           </span>
-        </footer>
+          <span className="files-spacer" />
+          <Button
+            variant="link"
+            className="servers-log-preview-action"
+            onClick={onRefreshLog}
+            disabled={connection !== 'connected' || logLoading}
+          >
+            <Icon name="refresh" size={14} />
+            刷新
+          </Button>
+          <Button variant="link" className="servers-log-preview-action" onClick={onOpenLogs}>
+            <Icon name="arrow" size={14} />
+            查看全部
+          </Button>
+        </header>
+        <div className="servers-log-preview-body" ref={logBody}>
+          {connection !== 'connected' ? (
+            <p className="servers-log-preview-empty">连接后可查看最近的系统日志。</p>
+          ) : log === null ? (
+            <p className="servers-log-preview-empty">
+              {logLoading ? '正在读取日志…' : '还没有读取日志。'}
+            </p>
+          ) : log.lines.length === 0 ? (
+            <p className="servers-log-preview-empty">没有读到日志行。</p>
+          ) : (
+            <ServersLogLines lines={log.lines.slice(-LOG_PREVIEW_LIMIT).reverse()} />
+          )}
+        </div>
       </section>
-
-      <p className="servers-footnote">
-        状态通过只读 SSH 命令采集，5 秒刷新，离开概览或最小化时暂停；文件页不受状态失败影响。
-      </p>
     </div>
   )
 }

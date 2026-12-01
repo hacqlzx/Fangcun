@@ -121,3 +121,22 @@ export function qualityText(quality: string): string {
   if (quality === '') return '默认质量'
   return QUALITY_OPTIONS.find((item) => item.value === quality)?.label ?? quality
 }
+
+/** 记录列表里的生成耗时。 */
+export function formatDuration(ms: number | null): string {
+  if (ms === null) return '—'
+  return ms < 1000 ? `${ms}ms` : `${Math.round(ms / 1000)}秒`
+}
+
+/** 记录列表里的短时间，只保留月/日与时分。 */
+export function formatTime(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date)
+}

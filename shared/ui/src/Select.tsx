@@ -1,5 +1,6 @@
 /** 共享下拉选择控件：portal 浮层、搜索与键盘导航都集中在这里。 */
 
+import { Icon } from '@fangcun/icons'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -402,27 +403,10 @@ function SelectIcon({
   readonly name: 'chevron' | 'check' | 'search'
   readonly className?: string
 }) {
-  const path =
-    name === 'check' ? 'm5 12.5 4.2 4.2L19 7' : name === 'chevron' ? 'm6 9.5 6 6 6-6' : undefined
   return (
-    <svg
+    <Icon
+      name={name}
       className={className === undefined ? 'fc-select-icon' : `fc-select-icon ${className}`}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {name === 'search' ? (
-        <>
-          <circle cx="10.6" cy="10.6" r="6.4" />
-          <path d="m15.4 15.4 4.4 4.4" />
-        </>
-      ) : (
-        <path d={path} />
-      )}
-    </svg>
+    />
   )
 }

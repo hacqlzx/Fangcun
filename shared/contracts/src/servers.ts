@@ -1,6 +1,7 @@
 /**
  * 服务器管理契约：连接配置、SFTP 文件操作、传输与只读状态采集。
- * 密码只走主进程与 safeStorage，渲染进程只看到「是否已保存」。
+ * 密码与私钥口令只走主进程与 safeStorage，渲染进程只看到「是否已保存」；
+ * 私钥只传本机文件路径，文件内容由主进程读取。
  */
 
 import { z } from 'zod'
@@ -23,6 +24,7 @@ export const serversChannels = {
   cancel: 'servers:cancel',
   state: 'servers:state',
   pickUpload: 'servers:dialog:pick-upload',
+  pickPrivateKey: 'servers:dialog:pick-private-key',
   pickSaveTarget: 'servers:dialog:pick-save-target',
   transferProgress: 'servers:transfer-progress',
   transferState: 'servers:transfer-state',
@@ -31,6 +33,7 @@ export const serversChannels = {
   statusRefresh: 'servers:status:refresh',
   statusSetActive: 'servers:status:set-active',
   statusChanged: 'servers:status-changed',
+  logFetch: 'servers:log:fetch',
 } as const
 
 export const serversErrorCodeSchema = z.enum([
@@ -52,6 +55,10 @@ export const serversErrorCodeSchema = z.enum([
   'CONFIG_WRITE_FAILED',
   'CONFIG_INVALID',
   'LAST_PROFILE_REQUIRED',
+  'PRIVATE_KEY_REQUIRED',
+  'PRIVATE_KEY_READ_FAILED',
+  'PRIVATE_KEY_INVALID',
+  'PRIVATE_KEY_PASSPHRASE_REQUIRED',
   'UNKNOWN',
 ])
 export type ServersErrorCode = z.infer<typeof serversErrorCodeSchema>
@@ -75,6 +82,10 @@ export const serversErrorText: Record<ServersErrorCode, string> = {
   CONFIG_WRITE_FAILED: '无法保存本机连接配置，请重试。',
   CONFIG_INVALID: '存储配置格式无法识别。',
   LAST_PROFILE_REQUIRED: '至少保留一个连接配置，请先新建再删除。',
+  PRIVATE_KEY_REQUIRED: '请选择私钥文件。',
+  PRIVATE_KEY_READ_FAILED: '无法读取私钥文件，请重新选择。',
+  PRIVATE_KEY_INVALID: '私钥格式无法识别，请选择 OpenSSH 或 PEM 私钥。',
+  PRIVATE_KEY_PASSPHRASE_REQUIRED: '私钥已加密，请输入私钥口令。',
   UNKNOWN: '操作未完成。',
 }
 
@@ -135,6 +146,10 @@ export function serversFail(
   }
 }
 
+/** 认证方式：缺省视为密码，兼容旧配置。 */
+export const serversAuthMethodSchema = z.enum(['password', 'privateKey'])
+export type ServersAuthMethod = z.infer<typeof serversAuthMethodSchema>
+
 /** 连接参数；指纹固定为 `SHA256:<base64>`，与旧配置一致。 */
 export const serversConnectionSchema = z.object({
   host: z.string().min(1),
@@ -142,6 +157,10 @@ export const serversConnectionSchema = z.object({
   username: z.string().min(1),
   rootPath: z.string().min(1),
   hostKeyFingerprint: z.string().startsWith('SHA256:'),
+  /** 缺省为密码登录。 */
+  authMethod: serversAuthMethodSchema.optional(),
+  /** 本机私钥文件路径；仅私钥登录使用，渲染层只传路径不传内容。 */
+  privateKeyPath: z.string().optional(),
 })
 export type ServersConnection = z.infer<typeof serversConnectionSchema>
 
@@ -151,6 +170,8 @@ export const serversProfileSummarySchema = z.object({
   connection: serversConnectionSchema,
   /** 新方案下可用的 safeStorage 密文（能解出明文）。 */
   hasSavedPassword: z.boolean(),
+  /** 私钥登录时保存的 safeStorage 口令密文（能解出明文）。 */
+  hasSavedPassphrase: z.boolean(),
   /** 旧版 DPAPI 密文：无法在新版本解密，需要重输一次。 */
   hasLegacyPassword: z.boolean(),
   /** 概览是否执行只读状态采集；关闭后只看连接信息与文件。 */
@@ -197,6 +218,8 @@ export const serversProfileSaveInputSchema = z.object({
   name: z.string().optional(),
   connection: serversConnectionSchema,
   password: z.string().optional(),
+  /** 私钥口令；未加密私钥留空。 */
+  passphrase: z.string().optional(),
   rememberPassword: z.boolean(),
   statusEnabled: z.boolean().default(true),
 })
@@ -208,6 +231,7 @@ export const serversConnectInputSchema = z.object({
   profileId: z.string().nullable(),
   connection: serversConnectionSchema.optional(),
   password: z.string().optional(),
+  passphrase: z.string().optional(),
 })
 export type ServersConnectInput = z.infer<typeof serversConnectInputSchema>
 
@@ -273,6 +297,8 @@ export type ServersPreviewResult = z.infer<typeof serversPreviewResultSchema>
 export const serversCancelInputSchema = z.object({ operationId: z.string() })
 export const serversPickUploadSchema = z.object({ multi: z.boolean() })
 export const serversPickUploadResultSchema = z.object({ paths: z.array(z.string()) })
+export const serversPickPrivateKeySchema = z.object({})
+export const serversPickPrivateKeyResultSchema = z.object({ path: z.string().nullable() })
 export const serversPickSaveInputSchema = z.object({ suggestedName: z.string() })
 export const serversPickSaveResultSchema = z.object({ path: z.string().nullable() })
 
@@ -313,7 +339,6 @@ export const serversMetricSnapshotSchema = z.object({
   diskUsedBytes: z.number().nonnegative().nullable(),
   diskTotalBytes: z.number().nonnegative().nullable(),
   diskPercent: z.number().min(0).max(100).nullable(),
-  load: z.array(z.number()).max(3),
   uptimeSeconds: z.number().nonnegative().nullable(),
   netRxBytesPerSecond: z.number().nonnegative().nullable(),
   netTxBytesPerSecond: z.number().nonnegative().nullable(),
@@ -351,6 +376,34 @@ export const serversStatusSetActiveInputSchema = z.object({
 export const serversStatusRefreshInputSchema = z.object({
   serverId: z.string().nullable(),
 })
+
+/** 日志来源：系统 / 内核 / SSH 认证；主进程按固定命令白名单读取，不拼接用户输入。 */
+export const serversLogSourceSchema = z.enum(['system', 'kernel', 'auth'])
+export type ServersLogSource = z.infer<typeof serversLogSourceSchema>
+
+/** 每次读取的行数；只允许固定档位，主进程据此拼命令，避免任意输入。 */
+export const serversLogLineLimitSchema = z.union([
+  z.literal(100),
+  z.literal(300),
+  z.literal(500),
+  z.literal(1000),
+])
+export type ServersLogLineLimit = z.infer<typeof serversLogLineLimitSchema>
+
+export const serversLogInputSchema = z.object({
+  source: serversLogSourceSchema,
+  lines: serversLogLineLimitSchema.default(300),
+})
+
+export const serversLogResultSchema = z.object({
+  source: serversLogSourceSchema,
+  lines: z.array(z.string()),
+  /** 远端输出超过行数上限时只保留末尾部分。 */
+  truncated: z.boolean(),
+  /** 成功读取的墙钟时间（Date.now()）。 */
+  fetchedAt: z.number().int(),
+})
+export type ServersLogResult = z.infer<typeof serversLogResultSchema>
 
 /** 工作台摘要：每台服务器的连接、容量与最近状态，不触发额外连接。 */
 export const serversSummaryEntrySchema = z.object({

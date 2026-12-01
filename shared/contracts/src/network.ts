@@ -84,7 +84,7 @@ export const networkDeviceSchema = z.object({
   ip: z.string(),
   mac: z.string().nullable(),
   hostname: z.string().nullable(),
-  /** 最小可达耗时；无开放端口时取被拒绝连接的耗时。 */
+  /** 最小可达耗时；仅 ARP 邻居表命中、TCP 无响应时为 null。 */
   latencyMs: z.number().nonnegative().nullable(),
   openPorts: z.array(z.number().int().min(1).max(65535)),
   role: networkDeviceRoleSchema,

@@ -158,6 +158,14 @@
   -webkit-line-clamp: 2;
 }
 
+.imagegen-history-config {
+  overflow: hidden;
+  color: var(--fc-sub);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .imagegen-history-meta {
   display: flex;
   flex-wrap: wrap;
@@ -174,6 +182,11 @@
   color: var(--fc-accent);
   font-size: 10px;
   line-height: 16px;
+}
+
+.imagegen-tag.is-muted {
+  background: var(--fc-surface-2);
+  color: var(--fc-sub);
 }
 
 .imagegen-history-empty {
@@ -685,6 +698,78 @@
   width: 30px;
   height: 30px;
   color: var(--fc-accent);
+}
+
+.imagegen-result-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--fc-line-soft);
+  border-radius: var(--fc-radius-control);
+  background: var(--fc-surface-2);
+}
+
+.imagegen-result-prompt {
+  margin: 0;
+  color: var(--fc-text);
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.imagegen-result-revised {
+  margin: 0;
+  color: var(--fc-sub);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.imagegen-result-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--fc-sub);
+  font-size: 11px;
+}
+
+.imagegen-result-facts b {
+  color: var(--fc-text);
+  font-weight: 500;
+}
+
+.imagegen-result-refs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.imagegen-result-refs-title {
+  color: var(--fc-sub);
+  font-size: 11px;
+}
+
+.imagegen-result-refs-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.imagegen-result-ref {
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  border: 1px solid var(--fc-line);
+  border-radius: 6px;
+  background: var(--fc-surface);
+  overflow: hidden;
+}
+
+.imagegen-result-ref img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .imagegen-result-grid {

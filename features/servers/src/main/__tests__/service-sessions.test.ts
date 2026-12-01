@@ -2,7 +2,7 @@ import type { ServersConnection } from '@fangcun/contracts'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ServersService } from '../service'
 import type { OpenedSession } from '../session'
-import { openSession } from '../session'
+import { openSession, readPrivateKeyFile } from '../session'
 import type { SettingsIo } from '../settings'
 
 vi.mock('electron', () => ({ dialog: {} }))
@@ -13,7 +13,7 @@ vi.mock('@fangcun/platform', () => ({
   log: () => undefined,
 }))
 vi.mock('@fangcun/ipc/main', () => ({ emit: () => undefined }))
-vi.mock('../session', () => ({ openSession: vi.fn() }))
+vi.mock('../session', () => ({ openSession: vi.fn(), readPrivateKeyFile: vi.fn() }))
 
 const SETTINGS_PATH = '/fake/servers.local.json'
 const LEGACY_PATH = '/fake/storage.local.json'
@@ -27,6 +27,7 @@ interface FakeSession {
 
 const sessions: FakeSession[] = []
 const openMock = vi.mocked(openSession)
+const readKeyMock = vi.mocked(readPrivateKeyFile)
 
 function connection(host: string): ServersConnection {
   return {
@@ -78,6 +79,8 @@ async function addProfile(service: ServersService, name: string, host: string): 
 beforeEach(() => {
   sessions.length = 0
   openMock.mockReset()
+  readKeyMock.mockReset()
+  readKeyMock.mockResolvedValue('PRIVATE-KEY-TEXT')
   openMock.mockImplementation(async () => {
     const session: FakeSession = {
       closed: false,
@@ -149,6 +152,34 @@ describe('ServersService 多连接', () => {
 
     service.dispose()
     expect(sessions.every((session) => session.closed)).toBe(true)
+  })
+
+  it('私钥登录读取本地私钥并把口令交给会话，不传密码', async () => {
+    const service = await createService()
+    const saved = await service.saveProfile({
+      profileId: null,
+      name: 'key-profile',
+      connection: {
+        ...connection('10.0.0.9'),
+        authMethod: 'privateKey',
+        privateKeyPath: 'C:/keys/id_ed25519',
+      },
+      passphrase: 'key-secret',
+      rememberPassword: true,
+      statusEnabled: false,
+    })
+    if (!saved.ok) throw new Error('保存私钥配置失败')
+    const profileId = saved.value.lastProfileId ?? ''
+
+    const result = await service.connect({ profileId })
+    expect(result.ok).toBe(true)
+    expect(readKeyMock).toHaveBeenCalledWith('C:/keys/id_ed25519')
+    expect(openMock).toHaveBeenCalledWith(
+      expect.objectContaining({ authMethod: 'privateKey' }),
+      { privateKeyText: 'PRIVATE-KEY-TEXT', passphrase: 'key-secret' },
+      undefined,
+    )
+    service.dispose()
   })
 
   it('连接新服务器失败时保留原来的后台连接', async () => {

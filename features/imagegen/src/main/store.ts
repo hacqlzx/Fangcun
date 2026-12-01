@@ -5,6 +5,7 @@ import {
   IMAGEGEN_DEFAULT_SIZE,
   IMAGEGEN_MAX_COUNT,
   IMAGEGEN_MAX_HISTORY,
+  IMAGEGEN_MAX_REFERENCES,
   type ImagegenConfig,
   type ImagegenGeneration,
 } from '@fangcun/contracts'
@@ -34,6 +35,13 @@ export interface StoredImageFile {
   readonly Mime: string
 }
 
+/** 历史里的参考图：文件随本次生成目录保存，记录名称与磁盘位置。 */
+export interface StoredReference {
+  readonly Path: string
+  readonly Mime: string
+  readonly Name: string
+}
+
 export interface StoredGeneration {
   readonly Id: string
   readonly Prompt: string
@@ -41,6 +49,11 @@ export interface StoredGeneration {
   readonly Model: string
   readonly Size: string
   readonly Quality: string
+  readonly Background: boolean
+  readonly Align16: boolean
+  /** 用户请求的张数；Files 长度是服务端实际返回的张数。 */
+  readonly RequestedCount: number
+  readonly References: readonly StoredReference[]
   readonly Files: readonly StoredImageFile[]
   /** 服务端返回耗时；旧历史没有该字段时为 null。 */
   readonly LatencyMs: number | null
@@ -125,6 +138,26 @@ function readFiles(raw: unknown): StoredImageFile[] | null {
   return files
 }
 
+/** 参考图是补充信息，损坏的单条跳过即可，不连累整条历史。 */
+function readReferences(raw: unknown): StoredReference[] {
+  if (!Array.isArray(raw)) return []
+  const references: StoredReference[] = []
+  for (const item of raw) {
+    const record = asRecord(item)
+    if (record === null) continue
+    const path = asString(record.Path)
+    if (path === '') continue
+    const mime = asString(record.Mime)
+    references.push({
+      Path: path,
+      Mime: mime.startsWith('image/') ? mime : 'image/png',
+      Name: asString(record.Name) || `参考图 ${references.length + 1}`,
+    })
+    if (references.length >= IMAGEGEN_MAX_REFERENCES) break
+  }
+  return references
+}
+
 function readGeneration(raw: unknown): StoredGeneration | null {
   const record = asRecord(raw)
   if (record === null) return null
@@ -136,6 +169,9 @@ function readGeneration(raw: unknown): StoredGeneration | null {
   const revised = asString(record.RevisedPrompt)
   const latency =
     typeof record.LatencyMs === 'number' && record.LatencyMs >= 0 ? record.LatencyMs : null
+  // 旧记录没有请求张数，按实际返回张数补上。
+  const requestedCount =
+    typeof record.RequestedCount === 'number' ? countOf(record.RequestedCount) : files.length
   return {
     Id: id,
     Prompt: prompt,
@@ -143,6 +179,10 @@ function readGeneration(raw: unknown): StoredGeneration | null {
     Model: asString(record.Model),
     Size: asString(record.Size),
     Quality: asString(record.Quality),
+    Background: record.Background === true,
+    Align16: record.Align16 !== false,
+    RequestedCount: requestedCount,
+    References: readReferences(record.References),
     Files: files,
     LatencyMs: latency,
     CreatedAt: createdAt,
@@ -225,6 +265,11 @@ export function imageUrl(id: string, index: number): string {
   return `fangcun-image://media/${encodeURIComponent(id)}/${index}`
 }
 
+/** 参考图与结果图分开走协议路径，避免和结果图索引混淆。 */
+export function referenceUrl(id: string, index: number): string {
+  return `fangcun-image://reference/${encodeURIComponent(id)}/${index}`
+}
+
 /** 磁盘设置 → 页面视图。 */
 export function toConfig(config: StoredImagegenConfig): ImagegenConfig {
   return {
@@ -249,7 +294,16 @@ export function toGeneration(item: StoredGeneration): ImagegenGeneration {
     model: item.Model,
     size: item.Size,
     quality: item.Quality,
+    background: item.Background,
+    align16: item.Align16,
     count: item.Files.length,
+    requestedCount: item.RequestedCount,
+    references: item.References.map((reference, index) => ({
+      index,
+      name: reference.Name,
+      mime: reference.Mime,
+      url: referenceUrl(item.Id, index),
+    })),
     latencyMs: item.LatencyMs,
     createdAt: item.CreatedAt,
     images: item.Files.map((_, index) => ({ index, url: imageUrl(item.Id, index) })),

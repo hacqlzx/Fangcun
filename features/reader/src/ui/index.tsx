@@ -50,6 +50,22 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : '读取失败'
 }
 
+/** 收集根目录与文件之间需要展开的目录；路径来自主进程，按系统分隔符向上截取。 */
+function ancestorDirectories(rootPath: string, filePath: string): string[] {
+  const separator = filePath.includes('\\') ? '\\' : '/'
+  const root = rootPath.endsWith(separator) ? rootPath.slice(0, -1) : rootPath
+  const directories: string[] = []
+  let currentPath = filePath
+  while (true) {
+    const index = currentPath.lastIndexOf(separator)
+    if (index <= 0) break
+    currentPath = currentPath.slice(0, index)
+    if (currentPath.length <= root.length) break
+    directories.unshift(currentPath)
+  }
+  return directories
+}
+
 /** 阅读器：VS Code 风格文件夹树 + Markdown / 文本 / PDF 阅读。 */
 export function ReaderPage() {
   const [root, setRoot] = useState<ReaderState | null>(null)
@@ -207,6 +223,12 @@ export function ReaderPage() {
     if (currentPath !== null) docScrollRef.current?.scrollTo({ top: 0 })
   }, [currentPath])
 
+  // 展开是异步的，选中行出现后补一次滚动；只对文档切换生效，避免用户展开其它目录时被拉回。
+  const pendingReveal = useRef(false)
+  useEffect(() => {
+    if (currentPath !== null) pendingReveal.current = true
+  }, [currentPath])
+
   const openFolder = useCallback(async () => {
     setBusy(true)
     setError(null)
@@ -274,6 +296,36 @@ export function ReaderPage() {
       })
     }
   }, [])
+
+  // 文档可能来自链接、独立小窗或上次会话恢复，不一定经过点击树行：
+  // 这里统一展开它所在的各级目录，保证左侧树始终同步选中。
+  useEffect(() => {
+    if (root === null || currentPath === null) return
+    const directories = ancestorDirectories(root.rootPath, currentPath)
+    if (directories.length === 0) return
+    setExpanded((currentExpanded) => {
+      let changed = false
+      const next = new Set(currentExpanded)
+      for (const directory of directories) {
+        if (next.has(directory)) continue
+        next.add(directory)
+        changed = true
+      }
+      return changed ? next : currentExpanded
+    })
+    for (const directory of directories) {
+      if (entriesByPath[directory] === undefined) void loadDirectory(directory)
+    }
+  }, [root, currentPath, entriesByPath, loadDirectory])
+
+  // 选中行要在目录内容加载完成后才出现，所以滚动放到 entriesByPath 更新之后再尝试。
+  useEffect(() => {
+    if (!pendingReveal.current || treeHidden) return
+    const row = pageRef.current?.querySelector<HTMLElement>('.reader-tree .fc-tree-row.is-active')
+    if (row === null || row === undefined) return
+    row.scrollIntoView({ block: 'nearest' })
+    pendingReveal.current = false
+  }, [treeHidden, currentPath, entriesByPath])
 
   const toggleDirectory = useCallback(
     (entry: ReaderEntry) => {

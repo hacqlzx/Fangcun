@@ -1,6 +1,7 @@
 /**
  * 服务器主进程服务：多服务器目录、SFTP 文件会话、只读状态采集与轮询。
- * 全部密码只在主进程内使用，渲染侧只知道「已保存 / 未保存」。
+ * 密码与私钥口令只在主进程内使用，渲染侧只知道「已保存 / 未保存」；
+ * 私钥文件内容由主进程按路径读取，不经过 IPC。
  */
 
 import { randomUUID } from 'node:crypto'
@@ -11,6 +12,9 @@ import type {
   ServersConnection,
   ServersEntry,
   ServersError,
+  ServersLogLineLimit,
+  ServersLogResult,
+  ServersLogSource,
   ServersPreviewResult,
   ServersProfileSaveInput,
   ServersProfilesView,
@@ -34,13 +38,21 @@ import { emit } from '@fangcun/ipc/main'
 import { configPath, decryptSecret, encryptSecret } from '@fangcun/platform'
 import { dialog } from 'electron'
 import { codeOf, ServersOperationError } from './errors'
-import { type OpenedSession, openSession } from './session'
+import { LOG_MAX_BYTES, LOG_TIMEOUT_MS, logCommand, parseLogOutput } from './log'
+import {
+  type OpenedSession,
+  openSession,
+  readPrivateKeyFile,
+  type SessionCredential,
+  type SessionOptions,
+} from './session'
 import {
   saveProfile as buildProfileSave,
   LEGACY_SETTINGS_FILE,
   loadSettings,
+  type ProfileCredential,
   deleteProfile as removeProfile,
-  resolveProfilePassword,
+  resolveProfileCredential,
   SETTINGS_FILE,
   ServersSettingsError,
   type SettingsIo,
@@ -49,6 +61,7 @@ import {
   saveSettings,
   withLastConnected,
 } from './settings'
+import { isExecUnavailable } from './status'
 import { StatusMonitor } from './status-monitor'
 import { ServersStorage } from './storage'
 
@@ -98,6 +111,10 @@ function toContractConnection(profile: StoredProfile): ServersConnection {
     username: profile.Connection.Username,
     rootPath: profile.Connection.RootPath,
     hostKeyFingerprint: profile.Connection.HostKeyFingerprint,
+    authMethod: profile.Connection.AuthMethod === 'privateKey' ? 'privateKey' : 'password',
+    ...(profile.Connection.PrivateKeyPath === undefined
+      ? {}
+      : { privateKeyPath: profile.Connection.PrivateKeyPath }),
   }
 }
 
@@ -137,7 +154,8 @@ export class ServersService {
   private activeProfileId: string | null = null
   private operation: { id: string; controller: AbortController } | null = null
   private lastProgressAt = 0
-  private passwordCache = new Map<string, string>()
+  /** 按配置 id 缓存本次运行内用过的凭据；密码与口令都不落渲染层。 */
+  private credentialCache = new Map<string, ProfileCredential>()
   private readonly status: StatusMonitor
 
   constructor(options: ServersServiceOptions = {}) {
@@ -266,15 +284,38 @@ export class ServersService {
     this.status.refresh(serverId)
   }
 
+  /** 读取服务器最近日志：复用活动会话的 exec 通道，命令固定、行数按档位、输出限流。 */
+  async fetchLog(
+    source: ServersLogSource,
+    lines: ServersLogLineLimit,
+  ): Promise<ServersResult<ServersLogResult>> {
+    try {
+      const active = this.getActiveSession()
+      if (active === null) throw new ServersOperationError('NOT_CONNECTED')
+      const output = await active.session.exec(logCommand(source, lines), {
+        timeoutMs: LOG_TIMEOUT_MS,
+        maxBytes: LOG_MAX_BYTES,
+      })
+      return serversOk(parseLogOutput(source, output, lines))
+    } catch (error) {
+      if (isExecUnavailable(error)) {
+        return failureOf(
+          new ServersOperationError(
+            'UNKNOWN',
+            '服务器拒绝了日志读取通道（常见于只开 SFTP 的账号）。',
+          ),
+        )
+      }
+      return failureOf(error)
+    }
+  }
+
   async saveProfile(input: ServersProfileSaveInput): Promise<ServersResult<ServersProfilesView>> {
     try {
       const result = await buildProfileSave(this.io, this.document, input)
       this.view = await saveSettings(this.io, this.settingsPath, result.document)
       this.document = result.document
       this.view = { ...this.view, migrated: false }
-      if (input.password !== undefined && input.password !== '') {
-        this.passwordCache.set(result.profileId, input.password)
-      }
       if (this.sessions.has(result.profileId)) {
         this.closeServerSession(result.profileId)
         if (this.activeProfileId === result.profileId) this.emitConnectionState('disconnected')
@@ -282,6 +323,19 @@ export class ServersService {
       }
       if (this.status.getServerId() === null) this.status.setServerId(result.profileId, false)
       this.status.adoptProfile(result.profileId)
+      if (input.connection.authMethod === 'privateKey') {
+        if (input.passphrase !== undefined && input.passphrase !== '') {
+          this.credentialCache.set(result.profileId, {
+            password: '',
+            passphrase: input.passphrase,
+          })
+        }
+      } else if (input.password !== undefined && input.password !== '') {
+        this.credentialCache.set(result.profileId, {
+          password: input.password,
+          passphrase: '',
+        })
+      }
       return serversOk(this.view)
     } catch (error) {
       return failureOf(error)
@@ -294,7 +348,7 @@ export class ServersService {
       this.document = removeProfile(this.document, profileId)
       this.view = await saveSettings(this.io, this.settingsPath, this.document)
       this.view = { ...this.view, migrated: false }
-      this.passwordCache.delete(profileId)
+      this.credentialCache.delete(profileId)
       const closed = this.closeServerSession(profileId)
       if (wasActive) {
         this.activeProfileId = this.view.lastProfileId
@@ -316,7 +370,10 @@ export class ServersService {
   ): Promise<ServersResult<{ rootLabel: string; capacity: ServersCapacity }>> {
     try {
       let connection: ServersConnection
-      let password = input.password ?? ''
+      let credential: ProfileCredential = {
+        password: input.password ?? '',
+        passphrase: input.passphrase ?? '',
+      }
       let profileId: string | null = input.profileId
       let sessionKey: string | null = null
 
@@ -329,10 +386,12 @@ export class ServersService {
         connection = toContractConnection(profile)
         profileId = profile.Id
         sessionKey = profile.Id
-        if (password === '') {
-          password =
-            this.passwordCache.get(profile.Id) ??
-            (await resolveProfilePassword(this.io, this.document, profile.Id))
+        const saved =
+          this.credentialCache.get(profile.Id) ??
+          (await resolveProfileCredential(this.io, this.document, profile.Id))
+        credential = {
+          password: credential.password === '' ? saved.password : credential.password,
+          passphrase: credential.passphrase === '' ? saved.passphrase : credential.passphrase,
         }
       }
 
@@ -359,7 +418,7 @@ export class ServersService {
       }
 
       this.emitConnectionState('connecting')
-      const opened = await openSession(connection, password)
+      const opened = await this.openWithCredential(connection, credential)
       const storage = new ServersStorage(opened.fs, connection.rootPath)
       const capacity = await storage.capacity()
       const record: ServerSession = { session: opened, storage, connection, capacity }
@@ -369,7 +428,7 @@ export class ServersService {
       } else {
         this.adHocSession = record
       }
-      if (profileId !== null && password !== '') this.passwordCache.set(profileId, password)
+      if (profileId !== null) this.credentialCache.set(profileId, credential)
 
       if (profileId !== null) {
         this.document = withLastConnected(this.document, profileId, new Date().toISOString())
@@ -526,6 +585,18 @@ export class ServersService {
     return serversOk({ paths: result.canceled ? [] : result.filePaths })
   }
 
+  async pickPrivateKey(): Promise<ServersResult<{ path: string | null }>> {
+    const result = await dialog.showOpenDialog({
+      title: '选择私钥文件',
+      properties: ['openFile', 'showHiddenFiles'],
+      filters: [
+        { name: '私钥', extensions: ['pem', 'key'] },
+        { name: '所有文件', extensions: ['*'] },
+      ],
+    })
+    return serversOk({ path: result.canceled ? null : (result.filePaths[0] ?? null) })
+  }
+
   async pickSaveTarget(suggestedName: string): Promise<ServersResult<{ path: string | null }>> {
     const result = await dialog.showSaveDialog({
       title: '选择保存位置',
@@ -549,15 +620,35 @@ export class ServersService {
 
   /* ---------------- 会话与事件 ---------------- */
 
-  /** 打开只读状态采集会话；密码只在主进程内解析。 */
+  /** 私钥登录按路径读取本机私钥；密码登录直接使用密码。两者都不把凭据交给渲染层。 */
+  private async openWithCredential(
+    connection: ServersConnection,
+    credential: ProfileCredential,
+    options?: SessionOptions,
+  ): Promise<OpenedSession> {
+    const sessionCredential: SessionCredential =
+      connection.authMethod === 'privateKey'
+        ? {
+            privateKeyText: await readPrivateKeyFile(connection.privateKeyPath ?? ''),
+            ...(credential.passphrase === '' ? {} : { passphrase: credential.passphrase }),
+          }
+        : { password: credential.password }
+    return openSession(connection, sessionCredential, options)
+  }
+
+  /** 打开只读状态采集会话；密码或口令只在主进程内解析。 */
   private async openStatusSession(profile: StoredProfile): Promise<OpenedSession> {
-    const password =
-      this.passwordCache.get(profile.Id) ??
-      (await resolveProfilePassword(this.io, this.document, profile.Id))
-    if (password === '') {
+    const credential =
+      this.credentialCache.get(profile.Id) ??
+      (await resolveProfileCredential(this.io, this.document, profile.Id))
+    if (profile.Connection.AuthMethod === 'privateKey') {
+      if (profile.Connection.PrivateKeyPath === undefined) {
+        throw new ServersOperationError('PRIVATE_KEY_REQUIRED')
+      }
+    } else if (credential.password === '') {
       throw new ServersOperationError('AUTH_FAILED', '未保存密码，请先在设置中重新输入密码。')
     }
-    return openSession(toContractConnection(profile), password, {
+    return this.openWithCredential(toContractConnection(profile), credential, {
       readyTimeoutMs: 8000,
       operationTimeoutMs: 8000,
     })

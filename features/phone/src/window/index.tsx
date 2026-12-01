@@ -14,6 +14,7 @@ import {
   phoneVoidOutcomeSchema,
 } from '@fangcun/contracts'
 import { call, listen } from '@fangcun/ipc/renderer'
+import { Icon } from '@fangcun/ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PhoneViewer } from '../internal/viewer'
 
@@ -26,25 +27,7 @@ function invokeWindow(channel: string): Promise<unknown> {
 }
 
 function PinIcon({ pinned }: { pinned: boolean }) {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M12 17v5"
-        fill="none"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeWidth="1.8"
-      />
-      <path
-        d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z"
-        fill={pinned ? 'currentColor' : 'none'}
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.7"
-      />
-    </svg>
-  )
+  return <Icon name="pin" size={14} filled={pinned} />
 }
 
 /** 小窗：自绘 36px 标题栏 + 纯画面；关闭即收回工具页，会话不销毁。 */
@@ -138,11 +121,7 @@ export function MirrorWindow() {
     <div className="mirror-root">
       <header className="mirror-titlebar">
         <span className="mirror-device" aria-hidden="true">
-          <svg width="14" height="14" viewBox="0 0 16 16" role="img" aria-label="手机">
-            <title>手机</title>
-            <rect x="4" y="1.5" width="8" height="13" rx="1.6" fill="none" stroke="currentColor" />
-            <path d="M6.6 3.2h2.8" stroke="currentColor" strokeLinecap="round" />
-          </svg>
+          <Icon name="phone" size={14} role="img" aria-label="手机" aria-hidden={false} />
         </span>
         <span className="mirror-title">{title}</span>
         <span className="mirror-spacer" />
@@ -161,9 +140,7 @@ export function MirrorWindow() {
           title="最小化"
           onClick={() => void invokeWindow(channels.windowMinimize)}
         >
-          <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M3 8h10" stroke="currentColor" strokeWidth="1.4" />
-          </svg>
+          <Icon name="minus" size={12} />
         </button>
         <button
           type="button"
@@ -175,24 +152,7 @@ export function MirrorWindow() {
             })
           }}
         >
-          {maximized ? (
-            <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M4 6h6v6H4z" fill="none" stroke="currentColor" strokeWidth="1.2" />
-              <path d="M6 6V4h6v6h-2" fill="none" stroke="currentColor" strokeWidth="1.2" />
-            </svg>
-          ) : (
-            <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
-              <rect
-                x="3.5"
-                y="3.5"
-                width="9"
-                height="9"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.2"
-              />
-            </svg>
-          )}
+          {maximized ? <Icon name="restore" size={12} /> : <Icon name="maximize" size={12} />}
         </button>
         <button
           type="button"
@@ -200,9 +160,7 @@ export function MirrorWindow() {
           title="收回工具页"
           onClick={() => void close()}
         >
-          <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.4" />
-          </svg>
+          <Icon name="close" size={12} />
         </button>
       </header>
       <main className="mirror-body">

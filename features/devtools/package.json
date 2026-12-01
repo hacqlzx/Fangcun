@@ -1,0 +1,43 @@
+{
+  "name": "@fangcun/devtools",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./main": "./src/main/index.ts",
+    "./plugin": "./src/main/plugin.ts",
+    "./ui": "./src/ui/index.tsx",
+    "./ui/styles.css": "./src/ui/styles.css"
+  },
+  "fangcun": {
+    "id": "devtools",
+    "name": "开发者工具",
+    "desc": "JSON 查看、格式化与开发小工具",
+    "group": "develop",
+    "keywords": "开发 工具 JSON 格式化 压缩 校验 序列化",
+    "icon": "code",
+    "palette": "slate",
+    "tone": "slate",
+    "status": "待输入 JSON",
+    "order": 120,
+    "uiExport": "DevtoolsPage",
+    "platforms": ["desktop"],
+    "sdk": "^1.0.0",
+    "communication": {
+      "publishes": [],
+      "subscribes": [],
+      "provides": [],
+      "consumes": []
+    },
+    "permissions": [],
+    "requires": [],
+    "optional": []
+  },
+  "devDependencies": {
+    "@fangcun/contracts": "workspace:*",
+    "@fangcun/ui": "workspace:*",
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "vitest": "catalog:"
+  }
+}

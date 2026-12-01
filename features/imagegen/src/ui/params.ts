@@ -1,6 +1,6 @@
 /** 生图参数模型的视图层封装：配置 ↔ 参数、尺寸字符串与保存比较。 */
 
-import type { ImagegenConfig } from '@fangcun/contracts'
+import type { ImagegenConfig, ImagegenGeneration } from '@fangcun/contracts'
 import { parseSize } from './options'
 
 export interface ImagegenParams {
@@ -31,6 +31,20 @@ export function paramsFromConfig(config: ImagegenConfig): ImagegenParams {
 export function sizeOfParams(params: ImagegenParams): string {
   if (params.width <= 0 || params.height <= 0) return '1024x1024'
   return `${params.width}x${params.height}`
+}
+
+/** 从历史记录恢复参数，供「复用参数」使用；尺寸非法时回落到 1024 方形。 */
+export function paramsFromGeneration(item: ImagegenGeneration): ImagegenParams {
+  const { width, height } = parseSize(item.size)
+  return {
+    model: item.model,
+    quality: item.quality,
+    width,
+    height,
+    align16: item.align16,
+    background: item.background,
+    count: item.requestedCount,
+  }
 }
 
 /** 防抖保存的比较键：参数与 AI 配置、保存目录一起变化时才写盘。 */

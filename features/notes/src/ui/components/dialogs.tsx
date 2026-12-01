@@ -179,7 +179,10 @@ export function AiSummaryDialog({ summary, onClose, onRetry }: AiSummaryDialogPr
           {summary.status === 'loading' && <Button onClick={onClose}>取消</Button>}
           {summary.status === 'error' && (
             <>
-              <Button onClick={onRetry}>重试</Button>
+              <Button onClick={onRetry}>
+                <NotesIcon name="refresh" />
+                重试
+              </Button>
               <Button variant="primary" onClick={onClose}>
                 关闭
               </Button>
@@ -188,9 +191,13 @@ export function AiSummaryDialog({ summary, onClose, onRetry }: AiSummaryDialogPr
           {summary.status === 'done' && (
             <>
               <Button onClick={copy}>
+                <NotesIcon name={copyState === 'copied' ? 'check' : 'copy'} />
                 {copyState === 'copied' ? '已复制' : copyState === 'error' ? '复制失败' : '复制'}
               </Button>
-              <Button onClick={onRetry}>重新生成</Button>
+              <Button onClick={onRetry}>
+                <NotesIcon name="sparkle" />
+                重新生成
+              </Button>
               <Button variant="primary" onClick={onClose}>
                 完成
               </Button>

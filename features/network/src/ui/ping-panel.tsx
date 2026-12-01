@@ -14,6 +14,7 @@ import { call, listen } from '@fangcun/ipc/renderer'
 import { Button, Input, Panel, Select, Tag, type TagTone } from '@fangcun/ui'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { summarizePingAttempts } from '../shared/ping'
+import { NetworkIcon } from './icons'
 import { countOptions, intervalOptions, packetOptions, timeoutOptions } from './ping-format'
 import { PingResults } from './ping-results'
 
@@ -253,9 +254,11 @@ export function PingPanel({ gateway }: PingPanelProps) {
               onClick={() => void start()}
               disabled={locked || target.trim() === ''}
             >
+              <NetworkIcon name="play" />
               开始 Ping
             </Button>
             <Button onClick={() => void stop()} disabled={!locked}>
+              <NetworkIcon name="stop" />
               停止
             </Button>
           </div>

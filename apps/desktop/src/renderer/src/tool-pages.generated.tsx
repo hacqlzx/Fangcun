@@ -21,13 +21,22 @@ export const toolPages: Partial<
   imagegen: lazy(() =>
     import('@fangcun/imagegen/ui').then((module) => ({ default: module.ImagegenPage })),
   ),
+  monitor: lazy(() =>
+    import('@fangcun/monitor/ui').then((module) => ({ default: module.MonitorPage })),
+  ),
   network: lazy(() =>
     import('@fangcun/network/ui').then((module) => ({ default: module.NetworkPage })),
+  ),
+  vault: lazy(() =>
+    import('@fangcun/vault/ui').then((module) => ({ default: module.VaultPage })),
   ),
   notes: lazy(() =>
     import('@fangcun/notes/ui').then((module) => ({ default: module.NotesPage })),
   ),
   reader: lazy(() =>
     import('@fangcun/reader/ui').then((module) => ({ default: module.ReaderPage })),
+  ),
+  devtools: lazy(() =>
+    import('@fangcun/devtools/ui').then((module) => ({ default: module.DevtoolsPage })),
   ),
 }

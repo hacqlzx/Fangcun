@@ -25,7 +25,10 @@
     "notes",
     "transfer",
     "imagegen",
-    "network"
+    "network",
+    "monitor",
+    "vault",
+    "devtools"
   ],
   "targets": {
     "web": ["notes"]

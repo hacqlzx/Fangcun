@@ -1,5 +1,6 @@
 /** 工具栏里的行内样式与列表按钮。 */
 
+import { Icon } from '@fangcun/ui'
 import type { ActiveStyles } from './editor-toolbar'
 
 interface InlineStyleButtonsProps {
@@ -25,7 +26,7 @@ export function InlineStyleButtons({ activeStyles, onToggle }: InlineStyleButton
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onToggle({ bold: true })}
       >
-        <span className="notes-tool-glyph notes-tool-glyph-bold">B</span>
+        <Icon name="bold" size={15} />
       </button>
       <button
         type="button"
@@ -36,7 +37,7 @@ export function InlineStyleButtons({ activeStyles, onToggle }: InlineStyleButton
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onToggle({ italic: true })}
       >
-        <span className="notes-tool-glyph notes-tool-glyph-italic">I</span>
+        <Icon name="italic" size={15} />
       </button>
       <button
         type="button"
@@ -47,7 +48,7 @@ export function InlineStyleButtons({ activeStyles, onToggle }: InlineStyleButton
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onToggle({ strike: true })}
       >
-        <span className="notes-tool-glyph notes-tool-glyph-strike">S</span>
+        <Icon name="strikethrough" size={15} />
       </button>
       <button
         type="button"
@@ -58,7 +59,7 @@ export function InlineStyleButtons({ activeStyles, onToggle }: InlineStyleButton
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onToggle({ code: true })}
       >
-        <span className="notes-tool-glyph notes-tool-glyph-code">{'</>'}</span>
+        <Icon name="code" size={15} />
       </button>
     </>
   )
@@ -86,21 +87,7 @@ export function ListButtons({ cursorType, onToggle }: ListButtonsProps) {
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onToggle('bulletListItem')}
       >
-        <svg
-          viewBox="0 0 16 16"
-          width="15"
-          height="15"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <circle cx="2.6" cy="4" r="1.05" fill="currentColor" stroke="none" />
-          <circle cx="2.6" cy="8" r="1.05" fill="currentColor" stroke="none" />
-          <circle cx="2.6" cy="12" r="1.05" fill="currentColor" stroke="none" />
-          <path d="M6 4h8M6 8h8M6 12h8" />
-        </svg>
+        <Icon name="list" size={15} />
       </button>
       <button
         type="button"
@@ -111,27 +98,7 @@ export function ListButtons({ cursorType, onToggle }: ListButtonsProps) {
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onToggle('numberedListItem')}
       >
-        <svg
-          viewBox="0 0 16 16"
-          width="15"
-          height="15"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <path d="M6.5 4h7.5M6.5 8h7.5M6.5 12h7.5" />
-          <text x="1" y="5.3" fontSize="4.4" fill="currentColor" stroke="none">
-            1
-          </text>
-          <text x="1" y="9.3" fontSize="4.4" fill="currentColor" stroke="none">
-            2
-          </text>
-          <text x="1" y="13.3" fontSize="4.4" fill="currentColor" stroke="none">
-            3
-          </text>
-        </svg>
+        <Icon name="listOrdered" size={15} />
       </button>
       <button
         type="button"
@@ -142,20 +109,7 @@ export function ListButtons({ cursorType, onToggle }: ListButtonsProps) {
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onToggle('checkListItem')}
       >
-        <svg
-          viewBox="0 0 16 16"
-          width="15"
-          height="15"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <rect x="2" y="2.5" width="11" height="11" rx="2" />
-          <path d="M4.8 8l2 2 4-4" />
-        </svg>
+        <Icon name="checkSquare" size={15} />
       </button>
     </>
   )
@@ -176,20 +130,7 @@ export function LinkButton({ onOpen }: LinkButtonProps) {
       onMouseDown={(event) => event.preventDefault()}
       onClick={onOpen}
     >
-      <svg
-        viewBox="0 0 16 16"
-        width="15"
-        height="15"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        aria-hidden="true"
-      >
-        <path d="M6.2 9.8l3.6-3.6" />
-        <path d="M7.1 4.9l1.2-1.2a3 3 0 014.2 4.2l-1.2 1.2" />
-        <path d="M8.9 11.1l-1.2 1.2a3 3 0 01-4.2-4.2l1.2-1.2" />
-      </svg>
+      <Icon name="link" size={15} />
     </button>
   )
 }

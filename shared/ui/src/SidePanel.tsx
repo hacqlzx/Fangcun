@@ -1,5 +1,6 @@
 /** 共享右侧面板控件：负责遮罩、Escape 关闭与焦点归还。 */
 
+import { Icon } from '@fangcun/icons'
 import type { ReactNode } from 'react'
 import { useEffect, useId, useRef } from 'react'
 
@@ -55,15 +56,7 @@ export function SidePanel({ open, title, onClose, children }: SidePanelProps) {
             onClick={onClose}
             aria-label="关闭"
           >
-            <svg viewBox="0 0 24 24" width={16} height={16} aria-hidden="true">
-              <path
-                d="m6 6 12 12M18 6 6 18"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.7}
-                strokeLinecap="round"
-              />
-            </svg>
+            <Icon name="close" size={16} />
           </button>
         </header>
         <div className="fc-side-panel-body">{children}</div>

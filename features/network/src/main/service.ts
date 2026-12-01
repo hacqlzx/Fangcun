@@ -110,10 +110,23 @@ export class NetworkService {
     const gateway = route?.gateway ?? null
     const hostname = this.hostname()
 
+    // 手机的防火墙通常直接丢弃 SYN 且不回 RST，只靠 TCP 探测会把在线手机判成不可达；
+    // 同网段探测必然触发一次 ARP 解析，邻居表命中同样足以证明设备在线。
     const alive = range.hosts.flatMap((ip, index) => {
       const probe = probes[index]
-      if (probe === undefined || !probe.alive) return []
-      return [{ ip, probe, isSelf: selfAddresses.has(ip), isGateway: ip === gateway }]
+      if (probe === undefined) return []
+      if (!probe.alive && arp[ip] === undefined) return []
+      const result: HostProbeResult = probe.alive
+        ? probe
+        : { alive: true, latencyMs: null, openPorts: [] }
+      return [
+        {
+          ip,
+          probe: result,
+          isSelf: selfAddresses.has(ip),
+          isGateway: ip === gateway,
+        },
+      ]
     })
 
     const names = new Map<string, string>()

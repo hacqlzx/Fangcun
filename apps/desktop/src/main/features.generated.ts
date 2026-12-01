@@ -6,9 +6,12 @@ import { plugin as phonePlugin } from '@fangcun/phone/plugin'
 import { plugin as transferPlugin } from '@fangcun/transfer/plugin'
 import { plugin as wallpaperPlugin } from '@fangcun/wallpaper/plugin'
 import { plugin as imagegenPlugin } from '@fangcun/imagegen/plugin'
+import { plugin as monitorPlugin } from '@fangcun/monitor/plugin'
 import { plugin as networkPlugin } from '@fangcun/network/plugin'
+import { plugin as vaultPlugin } from '@fangcun/vault/plugin'
 import { plugin as notesPlugin } from '@fangcun/notes/plugin'
 import { plugin as readerPlugin } from '@fangcun/reader/plugin'
+import { plugin as devtoolsPlugin } from '@fangcun/devtools/plugin'
 
 export const featurePlugins: readonly FeatureMainPlugin[] = [
   serversPlugin,
@@ -16,9 +19,12 @@ export const featurePlugins: readonly FeatureMainPlugin[] = [
   transferPlugin,
   wallpaperPlugin,
   imagegenPlugin,
+  monitorPlugin,
   networkPlugin,
+  vaultPlugin,
   notesPlugin,
   readerPlugin,
+  devtoolsPlugin,
 ]
 
 export const featureManifests: readonly FeatureManifest[] = [
@@ -27,7 +33,10 @@ export const featureManifests: readonly FeatureManifest[] = [
   { id: 'transfer', name: '局域网快传', version: '0.0.0', sdk: '^1.0.0', communication: { publishes: ['transfer.status.changed'], subscribes: [], provides: ['transfer.status'], consumes: [] }, permissions: ['network:tcp', 'files:write'], requires: [], optional: [] },
   { id: 'wallpaper', name: '音乐壁纸', version: '0.0.0', sdk: '^1.0.0', communication: { publishes: [], subscribes: [], provides: [], consumes: [] }, permissions: [], requires: [], optional: [] },
   { id: 'imagegen', name: '生图', version: '0.0.0', sdk: '^1.0.0', communication: { publishes: [], subscribes: ['ai.config.changed'], provides: [], consumes: ['ai.config'] }, permissions: [], requires: [], optional: [] },
+  { id: 'monitor', name: '系统监控', version: '0.0.0', sdk: '^1.0.0', communication: { publishes: [], subscribes: [], provides: [], consumes: [] }, permissions: [], requires: [], optional: [] },
   { id: 'network', name: '网络工具箱', version: '0.0.0', sdk: '^1.0.0', communication: { publishes: [], subscribes: [], provides: [], consumes: [] }, permissions: ['network:tcp'], requires: [], optional: [] },
+  { id: 'vault', name: '密码箱', version: '0.0.0', sdk: '^1.0.0', communication: { publishes: [], subscribes: [], provides: [], consumes: [] }, permissions: ['files:read', 'files:write'], requires: [], optional: [] },
   { id: 'notes', name: '笔记', version: '0.0.0', sdk: '^1.0.0', communication: { publishes: [], subscribes: ['ai.config.changed'], provides: [], consumes: ['ai.config'] }, permissions: [], requires: [], optional: [] },
   { id: 'reader', name: '阅读器', version: '0.0.0', sdk: '^1.0.0', communication: { publishes: [], subscribes: [], provides: [], consumes: [] }, permissions: [], requires: [], optional: [] },
+  { id: 'devtools', name: '开发者工具', version: '0.0.0', sdk: '^1.0.0', communication: { publishes: [], subscribes: [], provides: [], consumes: [] }, permissions: [], requires: [], optional: [] },
 ]

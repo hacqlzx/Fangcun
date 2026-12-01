@@ -9,6 +9,7 @@
     "./widget.css": "./src/widget.css"
   },
   "devDependencies": {
+    "@fangcun/icons": "workspace:*",
     "@types/react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"

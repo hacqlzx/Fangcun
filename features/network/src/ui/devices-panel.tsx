@@ -199,7 +199,10 @@ export function DevicesPanel({ info, selected, onSelect, onCountChange }: Device
               <NetworkIcon name="network" />
             </span>
             <strong>扫描当前局域网</strong>
-            <p>读取本机网卡后，逐个探测同网段主机的常见端口，列出在线设备的 IP、MAC 与开放服务。</p>
+            <p>
+              读取本机网卡后，逐个探测同网段主机的常见端口，并读取 ARP 邻居表，列出在线设备的 IP、
+              MAC 与开放服务。
+            </p>
             <Button variant="primary" onClick={() => void scan()} disabled={disabled}>
               <NetworkIcon name="scan" />
               {scanning ? '正在扫描…' : '开始扫描'}
@@ -219,7 +222,7 @@ export function DevicesPanel({ info, selected, onSelect, onCountChange }: Device
 
       <p className="network-foot">
         {result === null
-          ? `扫描只探测常见 TCP 端口，不会修改任何设备${target === null ? '' : ` · 当前网段 ${target.address}/${target.prefixLength}`}。`
+          ? `扫描会探测常见 TCP 端口并读取 ARP 邻居表，不会修改任何设备${target === null ? '' : ` · 当前网段 ${target.address}/${target.prefixLength}`}。`
           : `扫描于 ${formatTime(result.scannedAt)} · ${result.hostCount} 台主机 · 用时 ${formatDuration(result.durationMs)} · 发现 ${result.devices.length} 台设备`}
       </p>
     </>

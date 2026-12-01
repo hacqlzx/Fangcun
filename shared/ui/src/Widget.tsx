@@ -1,5 +1,6 @@
 /** 工作台卡片共用构件：功能包卡片与宿主通用卡共用同一套标题、页脚与空态。 */
 
+import { Icon } from '@fangcun/icons'
 import type { ReactNode } from 'react'
 import { IconButton } from './IconButton'
 
@@ -64,9 +65,7 @@ export function WidgetLink({ label, onClick }: WidgetLinkProps) {
   return (
     <button type="button" className="wb-text-btn" onClick={onClick}>
       {label}
-      <svg viewBox="0 0 24 24" width={14} height={14} aria-hidden="true">
-        <path d="M5 12h14m-6-6 6 6-6 6" />
-      </svg>
+      <Icon name="arrow" size={14} />
     </button>
   )
 }

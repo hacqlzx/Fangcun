@@ -7,6 +7,8 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { type AiRuntimeHandle, registerAiRuntime } from '@fangcun/ai'
 import {
+  appSettingsPatchSchema,
+  appSettingsSchema,
   channels,
   type NavTarget,
   PRODUCT_NAME,
@@ -29,6 +31,7 @@ import {
 } from 'electron'
 import { IpcGateway } from './gateway'
 import { createAppKernel } from './kernel'
+import { readAppSettings, writeAppSettings } from './settings'
 import { createTray } from './tray'
 import { MAIN_WINDOW_MIN, mainWindowSize } from './window-bounds'
 
@@ -238,6 +241,12 @@ if (!app.requestSingleInstanceLock()) {
       electron: process.versions.electron,
       platform: process.platform,
     }))
+
+    handle(channels.appSettings, appSettingsSchema, () => readAppSettings())
+    handle(channels.appSettingsUpdate, appSettingsPatchSchema, appSettingsSchema, (patch) => {
+      const current = readAppSettings()
+      return writeAppSettings({ launchAtLogin: patch.launchAtLogin ?? current.launchAtLogin })
+    })
 
     const senderWindow = (event: IpcMainInvokeEvent) => BrowserWindow.fromWebContents(event.sender)
 

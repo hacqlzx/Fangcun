@@ -15,7 +15,7 @@
     "desc": "用 OpenAI 兼容接口生成图片",
     "group": "desktop",
     "keywords": "生图 AI 图片 绘图 文生图 GPT Images DALL-E gpt-image",
-    "icon": "sparkle",
+    "icon": "imagegen",
     "palette": "sand",
     "tone": "sand",
     "status": "待输入提示词",

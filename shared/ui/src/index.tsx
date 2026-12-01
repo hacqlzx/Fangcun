@@ -1,5 +1,6 @@
 /** 共享 UI 控件出口：功能包从这里按需引入，避免依赖深层文件路径。 */
 
+export { Icon, type IconName, type IconProps, iconNames } from '@fangcun/icons'
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button'
 export { Checkbox, type CheckboxProps } from './Checkbox'
 export { ConfirmDialog, type ConfirmDialogProps, Dialog, type DialogProps } from './Dialog'

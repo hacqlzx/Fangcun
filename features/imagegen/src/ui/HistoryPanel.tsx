@@ -3,7 +3,7 @@
 import type { ImagegenGeneration } from '@fangcun/contracts'
 import { Button, Checkbox } from '@fangcun/ui'
 import { ImagegenIcon } from './icons'
-import { sizeText } from './options'
+import { formatDuration, formatTime, qualityText, sizeText } from './options'
 
 export interface HistoryPanelProps {
   readonly items: readonly ImagegenGeneration[]
@@ -15,23 +15,6 @@ export interface HistoryPanelProps {
   readonly onToggleAll: () => void
   readonly onNew: () => void
   readonly onDelete: () => void
-}
-
-function formatTime(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(date)
-}
-
-function formatDuration(ms: number | null): string {
-  if (ms === null) return '—'
-  return ms < 1000 ? `${ms}ms` : `${Math.round(ms / 1000)}秒`
 }
 
 /** 生成记录栏；没有记录时只显示引导，不占据右侧结果区。 */
@@ -82,6 +65,13 @@ export function HistoryPanel({
             const selected = item.id === selectedId
             const checked = checkedIds.has(item.id)
             const first = item.images[0]
+            const configText = [
+              item.model || '未记录模型',
+              sizeText(item.size),
+              item.quality === '' ? '' : qualityText(item.quality),
+            ]
+              .filter((part) => part !== '')
+              .join(' · ')
             return (
               <article
                 key={item.id}
@@ -113,9 +103,19 @@ export function HistoryPanel({
                     <span className="imagegen-history-prompt" title={item.prompt}>
                       {item.prompt}
                     </span>
+                    <span className="imagegen-history-config" title={configText}>
+                      {configText}
+                    </span>
                     <span className="imagegen-history-meta">
-                      <span className="imagegen-tag">成功 {item.count}</span>
-                      <span>{sizeText(item.size)}</span>
+                      <span className="imagegen-tag">
+                        {item.count < item.requestedCount
+                          ? `成功 ${item.count}/${item.requestedCount}`
+                          : `成功 ${item.count}`}
+                      </span>
+                      {item.references.length > 0 ? (
+                        <span className="imagegen-tag is-muted">参考 {item.references.length}</span>
+                      ) : null}
+                      {item.background ? <span className="imagegen-tag is-muted">透明</span> : null}
                       <span>{formatDuration(item.latencyMs)}</span>
                       <span>{formatTime(item.createdAt)}</span>
                     </span>

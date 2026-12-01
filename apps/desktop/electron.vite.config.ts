@@ -29,6 +29,7 @@ if (has('phone')) {
   preloadInput.mirror = entry('./src/preload/mirror.ts')
   preloadInput['phone-audio'] = entry('./src/preload/phone-audio.ts')
 }
+if (has('monitor')) preloadInput['monitor-overlay'] = entry('./src/preload/monitor-overlay.ts')
 
 const rendererInput: Record<string, string> = {
   index: entry('./src/renderer/index.html'),
@@ -39,6 +40,7 @@ if (has('phone')) {
   rendererInput['phone-audio'] = entry('./src/renderer/phone-audio.html')
 }
 if (has('reader')) rendererInput['reader-window'] = entry('./src/renderer/reader-window.html')
+if (has('monitor')) rendererInput['monitor-overlay'] = entry('./src/renderer/monitor-overlay.html')
 
 // ssh2 的可选原生加速模块；没有编译工具链时由 ssh2 在运行时降级。
 const mainExternal = ['cpu-features']

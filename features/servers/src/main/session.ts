@@ -3,12 +3,20 @@
  * 指纹不匹配直接拒绝，不回退 TOFU；状态采集复用同一套安全规则。
  */
 
+import { readFile } from 'node:fs/promises'
 import type { ServersConnection } from '@fangcun/contracts'
 import { Client, type ConnectConfig, type SFTPWrapper } from 'ssh2'
 import { mapSshError, ServersOperationError } from './errors'
 import { describeFingerprintMismatch, matchesFingerprint } from './fingerprint'
 import type { SftpFileSystem } from './fs-types'
 import { createSftpFileSystem } from './sftp'
+
+/** 连接凭据：密码登录只看 password；私钥登录看 privateKeyText 与可选口令。 */
+export interface SessionCredential {
+  readonly password?: string
+  readonly privateKeyText?: string
+  readonly passphrase?: string
+}
 
 export interface SessionOptions {
   readonly readyTimeoutMs?: number
@@ -39,10 +47,10 @@ const DEFAULT_EXEC_MAX_BYTES = 256 * 1024
  */
 export async function openSession(
   connection: ServersConnection,
-  password: string,
+  credential: SessionCredential,
   options: SessionOptions = {},
 ): Promise<OpenedSession> {
-  const client = await connectClient(connection, password, options)
+  const client = await connectClient(connection, credential, options)
   let sftp: SFTPWrapper
   try {
     sftp = await new Promise<SFTPWrapper>((resolve, reject) => {
@@ -63,14 +71,28 @@ export async function openSession(
   }
 }
 
+/** 读取本机私钥文本；路径由渲染层传入，内容只在主进程内使用。 */
+export async function readPrivateKeyFile(path: string): Promise<string> {
+  if (path.trim() === '') throw new ServersOperationError('PRIVATE_KEY_REQUIRED')
+  try {
+    return await readFile(path, 'utf8')
+  } catch (error) {
+    throw new ServersOperationError(
+      'PRIVATE_KEY_READ_FAILED',
+      error instanceof Error ? error.message : undefined,
+    )
+  }
+}
+
 /** 建连与指纹校验；状态采集复用同一套安全规则。 */
 export async function connectClient(
   connection: ServersConnection,
-  password: string,
+  credential: SessionCredential,
   options: SessionOptions = {},
 ): Promise<Client> {
   const client = new Client()
   const readyTimeoutMs = options.readyTimeoutMs ?? 12_000
+  const privateKeyAuth = connection.authMethod === 'privateKey'
   let observedFingerprint: string | null = null
 
   await new Promise<void>((resolve, reject) => {
@@ -105,14 +127,20 @@ export async function connectClient(
         )
         return
       }
-      finish(mapSshError(error))
+      const mapped = mapSshError(error)
+      if (privateKeyAuth && mapped.code === 'AUTH_FAILED') {
+        finish(
+          new ServersOperationError('AUTH_FAILED', '私钥被服务器拒绝，请确认账号已添加对应公钥。'),
+        )
+        return
+      }
+      finish(mapped)
     })
 
     const config: ConnectConfig = {
       host: connection.host,
       port: connection.port,
       username: connection.username,
-      password,
       readyTimeout: readyTimeoutMs,
       keepaliveInterval: options.keepaliveIntervalMs ?? 25_000,
       hostHash: 'sha256',
@@ -121,7 +149,24 @@ export async function connectClient(
         return matchesFingerprint(connection.hostKeyFingerprint, key)
       }) as NonNullable<ConnectConfig['hostVerifier']>,
     }
-    client.connect(config)
+    if (privateKeyAuth) {
+      if (credential.privateKeyText === undefined) {
+        client.end()
+        throw new ServersOperationError('PRIVATE_KEY_REQUIRED')
+      }
+      config.privateKey = credential.privateKeyText
+      if (credential.passphrase !== undefined && credential.passphrase !== '') {
+        config.passphrase = credential.passphrase
+      }
+    } else {
+      config.password = credential.password ?? ''
+    }
+    try {
+      client.connect(config)
+    } catch (error) {
+      // ssh2 解析私钥失败时可能直接同步抛出，统一转成稳定错误码。
+      finish(mapSshError(error))
+    }
   })
 
   return client

@@ -624,6 +624,19 @@
   font-size: 11.5px;
 }
 
+/* 同一面板内的多个设置行之间补分隔线。 */
+.settings-rows .settings-row + .settings-row {
+  border-top: 1px solid var(--fc-line);
+}
+
+.settings-error {
+  margin: 0;
+  padding: 0 16px 14px;
+  color: var(--fc-bad);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
 /* 设置页：功能包状态与通信诊断 */
 .kernel-list {
   display: grid;

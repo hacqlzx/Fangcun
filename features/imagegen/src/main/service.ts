@@ -35,6 +35,7 @@ import {
   type StoredHistory,
   type StoredImageFile,
   type StoredImagegenConfig,
+  type StoredReference,
   toConfig,
   toGeneration,
   toHistory,
@@ -183,6 +184,19 @@ export class ImagegenService {
         files.push({ Path: path, Mime: image.mime })
       }
 
+      // 参考图与结果图放在同一目录，文件名加 ref- 前缀避免和编号结果图冲突。
+      // 单张参考图写入失败不影响本次生成，历史里只登记成功落盘的部分。
+      const references: StoredReference[] = []
+      for (const [index, reference] of input.references.entries()) {
+        const path = join(dir, `ref-${index + 1}.${extensionForMime(reference.mime)}`)
+        try {
+          await writeFile(path, Buffer.from(reference.data, 'base64'))
+          references.push({ Path: path, Mime: reference.mime, Name: reference.name })
+        } catch (error) {
+          this.logger('保存参考图失败', { message: messageOf(error) })
+        }
+      }
+
       const item: StoredGeneration = {
         Id: id,
         Prompt: input.prompt,
@@ -190,6 +204,10 @@ export class ImagegenService {
         Model: first.model,
         Size: input.size,
         Quality: input.quality,
+        Background: input.background,
+        Align16: input.align16,
+        RequestedCount: input.count,
+        References: references,
         Files: files,
         LatencyMs: latencyMs,
         CreatedAt: createdAt.toISOString(),
@@ -201,6 +219,7 @@ export class ImagegenService {
         Size: input.size,
         Quality: input.quality,
         Background: input.background,
+        Align16: input.align16,
         Count: input.count,
         PromptHistory: appendPrompt(this.config.PromptHistory, input.prompt),
       }
@@ -249,6 +268,11 @@ export class ImagegenService {
   private entryOf(id: string, index: number): StoredImageFile | null {
     const item = this.history.Items.find((entry) => entry.Id === id)
     return item?.Files[index] ?? null
+  }
+
+  private referenceOf(id: string, index: number): StoredReference | null {
+    const item = this.history.Items.find((entry) => entry.Id === id)
+    return item?.References[index] ?? null
   }
 
   private async removeIds(
@@ -354,18 +378,40 @@ export class ImagegenService {
     return imagegenOk()
   }
 
+  /** 复用历史参数时按需读取参考图；文件已被移动或删除时返回 null。 */
+  async loadReference(
+    id: string,
+    index: number,
+  ): Promise<{ readonly image: ImagegenReference | null }> {
+    const entry = this.referenceOf(id, index)
+    if (entry === null) return { image: null }
+    try {
+      const data = await readFile(entry.Path)
+      return {
+        image: { name: entry.Name, mime: entry.Mime, data: data.toString('base64') },
+      }
+    } catch (error) {
+      this.logger('读取历史参考图失败', { message: messageOf(error) })
+      return { image: null }
+    }
+  }
+
   /** 自定义协议只服务历史里登记过的图片，渲染层无法借此读取任意路径。 */
   async serve(url: string): Promise<Response> {
     try {
       const parsed = new URL(url)
-      if (parsed.hostname !== 'media') return new Response('', { status: 404 })
       const segments = parsed.pathname.split('/').filter((segment) => segment !== '')
       const id = segments[0]
       const index = Number(segments[1])
       if (id === undefined || !Number.isInteger(index) || index < 0) {
         return new Response('', { status: 404 })
       }
-      const entry = this.entryOf(decodeURIComponent(id), index)
+      const entry =
+        parsed.hostname === 'media'
+          ? this.entryOf(decodeURIComponent(id), index)
+          : parsed.hostname === 'reference'
+            ? this.referenceOf(decodeURIComponent(id), index)
+            : null
       if (entry === null) return new Response('', { status: 404 })
       const data = await readFile(entry.Path)
       return new Response(new Uint8Array(data), {

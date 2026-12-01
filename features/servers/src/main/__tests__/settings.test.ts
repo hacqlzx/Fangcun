@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   deleteProfile,
   loadSettings,
+  resolveProfileCredential,
   SETTINGS_FILE,
   ServersSettingsError,
   type SettingsIo,
@@ -217,6 +218,64 @@ describe('saveProfile', () => {
         },
       ),
     ).rejects.toMatchObject({ code: 'CONFIG_INVALID' })
+  })
+
+  it('私钥登录：保存路径与口令，口令加密且不写密码', async () => {
+    const { io, files } = createIo()
+    const input: ServersProfileSaveInput = {
+      profileId: null,
+      connection: {
+        ...connection,
+        authMethod: 'privateKey',
+        privateKeyPath: 'C:/keys/id_ed25519',
+      },
+      passphrase: 'key-secret',
+      rememberPassword: true,
+      statusEnabled: true,
+    }
+    const saved = await saveProfile(io, { Profiles: [] }, input)
+    const profile = saved.view.profiles[0]
+    expect(profile?.connection.authMethod).toBe('privateKey')
+    expect(profile?.connection.privateKeyPath).toBe('C:/keys/id_ed25519')
+    expect(profile?.hasSavedPassphrase).toBe(true)
+    expect(profile?.hasSavedPassword).toBe(false)
+
+    await saveSettings(io, PATH, saved.document)
+    const raw = files.get(PATH) ?? ''
+    expect(raw).not.toContain('key-secret')
+    expect(raw).toContain('ProtectedPassphrase')
+    expect(raw).not.toContain('ProtectedPassword')
+
+    expect(await resolveProfileCredential(io, saved.document, saved.profileId)).toEqual({
+      password: '',
+      passphrase: 'key-secret',
+    })
+  })
+
+  it('私钥登录缺少私钥路径 → PRIVATE_KEY_REQUIRED', async () => {
+    const { io } = createIo()
+    await expect(
+      saveProfile(
+        io,
+        { Profiles: [] },
+        { ...saveInput, connection: { ...connection, authMethod: 'privateKey' } },
+      ),
+    ).rejects.toMatchObject({ code: 'PRIVATE_KEY_REQUIRED' })
+  })
+
+  it('切换认证方式会清掉另一侧的密文', async () => {
+    const { io } = createIo()
+    const passwordProfile = await saveProfile(io, { Profiles: [] }, saveInput)
+    const switched = await saveProfile(io, passwordProfile.document, {
+      profileId: passwordProfile.profileId,
+      connection: { ...connection, authMethod: 'privateKey', privateKeyPath: 'C:/keys/id_rsa' },
+      passphrase: 'key-secret',
+      rememberPassword: true,
+      statusEnabled: true,
+    })
+    const profile = switched.document.Profiles[0]
+    expect(profile?.ProtectedPassword).toBeUndefined()
+    expect(await io.decrypt(profile?.ProtectedPassphrase ?? '')).toBe('key-secret')
   })
 })
 

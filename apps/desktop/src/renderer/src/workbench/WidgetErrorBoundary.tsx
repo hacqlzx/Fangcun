@@ -1,6 +1,6 @@
 /** 单张卡片的错误边界：卡片渲染失败只替换自己，不影响其他卡片。 */
 
-import { Button } from '@fangcun/ui'
+import { Button, Icon } from '@fangcun/ui'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
 interface WidgetErrorBoundaryProps {
@@ -39,6 +39,7 @@ export class WidgetErrorBoundary extends Component<
           <strong>卡片加载失败</strong>
           <span>{this.props.name} 暂时不可用，其他卡片不受影响。</span>
           <Button size="sm" onClick={this.retry}>
+            <Icon name="refresh" size={14} />
             重试
           </Button>
         </div>

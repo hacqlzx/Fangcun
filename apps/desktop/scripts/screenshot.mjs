@@ -2,23 +2,37 @@
 /**
  * 离屏截图验证（仅开发态）：
  *   pnpm build && pnpm screenshot <页面|场景>...
- *   页面：home | settings | servers | phone | transfer | wallpaper | notes | reader | imagegen | network
- *   场景：favorites（点击侧栏进入收藏页）| settings-dark（点击切换深色）| settings-ai（AI 配置列表）|
- *         phone-dark（手机页深色）|
+ *   页面：home | settings | servers | phone | transfer | wallpaper | notes | reader | imagegen | network | vault
+ *   场景：favorites（点击侧栏进入收藏页）| reader-tree-sync（恢复上次文档并同步展开项目树）|
+ *         settings-dark（点击切换深色）| settings-ai（AI 配置列表）|
+ *         settings-startup（启动设置，打开壁纸自启开关）|
+ *         phone-dark（手机页深色）| monitor-live（监控总览）|
+ *         monitor-settings（监控设置）| monitor-processes（全部进程）|
+ *         monitor-overlay（悬浮窗）| monitor-overlay-hover（悬停显示关闭）|
+ *         monitor-settings-auto（设置即改即生效）|
  *         settings-ai-detail（点击配置进入详情）|
  *         settings-ai-deepseek（新建配置并选择 DeepSeek 预设）|
  *         settings-ai-opencode（新建配置并选择 OpenCode Go 预设）|
  *         settings-ai-image（新建一套生图配置）|
  *         settings-ai-discard（详情有未保存修改时返回列表的确认弹窗）|
- *         servers-add（点击并填写服务器表单）|
+ *         settings-kernel（功能包面板与刷新诊断按钮）|
+ *         phone-diagnostics（连接诊断弹窗底部操作按钮）|
+ *         transfer-settings（快传保存目录侧板）|
+ *         servers-add（点击并填写服务器表单）| servers-private-key（切到私钥登录）|
+ *         servers-logs（保存一台服务器后进入日志页签）|
+ *         servers-overview（保存一台服务器后查看概览卡片）|
  *         network-scan（点击扫描，等待局域网设备列表）|
  *         network-ping（Ping 127.0.0.1 并等待回包）|
  *         network-ping-dark（Ping 深色 + 回包）|
  *         network-dark（网络工具箱深色）|
+ *         vault-server（服务器快速录入）| vault-edit（编辑侧板）|
+ *         vault-favicon（本地 favicon 抓取）| vault-multi-select（多选删除）| vault-groups（服务器二级菜单）| vault-settings（设置侧板）| vault-dark（密码箱深色）|
  *         notes-write（新建页面、填标题并输入正文）|
+ *         notes-ai-error（AI 总结错误态与重试按钮）|
  *         imagegen-generate（用本地 mock 接口生成一张图）|
  *         imagegen-preview（生成后打开大图预览）|
  *         imagegen-reference（上传参考图后走 /images/edits）|
+ *         imagegen-reuse（清空参考图后从历史复用提示词、参数与参考图）|
  *         imagegen-params（滚动到质量 / 比例 / 张数参数）|
  *         imagegen-model（展开模型下拉，确认配置模型可选）|
  *         imagegen-count3（请求 3 张，验证服务端只回 1 张时自动补生成）|
@@ -51,6 +65,9 @@ const rootDir = fileURLToPath(new URL('../../..', import.meta.url))
 const NAVIGATE_CHANNEL = 'app:navigate'
 
 const WORKBENCH_LAYOUT_KEY = 'fangcun-workbench-layout'
+// 与 features/reader/src/ui/index.tsx 的 localStorage 键保持一致。
+const READER_FOLDER_KEY = 'fangcun-reader-folder'
+const READER_FILE_KEY = 'fangcun-reader-file'
 
 const WORKBENCH_SHOWCASE = [
   { key: 'servers:status', size: '1x2', x: 0, y: 0 },
@@ -161,6 +178,52 @@ async function runPing(page) {
   await page.locator('[data-state="done"]').waitFor({ state: 'visible', timeout: 90_000 })
 }
 
+/** 保存一台不连接的服务器并关闭状态采集，避免离屏环境发起真实 SSH 连接。 */
+async function saveServerProfile(page, name) {
+  await page.getByRole('button', { name: '添加服务器', exact: true }).first().click()
+  await page.getByPlaceholder('例如 NAS').fill(name)
+  await page.getByPlaceholder('192.168.1.10').fill('192.168.1.10')
+  const fields = page.locator('.fc-field')
+  await fields.filter({ hasText: '用户名' }).getByRole('textbox').fill('admin')
+  await fields.filter({ hasText: '文件根目录' }).getByRole('textbox').fill('/')
+  await fields
+    .filter({ hasText: '主机指纹' })
+    .getByRole('textbox')
+    .fill('SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')
+  await page.getByRole('checkbox', { name: '采集服务器状态' }).uncheck()
+  await page.getByRole('button', { name: '仅保存', exact: true }).click()
+  await page.waitForTimeout(300)
+}
+
+/** 删除场景创建的服务器，保证场景可重复运行；确认框在离屏窗口里直接放行。 */
+async function removeServerProfile(page) {
+  await page.evaluate(() => {
+    window.confirm = () => true
+  })
+  await page
+    .locator('.servers-head-actions')
+    .getByRole('button', { name: '设置', exact: true })
+    .click()
+  await page.getByRole('button', { name: '删除服务器', exact: true }).click()
+  await page.waitForTimeout(400)
+}
+
+/** 壁纸自启开关要等主进程返回后才更新，按 aria-checked 等待而不是用 check()。 */
+async function setWallpaperAutoStart(page, next) {
+  const toggle = page.getByRole('switch', { name: '默认开启音乐壁纸' })
+  await page.waitForFunction(
+    () => document.querySelector('[aria-label="默认开启音乐壁纸"]')?.disabled === false,
+  )
+  if ((await toggle.isChecked()) === next) return
+  await toggle.click()
+  await page.waitForFunction(
+    (expected) =>
+      document.querySelector('[aria-label="默认开启音乐壁纸"]')?.getAttribute('aria-checked') ===
+      String(expected),
+    next,
+  )
+}
+
 // 点击 / 输入类场景：先导航到 route，执行 run，截图后再执行 after 清理副作用。
 const scenarios = {
   favorites: {
@@ -168,6 +231,35 @@ const scenarios = {
     async run(page) {
       await page.locator('.sidebar').getByRole('button', { name: /收藏/ }).click()
       await page.locator('.library-page').waitFor({ state: 'visible' })
+    },
+  },
+  // 先写入上次会话的目录与文件，再重新进入阅读器，验证树会自动展开到选中文件。
+  'reader-tree-sync': {
+    route: 'reader',
+    async run(page) {
+      await page.evaluate(
+        ([folderKey, fileKey, folder, file]) => {
+          localStorage.setItem(folderKey, folder)
+          localStorage.setItem(fileKey, file)
+        },
+        [READER_FOLDER_KEY, READER_FILE_KEY, readerFixtureRoot, readerFixtureFile],
+      )
+      await page.locator('.sidebar').getByRole('button', { name: '工作台', exact: true }).click()
+      await page.locator('.sidebar').getByRole('button', { name: '阅读器', exact: true }).click()
+      await page
+        .locator('.reader-tree .fc-tree-row.is-active')
+        .filter({ hasText: 'start.md' })
+        .waitFor({ state: 'visible', timeout: 30_000 })
+      await page.waitForTimeout(400)
+    },
+    async after(page) {
+      await page.evaluate(
+        ([folderKey, fileKey]) => {
+          localStorage.removeItem(folderKey)
+          localStorage.removeItem(fileKey)
+        },
+        [READER_FOLDER_KEY, READER_FILE_KEY],
+      )
     },
   },
   'settings-dark': {
@@ -192,11 +284,128 @@ const scenarios = {
       await page.waitForSelector('#root > *', { state: 'attached', timeout: 60_000 })
     },
   },
+  // 监控页数据来自真实采样：等两轮后再截，CPU / 进程列表才有值。
+  'monitor-live': {
+    route: 'monitor',
+    async run(page) {
+      await page.waitForSelector('.monitor-page', { state: 'attached', timeout: 60_000 })
+      await page.waitForTimeout(3200)
+    },
+  },
+  'monitor-settings': {
+    route: 'monitor',
+    async run(page) {
+      await page.waitForSelector('.monitor-page', { state: 'attached', timeout: 60_000 })
+      await page.getByRole('button', { name: '系统监控设置', exact: true }).click()
+      await page.locator('.monitor-settings').waitFor({ state: 'visible' })
+      await page.waitForTimeout(400)
+    },
+    async after(page) {
+      await page.keyboard.press('Escape')
+    },
+  },
+  'monitor-overlay': {
+    route: 'monitor',
+    async run(page) {
+      await page.waitForSelector('.monitor-page', { state: 'attached', timeout: 60_000 })
+      await page.waitForTimeout(2600)
+      await page.getByRole('button', { name: '悬浮窗', exact: true }).click()
+      await page.waitForTimeout(1200)
+    },
+    // 悬浮窗是独立窗口，主窗截图取不到；直接截它的 webContents。
+    async capture(app) {
+      return app.evaluate(async ({ BrowserWindow }) => {
+        const window = BrowserWindow.getAllWindows().find((item) =>
+          item.webContents.getURL().includes('monitor-overlay'),
+        )
+        if (window === undefined) return null
+        const image = await window.webContents.capturePage()
+        return image.toPNG().toString('base64')
+      })
+    },
+    async after(page) {
+      await page.getByRole('button', { name: '关闭悬浮窗', exact: true }).click()
+      await page.waitForTimeout(400)
+    },
+  },
+  'monitor-overlay-hover': {
+    route: 'monitor',
+    async run(page) {
+      await page.waitForSelector('.monitor-page', { state: 'attached', timeout: 60_000 })
+      await page.waitForTimeout(2600)
+      await page.getByRole('button', { name: '悬浮窗', exact: true }).click()
+      await page.waitForTimeout(1200)
+    },
+    // 悬停后关闭按钮才出现，单独截一张验证。
+    async capture(app) {
+      const overlay = app.windows().find((item) => item.url().includes('monitor-overlay'))
+      if (overlay !== undefined) {
+        await overlay.hover('.mo-osd')
+        await overlay.waitForTimeout(250)
+      }
+      return app.evaluate(async ({ BrowserWindow }) => {
+        const window = BrowserWindow.getAllWindows().find((item) =>
+          item.webContents.getURL().includes('monitor-overlay'),
+        )
+        if (window === undefined) return null
+        const image = await window.webContents.capturePage()
+        return image.toPNG().toString('base64')
+      })
+    },
+    async after(page) {
+      await page.getByRole('button', { name: '关闭悬浮窗', exact: true }).click()
+      await page.waitForTimeout(400)
+    },
+  },
+  'monitor-settings-auto': {
+    route: 'monitor',
+    async run(page) {
+      await page.waitForSelector('.monitor-page', { state: 'attached', timeout: 60_000 })
+      await page.getByRole('button', { name: '系统监控设置', exact: true }).click()
+      await page.getByRole('button', { name: '深色', exact: true }).click()
+      await page.waitForTimeout(700)
+      const saved = await page.evaluate(() => window.fangcun.bridge.invoke('monitor:get-settings'))
+      if (saved?.overlayBackground !== 'dark') {
+        throw new Error('监控设置自动保存未生效')
+      }
+    },
+    async after(page) {
+      await page.getByRole('button', { name: '透明', exact: true }).click()
+      await page.waitForTimeout(600)
+      await page.keyboard.press('Escape')
+    },
+  },
+  'monitor-processes': {
+    route: 'monitor',
+    async run(page) {
+      await page.waitForSelector('.monitor-page', { state: 'attached', timeout: 60_000 })
+      await page.waitForTimeout(2600)
+      await page.getByRole('button', { name: '全部进程', exact: true }).click()
+      await page.locator('.monitor-proc-list').waitFor({ state: 'visible' })
+    },
+    async after(page) {
+      await page.keyboard.press('Escape')
+    },
+  },
   'settings-ai': {
     route: 'settings',
     async run(page) {
       await page.getByRole('button', { name: 'AI 服务', exact: true }).click()
       await ensureAiList(page)
+    },
+  },
+  // 只切换壁纸自启：开机启动会改本机登录项，不能作为截图副作用去点。
+  'settings-startup': {
+    route: 'settings',
+    async run(page) {
+      await page.getByRole('button', { name: '启动', exact: true }).click()
+      await setWallpaperAutoStart(page, true)
+      await page.waitForTimeout(300)
+    },
+    // 开关写进隔离配置；关掉便于重复运行，也不改变默认值。
+    async after(page) {
+      await setWallpaperAutoStart(page, false)
+      await page.waitForTimeout(300)
     },
   },
   'settings-ai-detail': {
@@ -278,6 +487,211 @@ const scenarios = {
       await page.getByPlaceholder('192.168.1.10').fill('192.168.1.10')
     },
   },
+  'servers-private-key': {
+    route: 'servers',
+    async run(page) {
+      await page.getByRole('button', { name: '添加服务器', exact: true }).first().click()
+      await page.getByPlaceholder('例如 NAS').fill('私钥登录验证')
+      await page.getByRole('button', { name: '私钥', exact: true }).click()
+      await page
+        .locator('.fc-field')
+        .filter({ hasText: '私钥文件' })
+        .getByRole('textbox')
+        .fill('C:/Users/Administrator/.ssh/id_ed25519')
+      await page.locator('.fc-field input[type="password"]').fill('test-passphrase')
+      await page.waitForTimeout(300)
+    },
+  },
+  'servers-logs': {
+    route: 'servers',
+    // 离屏环境连不到真实服务器，只验证日志页签的布局与未连接提示。
+    async run(page) {
+      await saveServerProfile(page, '日志验证')
+      await page.getByRole('tab', { name: '日志', exact: true }).click()
+      await page.waitForTimeout(300)
+    },
+    async after(page) {
+      await removeServerProfile(page)
+    },
+  },
+  'servers-overview': {
+    route: 'servers',
+    // 概览页需要选中一台服务器才可见；状态采集已关闭，不发起真实连接。
+    async run(page) {
+      await saveServerProfile(page, '概览验证')
+      // 同一进程内上一场景可能停在日志页，显式回到概览。
+      await page.getByRole('tab', { name: '概览', exact: true }).click()
+      await page.waitForTimeout(300)
+    },
+    async after(page) {
+      await removeServerProfile(page)
+    },
+  },
+  'vault-server': {
+    route: 'vault',
+    async run(page) {
+      await page.waitForSelector('.vault-page', { state: 'attached', timeout: 60_000 })
+      const quickAdd = page.locator('.vault-quick-add')
+      await quickAdd.getByRole('button', { name: '服务器', exact: true }).click()
+      await quickAdd.getByLabel('名称', { exact: true }).fill('离屏截图服务器')
+      await quickAdd.getByLabel('主机或 IP').fill('10.0.0.8')
+      await quickAdd.getByLabel('端口', { exact: true }).fill('22')
+      await quickAdd.getByLabel('账号', { exact: true }).fill('root')
+      await quickAdd.getByLabel('密码', { exact: true }).fill('vault-shot-pass')
+      await quickAdd.getByRole('button', { name: '保存', exact: true }).click()
+      await page.waitForTimeout(600)
+    },
+    // 场景写入隔离配置；结束后删掉条目，保证可重复运行。
+    async after(page) {
+      await page.getByRole('button', { name: /离屏截图服务器/ }).click()
+      await page.getByRole('button', { name: '删除条目', exact: true }).click()
+      await page.getByRole('button', { name: '删除', exact: true }).click()
+      await page.waitForTimeout(500)
+    },
+  },
+  'vault-edit': {
+    route: 'vault',
+    async run(page) {
+      await page.waitForSelector('.vault-page', { state: 'attached', timeout: 60_000 })
+      const quickAdd = page.locator('.vault-quick-add')
+      await quickAdd.getByLabel('名称', { exact: true }).fill('离屏截图编辑')
+      await quickAdd.getByLabel('账号', { exact: true }).fill('editor')
+      await quickAdd.getByLabel('密码', { exact: true }).fill('editor-pass')
+      await quickAdd.getByLabel('网址', { exact: true }).fill('https://example.com')
+      await quickAdd.getByRole('button', { name: '保存', exact: true }).click()
+      await page.waitForTimeout(500)
+      await page.getByRole('button', { name: /离屏截图编辑/ }).click()
+      await page.getByRole('button', { name: '编辑', exact: true }).click()
+      await page.locator('.fc-side-panel').waitFor({ state: 'visible' })
+      await page.waitForTimeout(300)
+    },
+    async after(page) {
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: /离屏截图编辑/ }).click()
+      await page.getByRole('button', { name: '删除条目', exact: true }).click()
+      await page.getByRole('button', { name: '删除', exact: true }).click()
+      await page.waitForTimeout(500)
+    },
+  },
+  'vault-favicon': {
+    route: 'vault',
+    async run(page) {
+      await page.waitForSelector('.vault-page', { state: 'attached', timeout: 60_000 })
+      const quickAdd = page.locator('.vault-quick-add')
+      await quickAdd.getByLabel('名称', { exact: true }).fill('离屏截图图标')
+      await quickAdd.getByLabel('账号', { exact: true }).fill('icon')
+      await quickAdd.getByLabel('密码', { exact: true }).fill('icon-pass')
+      await quickAdd.getByLabel('网址', { exact: true }).fill(faviconBaseUrl)
+      await quickAdd.getByRole('button', { name: '保存', exact: true }).click()
+      await page
+        .locator('.vault-row-icon img')
+        .first()
+        .waitFor({ state: 'visible', timeout: 20_000 })
+      await page.waitForTimeout(300)
+    },
+    async after(page) {
+      await page.getByRole('button', { name: /离屏截图图标/ }).click()
+      await page.getByRole('button', { name: '删除条目', exact: true }).click()
+      await page.getByRole('button', { name: '删除', exact: true }).click()
+      await page.waitForTimeout(500)
+    },
+  },
+  'vault-multi-select': {
+    route: 'vault',
+    async run(page) {
+      await page.waitForSelector('.vault-page', { state: 'attached', timeout: 60_000 })
+      const quickAdd = page.locator('.vault-quick-add')
+      for (const name of ['离屏多选一', '离屏多选二']) {
+        await quickAdd.getByLabel('名称', { exact: true }).fill(name)
+        await quickAdd.getByLabel('账号', { exact: true }).fill(name)
+        await quickAdd.getByLabel('密码', { exact: true }).fill('multi-pass')
+        await quickAdd.getByRole('button', { name: '保存', exact: true }).click()
+        await page.waitForTimeout(400)
+      }
+      await page.getByRole('button', { name: '多选', exact: true }).click()
+      await page.getByRole('button', { name: /离屏多选一/ }).click()
+      await page.getByRole('button', { name: /离屏多选二/ }).click()
+      await page.getByText('已选 2 条', { exact: true }).waitFor({ state: 'visible' })
+      await page.waitForTimeout(300)
+    },
+    async after(page) {
+      await page
+        .locator('.vault-select-bar')
+        .getByRole('button', { name: '删除', exact: true })
+        .click()
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: '删除', exact: true })
+        .click()
+      await page.waitForTimeout(500)
+    },
+  },
+  'vault-groups': {
+    route: 'vault',
+    async run(page) {
+      await page.waitForSelector('.vault-page', { state: 'attached', timeout: 60_000 })
+      const quickAdd = page.locator('.vault-quick-add')
+      const addServer = async (name, port, protocol, user) => {
+        await quickAdd.getByRole('button', { name: '服务器', exact: true }).click()
+        await quickAdd.getByLabel('名称', { exact: true }).fill(name)
+        await quickAdd.getByLabel('主机或 IP').fill('10.0.0.8')
+        await quickAdd.getByLabel('端口', { exact: true }).fill(port)
+        await quickAdd.getByRole('button', { name: '协议', exact: true }).click()
+        await page.getByRole('option', { name: protocol, exact: true }).click()
+        await quickAdd.getByLabel('账号', { exact: true }).fill(user)
+        await quickAdd.getByLabel('密码', { exact: true }).fill('group-pass')
+        await quickAdd.getByRole('button', { name: '保存', exact: true }).click()
+        await page.waitForTimeout(400)
+      }
+      const suffix = Date.now().toString(36).slice(-4)
+      await addServer(`生产服务器 SSH ${suffix}`, '22', 'SSH', 'root')
+      await addServer(`生产服务器 MySQL ${suffix}`, '3306', 'MySQL', 'app')
+      await page
+        .locator('.vault-group')
+        .filter({ hasText: '10.0.0.8' })
+        .waitFor({ state: 'visible' })
+      await page.waitForTimeout(300)
+    },
+    async after(page) {
+      await page.getByRole('button', { name: '多选', exact: true }).click()
+      await page
+        .getByRole('button', { name: /选择 10.0.0.8 下全部账号/ })
+        .click()
+      await page
+        .locator('.vault-select-bar')
+        .getByRole('button', { name: '删除', exact: true })
+        .click()
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: '删除', exact: true })
+        .click()
+      await page.waitForTimeout(500)
+    },
+  },
+  'vault-settings': {
+    route: 'vault',
+    async run(page) {
+      await page.waitForSelector('.vault-page', { state: 'attached', timeout: 60_000 })
+      await page.getByRole('button', { name: '导入 / 导出', exact: true }).click()
+      await page.locator('.vault-settings').waitFor({ state: 'visible' })
+      await page.waitForTimeout(400)
+    },
+    async after(page) {
+      await page.keyboard.press('Escape')
+    },
+  },
+  'vault-dark': {
+    route: 'vault',
+    async run(page) {
+      await page.waitForSelector('.vault-page', { state: 'attached', timeout: 60_000 })
+      await page.getByRole('button', { name: '切换到深色', exact: true }).click()
+    },
+    async after(page) {
+      await page.evaluate(() => localStorage.removeItem('fangcun-theme'))
+      await page.reload()
+      await page.waitForSelector('#root > *', { state: 'attached', timeout: 60_000 })
+    },
+  },
   'network-scan': {
     route: 'network',
     async run(page) {
@@ -320,6 +734,52 @@ const scenarios = {
       await page.evaluate(() => localStorage.removeItem('fangcun-theme'))
       await page.reload()
       await page.waitForSelector('#root > *', { state: 'attached', timeout: 60_000 })
+    },
+  },
+  'devtools-json': {
+    route: 'devtools',
+    async run(page) {
+      await page.getByRole('button', { name: '载入示例', exact: true }).click()
+      await page.locator('.json-tree').waitFor({ state: 'visible' })
+      await page.waitForTimeout(200)
+    },
+  },
+  'devtools-json-minified': {
+    route: 'devtools',
+    async run(page) {
+      await page
+        .getByLabel('JSON 输入')
+        .fill('{"name":"fangcun","title":"方寸","enabled":true,"features":[{"id":"servers"}]}')
+      // 同时验证排序键与转义开关确实作用到序列化结果。
+      await page.getByRole('switch', { name: '排序键' }).click()
+      await page.getByRole('switch', { name: '转义非 ASCII' }).click()
+      await page.getByRole('button', { name: '压缩', exact: true }).click()
+      await page.locator('.json-code.is-wrapped').waitFor({ state: 'visible' })
+      await page.waitForTimeout(200)
+    },
+  },
+  'devtools-json-dark': {
+    route: 'devtools',
+    async run(page) {
+      await page.getByLabel('JSON 输入').fill('{"name":"fangcun","features":[{"id":"servers"}]}')
+      // 隔离配置可能停在上一次的深色主题，只在浅色时切换。
+      const toDark = page.getByRole('button', { name: '切换到深色', exact: true })
+      if ((await toDark.count()) > 0) await toDark.click()
+      await page.locator('.json-tree').waitFor({ state: 'visible' })
+      await page.waitForTimeout(200)
+    },
+    async after(page) {
+      await page.evaluate(() => localStorage.removeItem('fangcun-theme'))
+      await page.reload()
+      await page.waitForSelector('#root > *', { state: 'attached', timeout: 60_000 })
+    },
+  },
+  'devtools-json-error': {
+    route: 'devtools',
+    async run(page) {
+      await page.getByLabel('JSON 输入').fill('{\n  "name": "fangcun",\n  "enabled":\n}')
+      await page.locator('.json-error').waitFor({ state: 'visible' })
+      await page.waitForTimeout(200)
     },
   },
   'notes-write': {
@@ -614,6 +1074,35 @@ const scenarios = {
       await resetImagegenScenario(page)
     },
   },
+  'imagegen-reuse': {
+    route: 'imagegen',
+    async run(page) {
+      await page
+        .getByLabel('上传参考图')
+        .setInputFiles(join(desktopDir, 'resources', 'branding', 'fangcun.png'))
+      await page.locator('.imagegen-reference img').first().waitFor({ state: 'visible' })
+      await generateMockImage(page)
+      // 先清空当前参考图，再从历史复用，验证配置与参考图确实来自落盘记录。
+      const removeButtons = page.locator('.imagegen-reference-remove')
+      while ((await removeButtons.count()) > 0) await removeButtons.first().click()
+      await page.waitForFunction(
+        () => document.querySelectorAll('.imagegen-reference-remove').length === 0,
+      )
+      await page.getByRole('button', { name: '复用参数', exact: true }).click()
+      await page
+        .locator('.imagegen-reference img')
+        .first()
+        .waitFor({ state: 'visible', timeout: 10_000 })
+      await page.waitForFunction(() => {
+        const prompt = document.querySelector('#imagegen-prompt')
+        return prompt instanceof HTMLTextAreaElement && prompt.value.includes('江南小巷')
+      })
+      await page.waitForTimeout(400)
+    },
+    async after(page) {
+      await resetImagegenScenario(page)
+    },
+  },
   'imagegen-params': {
     route: 'imagegen',
     async run(page) {
@@ -653,6 +1142,56 @@ const scenarios = {
       await page.keyboard.press('Escape')
     },
   },
+  // 功能包面板的刷新按钮带图标，单独验证设置页里的这一块。
+  'settings-kernel': {
+    route: 'settings',
+    async run(page) {
+      await page.getByRole('button', { name: '功能包', exact: true }).click()
+      await page.locator('.kernel-list').waitFor({ state: 'visible', timeout: 30_000 })
+      await page.waitForTimeout(400)
+    },
+  },
+  // 快传设置面板里的「选择目录」按钮。
+  'transfer-settings': {
+    route: 'transfer',
+    async run(page) {
+      await page.getByRole('main').getByRole('button', { name: '设置', exact: true }).click()
+      await page.locator('.transfer-settings').waitFor({ state: 'visible' })
+      await page.waitForTimeout(300)
+    },
+    async after(page) {
+      await page.keyboard.press('Escape')
+    },
+  },
+  // 未连接设备时打开连接诊断，验证面板底部操作按钮的图标。
+  'phone-diagnostics': {
+    route: 'phone',
+    async run(page) {
+      await page.getByRole('button', { name: '连接诊断', exact: true }).click()
+      await page.locator('.phone-diag-foot').waitFor({ state: 'visible', timeout: 30_000 })
+      await page.waitForTimeout(400)
+    },
+  },
+  // mock 服务不实现对话接口，AI 总结会进入错误态，正好验证弹窗里的重试按钮。
+  'notes-ai-error': {
+    route: 'notes',
+    async run(page) {
+      await page.getByRole('button', { name: /新建页面/ }).first().click()
+      const editor = page.locator('.bn-editor')
+      await editor.waitFor({ state: 'visible' })
+      await page.getByLabel('页面标题').fill('AI 总结按钮验证')
+      await editor.click()
+      await page.keyboard.insertText('这是一条用于验证 AI 总结弹窗按钮的测试内容。')
+      await page.locator('.notes-doc-head').getByRole('button', { name: /AI 总结/ }).click()
+      await page.locator('.notes-ai-error').waitFor({ state: 'visible', timeout: 30_000 })
+    },
+    async after(page) {
+      await page.keyboard.press('Escape')
+      await page.locator('.notes-doc-head').getByRole('button', { name: '删除页面' }).click()
+      await page.getByRole('button', { name: '删除', exact: true }).click()
+      await page.waitForTimeout(500)
+    },
+  },
 }
 
 const targets = process.argv.slice(2)
@@ -675,9 +1214,37 @@ const shotsDir = join(rootDir, 'artifacts', 'screenshots')
 await mkdir(profileDir, { recursive: true })
 await mkdir(shotsDir, { recursive: true })
 
+// 阅读器场景用的本地目录：文档藏在两级子目录里，验证打开时左侧树会自动展开并选中。
+const readerFixtureRoot = join(profileDir, 'reader-fixture')
+const readerFixtureFile = join(readerFixtureRoot, 'notes', 'guide', 'start.md')
+await mkdir(join(readerFixtureRoot, 'notes', 'guide'), { recursive: true })
+await writeFile(
+  join(readerFixtureRoot, 'notes', 'readme.md'),
+  '# 阅读器目录\n\n这里是根目录下的说明文档。\n',
+)
+await writeFile(
+  readerFixtureFile,
+  '# 快速开始\n\n阅读器打开文档时，左侧项目树会同步展开并选中当前文件。\n',
+)
+
 // 生图场景使用本地 mock OpenAI 接口，截图不依赖真实付费服务与网络。
 const mockImage = await readFile(join(desktopDir, 'resources', 'branding', 'fangcun.png'))
+// favicon 必须小于服务端 512 KiB 上限；用 1×1 PNG，不拿品牌大图。
+const mockFavicon = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z1ZkAAAAASUVORK5CYII=',
+  'base64',
+)
 const mockServer = createServer((request, response) => {
+  if (request.method === 'GET' && request.url === '/favicon.ico') {
+    response.writeHead(200, { 'Content-Type': 'image/png' })
+    response.end(mockFavicon)
+    return
+  }
+  if (request.method === 'GET' && request.url === '/') {
+    response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+    response.end('<!doctype html><title>方寸图标场景</title><p>favicon mock</p>')
+    return
+  }
   if (request.method === 'GET' && request.url === '/v1/models') {
     response.writeHead(200, { 'Content-Type': 'application/json' })
     response.end(JSON.stringify({ data: [{ id: 'mock-image' }] }))
@@ -711,6 +1278,7 @@ await new Promise((resolve) => mockServer.listen(0, '127.0.0.1', resolve))
 const mockAddress = mockServer.address()
 const mockPort = typeof mockAddress === 'object' && mockAddress !== null ? mockAddress.port : 0
 mockBaseUrl = `http://127.0.0.1:${mockPort}/v1`
+const faviconBaseUrl = `http://127.0.0.1:${mockPort}/`
 
 const profileConfigDir = join(profileDir, 'PersonalToolbox')
 const imagegenOutputDir = join(profileDir, 'imagegen-output')
@@ -789,7 +1357,12 @@ async function resetImagegenScenario(page) {
   if ((await page.locator('.imagegen-history-item').count()) > 0) {
     await page.getByRole('button', { name: '全选', exact: true }).click()
     await page.getByRole('button', { name: '删除', exact: true }).click()
-    await page.waitForTimeout(400)
+    // 等列表真正清空再重载，避免删除 IPC 尚未落盘时页面又读到旧历史。
+    await page.waitForFunction(
+      () => document.querySelectorAll('.imagegen-history-item').length === 0,
+      undefined,
+      { timeout: 10_000 },
+    )
   }
   await rm(imagegenHistoryFile, { force: true })
   await rm(imagegenOutputDir, { recursive: true, force: true })
@@ -853,10 +1426,12 @@ try {
     await page.waitForTimeout(700)
     const file = join(shotsDir, `${target.replace(/[^\w.-]+/g, '_')}.png`)
     // 隐藏窗口不产出屏幕表面；主进程的离屏渲染持续出新帧，直接取最新一帧。
-    const png = await app.evaluate(() => {
-      const capture = globalThis.__fangcunCaptureFrame
-      return typeof capture === 'function' ? capture() : null
-    })
+    const png = scenario?.capture
+      ? await scenario.capture(app, page)
+      : await app.evaluate(() => {
+          const capture = globalThis.__fangcunCaptureFrame
+          return typeof capture === 'function' ? capture() : null
+        })
     if (png === null) throw new Error('截图帧尚未就绪，请确认已重新运行 pnpm build')
     await writeFile(file, Buffer.from(png, 'base64'))
     console.log(`[screenshot] ${target} -> ${file}`)

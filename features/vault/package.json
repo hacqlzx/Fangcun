@@ -1,0 +1,46 @@
+{
+  "name": "@fangcun/vault",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./main": "./src/main/index.ts",
+    "./plugin": "./src/main/plugin.ts",
+    "./ui": "./src/ui/index.tsx",
+    "./ui/styles.css": "./src/ui/styles.css"
+  },
+  "fangcun": {
+    "id": "vault",
+    "name": "密码箱",
+    "desc": "本地账号、服务器与密码记录",
+    "group": "system",
+    "keywords": "密码 账号 服务器 主机 端口 SSH RDP 证书 凭据 Google 密码箱 CSV 导入",
+    "icon": "lock",
+    "palette": "slate",
+    "tone": "blue",
+    "status": "本机记录",
+    "order": 100,
+    "uiExport": "VaultPage",
+    "platforms": ["desktop"],
+    "sdk": "^1.0.0",
+    "communication": {
+      "publishes": [],
+      "subscribes": [],
+      "provides": [],
+      "consumes": []
+    },
+    "permissions": ["files:read", "files:write"],
+    "requires": [],
+    "optional": []
+  },
+  "devDependencies": {
+    "@fangcun/contracts": "workspace:*",
+    "@fangcun/ipc": "workspace:*",
+    "@fangcun/platform": "workspace:*",
+    "@fangcun/ui": "workspace:*",
+    "@types/react": "catalog:",
+    "electron": "catalog:",
+    "react": "catalog:",
+    "vitest": "catalog:"
+  }
+}

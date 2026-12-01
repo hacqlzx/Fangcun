@@ -231,6 +231,12 @@ export interface ServersConnection {
   readonly username: string
   readonly rootPath: string
   readonly hostKeyFingerprint: string
+  readonly authMethod?: ServersConnectionAuthMethod
+  readonly privateKeyPath?: string
+}
+export enum ServersConnectionAuthMethod {
+  PASSWORD = 'password',
+  PRIVATE_KEY = 'privateKey',
 }
 export interface ServersStatus {
   readonly serverId: string
@@ -254,7 +260,6 @@ export interface ServersStatusSnapshot {
   readonly diskUsedBytes: number | null
   readonly diskTotalBytes: number | null
   readonly diskPercent: number | null
-  readonly load: number[]
   readonly uptimeSeconds: number | null
   readonly netRxBytesPerSecond: number | null
   readonly netTxBytesPerSecond: number | null

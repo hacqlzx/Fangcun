@@ -87,7 +87,7 @@ function layerOf(owner, absPath) {
     return 'renderer'
   }
   if (owner.pkg === 'kernel' || owner.pkg === 'platform' || owner.pkg === 'ai') return 'main'
-  if (owner.pkg === 'ui') return 'renderer'
+  if (owner.pkg === 'ui' || owner.pkg === 'icons') return 'renderer'
   if (owner.pkg === 'contracts') return 'neutral'
   if (owner.pkg === 'ipc') {
     if (rel.endsWith('src/main.ts')) return 'main'
@@ -103,7 +103,7 @@ function layerOf(owner, absPath) {
 
 function sharedLayerOf(pkg, subpath) {
   if (pkg === 'kernel' || pkg === 'platform' || pkg === 'ai') return 'main'
-  if (pkg === 'ui') return 'renderer'
+  if (pkg === 'ui' || pkg === 'icons') return 'renderer'
   if (pkg === 'contracts') return 'neutral'
   if (pkg === 'ipc' || pkg === 'plugin-sdk') {
     if (subpath === 'main') return 'main'

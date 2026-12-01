@@ -269,7 +269,14 @@ data class ServersConnection(
   @SerialName("username") val username: String,
   @SerialName("rootPath") val rootPath: String,
   @SerialName("hostKeyFingerprint") val hostKeyFingerprint: String,
+  @SerialName("authMethod") val authMethod: ServersConnectionAuthMethod? = null,
+  @SerialName("privateKeyPath") val privateKeyPath: String? = null,
 )
+@Serializable
+enum class ServersConnectionAuthMethod {
+  @SerialName("password") PASSWORD,
+  @SerialName("privateKey") PRIVATE_KEY,
+}
 @Serializable
 data class ServersStatus(
   @SerialName("serverId") val serverId: String,
@@ -295,7 +302,6 @@ data class ServersStatusSnapshot(
   @SerialName("diskUsedBytes") val diskUsedBytes: Double? = null,
   @SerialName("diskTotalBytes") val diskTotalBytes: Double? = null,
   @SerialName("diskPercent") val diskPercent: Double? = null,
-  @SerialName("load") val load: List<Double>,
   @SerialName("uptimeSeconds") val uptimeSeconds: Double? = null,
   @SerialName("netRxBytesPerSecond") val netRxBytesPerSecond: Double? = null,
   @SerialName("netTxBytesPerSecond") val netTxBytesPerSecond: Double? = null,

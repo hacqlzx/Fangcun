@@ -11,6 +11,8 @@ export const wallpaperChannels = {
   snapshot: 'wallpaper:snapshot',
   latest: 'wallpaper:latest',
   runtimeStatus: 'wallpaper:runtime-status',
+  preferences: 'wallpaper:get-preferences',
+  setPreferences: 'wallpaper:set-preferences',
 } as const
 
 export const wallpaperErrorCodeSchema = z.enum([
@@ -125,6 +127,16 @@ export type WallpaperCommandResult = z.infer<typeof wallpaperCommandResultSchema
 export const wallpaperVoidInputSchema = z.object({})
 
 export const wallpaperLatestSchema = wallpaperSnapshotSchema.nullable()
+
+/** 壁纸偏好：只决定启动方寸时是否自动挂载，不表示当前运行状态。 */
+export const wallpaperPreferencesSchema = z.object({
+  autoStart: z.boolean(),
+})
+export type WallpaperPreferences = z.infer<typeof wallpaperPreferencesSchema>
+
+/** 更新只提交变更字段，避免覆盖其他偏好。 */
+export const wallpaperPreferencesPatchSchema = wallpaperPreferencesSchema.partial()
+export type WallpaperPreferencesPatch = z.infer<typeof wallpaperPreferencesPatchSchema>
 
 /** 壁纸窗 preload 暴露的最小桥：只接收快照，不提供 IPC 出口。 */
 export interface WallpaperBridge {

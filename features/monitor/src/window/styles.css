@@ -1,0 +1,182 @@
+/* Transparent Afterburner-inspired OSD with tightly aligned live metrics. */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+body {
+  font-family: Consolas, 'Courier New', 'Cascadia Mono', monospace;
+  user-select: none;
+}
+
+.mo-root {
+  box-sizing: border-box;
+  height: 100%;
+  padding: calc(2px * var(--mo-scale, 1));
+  -webkit-app-region: drag;
+}
+
+.mo-osd {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2px * var(--mo-scale, 1));
+}
+
+.mo-root[data-background='soft'] .mo-osd,
+.mo-root[data-background='dark'] .mo-osd {
+  padding: calc(7px * var(--mo-scale, 1)) calc(9px * var(--mo-scale, 1));
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: calc(8px * var(--mo-scale, 1));
+  box-shadow: 0 8px 24px rgb(0 0 0 / 28%);
+  backdrop-filter: blur(8px);
+}
+
+.mo-root[data-background='soft'] .mo-osd {
+  background: rgb(10 14 13 / 72%);
+}
+
+.mo-root[data-background='dark'] .mo-osd {
+  background: rgb(8 11 10 / 90%);
+}
+
+.mo-row {
+  display: grid;
+  /* 调整这组宽度可改变标签、四个数值列和关闭按钮的横向位置。 */
+  grid-template-columns:
+    calc(90px * var(--mo-scale, 1)) calc(84px * var(--mo-scale, 1))
+    calc(56px * var(--mo-scale, 1)) calc(84px * var(--mo-scale, 1))
+    calc(64px * var(--mo-scale, 1)) calc(18px * var(--mo-scale, 1));
+  column-gap: calc(8px * var(--mo-scale, 1));
+  align-items: center;
+  min-height: calc(22px * var(--mo-scale, 1));
+  line-height: 1.1;
+}
+
+.mo-label,
+.mo-cell {
+  overflow: hidden;
+  font-size: calc(19px * var(--mo-scale, 1));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-overflow: clip;
+  white-space: nowrap;
+  text-shadow: 0 0 2px currentColor, 0 1px 2px rgb(0 0 0 / 80%);
+}
+
+.mo-label {
+  grid-column: 1;
+  justify-self: start;
+}
+
+.mo-label.is-fps,
+.mo-label.is-gpu {
+  color: #43ff68;
+}
+
+.mo-label.is-cpu,
+.mo-label.is-ram {
+  color: #25c8f5;
+}
+
+.mo-label.is-api {
+  color: #dda0bd;
+}
+
+.mo-cell {
+  justify-self: start;
+}
+
+/* 每列可单独把 justify-self 改为 center 或 end，实现居中或右对齐。 */
+.mo-cell.mo-col-2 {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.mo-cell.mo-col-3 {
+  grid-column: 3;
+  justify-self: start;
+}
+
+.mo-cell.mo-col-4 {
+  grid-column: 4;
+  justify-self: start;
+}
+
+.mo-cell.mo-col-5 {
+  grid-column: 5;
+  justify-self: start;
+}
+
+.mo-cell.is-orange {
+  color: #ff941f;
+}
+
+.mo-cell.is-white {
+  color: #f4f4f4;
+}
+
+.mo-cell.is-secondary {
+  opacity: 0.86;
+}
+
+.mo-hide {
+  grid-column: 6;
+  width: calc(18px * var(--mo-scale, 1));
+  height: calc(18px * var(--mo-scale, 1));
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 28%);
+  color: #f4f4f4;
+  font-family: inherit;
+  font-size: calc(14px * var(--mo-scale, 1));
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.12s ease,
+    background-color 0.12s ease;
+  -webkit-app-region: no-drag;
+}
+
+.mo-root[data-locked='true'] .mo-hide {
+  display: none;
+}
+
+.mo-root:hover .mo-hide,
+.mo-hide:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mo-hide:hover {
+  background: rgb(0 0 0 / 55%);
+}
+
+.mo-root[data-compact='true'] .mo-row {
+  grid-template-columns:
+    calc(62px * var(--mo-scale, 1)) calc(74px * var(--mo-scale, 1))
+    calc(50px * var(--mo-scale, 1)) calc(18px * var(--mo-scale, 1));
+  column-gap: calc(7px * var(--mo-scale, 1));
+}
+
+.mo-root[data-compact='true'] .mo-cell.is-secondary,
+.mo-root[data-compact='true'] .mo-cell.mo-col-4,
+.mo-root[data-compact='true'] .mo-cell.mo-col-5 {
+  display: none;
+}
+
+.mo-root[data-compact='true'] .mo-hide {
+  grid-column: 4;
+}
+
+.mo-root[data-compact='true'] .mo-label,
+.mo-root[data-compact='true'] .mo-cell {
+  font-size: calc(16px * var(--mo-scale, 1));
+}

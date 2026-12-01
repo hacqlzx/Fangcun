@@ -18,7 +18,7 @@ import {
   aiTestReportSchema,
 } from '@fangcun/contracts'
 import { call } from '@fangcun/ipc/renderer'
-import { Button, ConfirmDialog, Panel, Status } from '@fangcun/ui'
+import { Button, ConfirmDialog, Icon, Panel, Status } from '@fangcun/ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AiActions } from './settings/ai/actions'
 import { AiConfigForm } from './settings/ai/config-form'
@@ -429,6 +429,7 @@ export function AiPanel() {
             {dirty ? <Status kind="warn">未保存修改</Status> : null}
             {detailOpen ? null : (
               <Button size="sm" onClick={openNew}>
+                <Icon name="plus" size={14} />
                 新建配置
               </Button>
             )}
@@ -441,13 +442,17 @@ export function AiPanel() {
         ) : loadError !== null && view === null ? (
           <div className="ai-load-error">
             <p>{loadError}</p>
-            <Button onClick={() => void load()}>重新读取</Button>
+            <Button onClick={() => void load()}>
+              <Icon name="refresh" size={16} />
+              重新读取
+            </Button>
           </div>
         ) : detailOpen ? (
           <div className="ai-detail">
             <div className="ai-detail-head">
               <Button variant="link" size="sm" onClick={backToList}>
-                ← 返回列表
+                <Icon name="arrowLeft" size={14} />
+                返回列表
               </Button>
               <strong className="ai-detail-title">{current?.name ?? '新建配置'}</strong>
             </div>

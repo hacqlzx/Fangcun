@@ -82,12 +82,15 @@ export function PhoneDiagnosticsPanel({
         )}
         <footer className="phone-diag-foot">
           <Button variant="ghost" size="sm" disabled={diag === null} onClick={onCopy}>
+            <PhoneIcon name="copy" size={14} />
             复制诊断信息
           </Button>
           <Button variant="ghost" size="sm" disabled={diagBusy} onClick={onRestart}>
+            <PhoneIcon name="refresh" size={14} />
             重启 ADB 服务
           </Button>
           <Button variant="primary" size="sm" disabled={diagBusy} onClick={onRefresh}>
+            <PhoneIcon name="search" size={14} />
             重新查找
           </Button>
         </footer>

@@ -26,6 +26,7 @@ export function SettingsPanel({
           <div className="transfer-setting-dir">
             <code title={saveDir}>{saveDir}</code>
             <Button variant="secondary" size="sm" onClick={onChoose} disabled={busy}>
+              <TransferIcon name="folder" size={14} />
               选择目录
             </Button>
           </div>

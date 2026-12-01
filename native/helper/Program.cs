@@ -36,6 +36,7 @@ internal static class Program
             }
         }
 
+        Metrics.Dispose();
         hook?.Detach();
         return 0;
     }
@@ -71,7 +72,15 @@ internal static class Program
                 hook?.Detach();
                 Write(new { ok = true, mode = "detached" });
                 break;
+            case "metrics":
+            {
+                var collectProcesses = !root.TryGetProperty("processes", out var processes)
+                    || processes.ValueKind != JsonValueKind.False;
+                Write(Metrics.Collect(collectProcesses));
+                break;
+            }
             case "quit":
+                Metrics.Dispose();
                 Write(new { ok = true, mode = "bye" });
                 Environment.Exit(0);
                 break;
