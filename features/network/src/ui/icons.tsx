@@ -19,6 +19,7 @@ export type NetworkIconName =
   | 'activity'
   | 'wifi'
   | 'alert'
+  | 'copy'
 
 const paths: Record<NetworkIconName, ReactNode> = {
   network: (
@@ -116,6 +117,12 @@ const paths: Record<NetworkIconName, ReactNode> = {
       <path d="M12 3.6 21 20H3z" />
       <path d="M12 9v4.6" />
       <circle cx="12" cy="17" r=".9" fill="currentColor" stroke="none" />
+    </>
+  ),
+  copy: (
+    <>
+      <rect x="8" y="8" width="11.5" height="12" rx="1.8" />
+      <path d="M16 8V5.8A1.8 1.8 0 0 0 14.2 4H5.8A1.8 1.8 0 0 0 4 5.8v9.4A1.8 1.8 0 0 0 5.8 17H8" />
     </>
   ),
 }

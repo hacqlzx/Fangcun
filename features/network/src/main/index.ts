@@ -26,11 +26,8 @@ export async function registerNetworkFeature(context: FeatureMainContext): Promi
   const ping = new PingService()
 
   handle(networkChannels.info, networkInfoSchema, () => service.getInfo())
-  handle(
-    networkChannels.scan,
-    networkScanInputSchema,
-    networkScanOutcomeSchema,
-    ({ address }) => service.scan(address),
+  handle(networkChannels.scan, networkScanInputSchema, networkScanOutcomeSchema, ({ address }) =>
+    service.scan(address),
   )
   handle(
     networkChannels.pingStart,

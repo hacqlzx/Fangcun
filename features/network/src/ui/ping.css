@@ -1,0 +1,297 @@
+/* ---------- Ping：左侧参数表单 + 右侧汇总 / 图表 / 回包 ---------- */
+.network-ping {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+.network-ping > .fc-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.network-ping > .fc-panel > .fc-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* ---------- 参数表单 ---------- */
+.ping-form-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+}
+.ping-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ping-field > span,
+.ping-field-row > div > span {
+  color: var(--fc-muted);
+  font-size: 11px;
+}
+.ping-field .fc-input {
+  height: 32px;
+  font-family: var(--fc-font-mono);
+  font-size: 12px;
+}
+.ping-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ping-field-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.ping-field-row .fc-select {
+  width: 100%;
+}
+.ping-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: -4px;
+}
+.ping-targets button {
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--fc-line);
+  border-radius: 999px;
+  background: var(--fc-surface-2);
+  color: var(--fc-sub);
+  font-size: 10px;
+  cursor: pointer;
+}
+.ping-targets button:hover:not(:disabled) {
+  border-color: var(--fc-accent);
+  color: var(--fc-accent);
+}
+.ping-targets button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ping-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+}
+.ping-actions .fc-button {
+  flex: 1;
+}
+.ping-error {
+  margin: 0;
+  color: var(--fc-bad);
+  font-size: 11.5px;
+}
+.ping-note {
+  margin: 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--fc-line-soft);
+  color: var(--fc-sub);
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+/* ---------- 结果区 ---------- */
+.ping-results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+.ping-summary {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 1px;
+  padding: 9px 12px;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  box-shadow: var(--fc-shadow);
+}
+.ping-stat {
+  padding: 0 9px;
+  border-left: 1px solid var(--fc-line-soft);
+}
+.ping-stat:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.ping-stat em {
+  display: block;
+  color: var(--fc-sub);
+  font-size: 10px;
+  font-style: normal;
+}
+.ping-stat strong {
+  display: block;
+  margin-top: 1px;
+  font-family: var(--fc-font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+.ping-stat strong small {
+  margin-left: 2px;
+  color: var(--fc-sub);
+  font-size: 9px;
+}
+.ping-chart-block {
+  display: flex;
+  flex: 0 0 190px;
+  min-height: 0;
+}
+.ping-log-block {
+  display: flex;
+  flex: 1;
+  min-height: 160px;
+}
+.ping-chart-block > .fc-panel,
+.ping-log-block > .fc-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.ping-chart-block > .fc-panel > .fc-panel-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.ping-log-block > .fc-panel > .fc-panel-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.ping-panel-sub {
+  color: var(--fc-sub);
+  font-size: 10.5px;
+}
+
+/* ---------- 延迟柱状图 ---------- */
+.ping-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  width: 100%;
+  height: 100%;
+  min-height: 110px;
+  padding: 12px 14px 6px;
+  overflow-x: auto;
+}
+.ping-bar {
+  display: flex;
+  flex: 1 0 16px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100%;
+  min-width: 16px;
+}
+.ping-bar i {
+  width: 100%;
+  max-width: 36px;
+  min-height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: color-mix(in srgb, var(--fc-accent) 72%, var(--fc-surface-2));
+}
+.ping-bar.lost i {
+  background: var(--fc-line-strong);
+}
+.ping-bar span {
+  color: var(--fc-sub);
+  font: 8.5px var(--fc-font-mono);
+}
+
+/* ---------- 回包日志 ---------- */
+.ping-log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 4px 13px 8px;
+}
+.ping-log-line {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 64px 58px;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  border-bottom: 1px solid var(--fc-line-soft);
+  font: 10.5px var(--fc-font-mono);
+}
+.ping-log-line:last-child {
+  border-bottom: 0;
+}
+.ping-log-line .seq {
+  color: var(--fc-dim);
+}
+.ping-log-line .reply {
+  overflow: hidden;
+  color: var(--fc-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ping-log-line .reply b {
+  color: var(--fc-text);
+  font-weight: 500;
+}
+.ping-log-line.lost .reply {
+  color: var(--fc-warn);
+}
+.ping-log-line .time {
+  color: var(--fc-text);
+  text-align: right;
+}
+.ping-log-line .ttl {
+  color: var(--fc-sub);
+  text-align: right;
+}
+.ping-placeholder {
+  margin: auto;
+  color: var(--fc-sub);
+  font-size: 11.5px;
+}
+
+@media (max-width: 1120px) {
+  .network-ping {
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+}
+@media (max-width: 980px) {
+  .network-ping {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+  .network-ping > .fc-panel {
+    flex: none;
+  }
+  .ping-results {
+    flex: none;
+  }
+  .ping-chart-block {
+    flex: none;
+    min-height: 190px;
+  }
+  .ping-log-block {
+    flex: none;
+    min-height: 220px;
+  }
+  .ping-summary {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .ping-stat:nth-child(4) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}

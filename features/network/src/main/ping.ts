@@ -40,6 +40,12 @@ export function isValidPingTarget(raw: string): boolean {
   )
 }
 
+function normalizeAddress(value: string | undefined): string | null {
+  if (value === undefined) return null
+  const trimmed = value.replace(/:+$/, '')
+  return trimmed === '' ? null : trimmed
+}
+
 /** 解析 Windows ping 的本地化输出：中英文回包、超时与不可达都归一。 */
 export function parsePingOutput(output: string): PingParseResult {
   const latencyMatch = LATENCY.exec(output)
@@ -51,7 +57,9 @@ export function parsePingOutput(output: string): PingParseResult {
     const ttl = ttlMatch === null ? null : Number(ttlMatch[1])
     return {
       status: 'reply',
-      address: FROM.exec(output)?.[1] ?? BRACKET_ADDRESS.exec(output)?.[1] ?? null,
+      address:
+        normalizeAddress(FROM.exec(output)?.[1]) ??
+        normalizeAddress(BRACKET_ADDRESS.exec(output)?.[1]),
       latencyMs: Number.isFinite(value) ? value : null,
       ttl: ttl !== null && Number.isFinite(ttl) ? ttl : null,
     }
@@ -87,6 +95,17 @@ interface PingOnceOutcome {
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/** 系统控制台输出在中文 Windows 上是 GBK；先按 UTF-8 解，出现替换字符时回退 GB18030。 */
+function decodeConsoleOutput(buffer: Buffer): string {
+  const utf8 = buffer.toString('utf8')
+  if (!utf8.includes('�')) return utf8
+  try {
+    return new TextDecoder('gb18030').decode(buffer)
+  } catch {
+    return utf8
+  }
 }
 
 /** Ping 服务：一次只跑一个目标，结果通过 `onEvent` 逐条推送。 */
@@ -127,11 +146,7 @@ export class PingService {
     this.active = null
   }
 
-  private async run(
-    state: ActivePing,
-    input: NetworkPingInput,
-    hooks: PingHooks,
-  ): Promise<void> {
+  private async run(state: ActivePing, input: NetworkPingInput, hooks: PingHooks): Promise<void> {
     const started = Date.now()
     const attempts: NetworkPingAttempt[] = []
     let resolvedAddress: string | null = null
@@ -195,7 +210,12 @@ export class PingService {
           String(input.packetSize),
           input.target,
         ],
-        { timeout: input.timeoutMs + 1500, windowsHide: true, maxBuffer: 64 * 1024 },
+        {
+          timeout: input.timeoutMs + 1500,
+          windowsHide: true,
+          maxBuffer: 64 * 1024,
+          encoding: 'buffer',
+        },
         (error, stdout, stderr) => {
           if (state.child === child) state.child = null
           const code = (error as NodeJS.ErrnoException | null)?.code
@@ -213,7 +233,12 @@ export class PingService {
             })
             return
           }
-          resolve({ result: parsePingOutput(`${stdout}\n${stderr}`), failure: null })
+          resolve({
+            result: parsePingOutput(
+              `${decodeConsoleOutput(stdout)}\n${decodeConsoleOutput(stderr)}`,
+            ),
+            failure: null,
+          })
         },
       )
       state.child = child

@@ -7,9 +7,7 @@ function round1(value: number): number {
 }
 
 /** 汇总发送 / 接收 / 丢包与延迟统计；没有回包时延迟字段为 null。 */
-export function summarizePingAttempts(
-  attempts: readonly NetworkPingAttempt[],
-): NetworkPingSummary {
+export function summarizePingAttempts(attempts: readonly NetworkPingAttempt[]): NetworkPingSummary {
   const sent = attempts.length
   const latencies = attempts.flatMap((attempt) =>
     attempt.status === 'reply' && attempt.latencyMs !== null ? [attempt.latencyMs] : [],

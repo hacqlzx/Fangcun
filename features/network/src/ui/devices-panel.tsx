@@ -199,10 +199,7 @@ export function DevicesPanel({ info, selected, onSelect, onCountChange }: Device
               <NetworkIcon name="network" />
             </span>
             <strong>扫描当前局域网</strong>
-            <p>
-              读取本机网卡后，逐个探测同网段主机的常见端口，列出在线设备的 IP、MAC
-              与开放服务。
-            </p>
+            <p>读取本机网卡后，逐个探测同网段主机的常见端口，列出在线设备的 IP、MAC 与开放服务。</p>
             <Button variant="primary" onClick={() => void scan()} disabled={disabled}>
               <NetworkIcon name="scan" />
               {scanning ? '正在扫描…' : '开始扫描'}

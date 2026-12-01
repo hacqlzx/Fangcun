@@ -1,113 +1,23 @@
-/** 网络工具箱页：本机网卡概览与局域网设备扫描。 */
+/** 网络工具箱页：左侧工具导航，右侧按工具切换局域网设备与 Ping。 */
 
 import './styles.css'
-import type { NetworkDevice, NetworkInfo, NetworkScanResult } from '@fangcun/contracts'
-import {
-  networkChannels,
-  networkInfoSchema,
-  networkScanInputSchema,
-  networkScanOutcomeSchema,
-} from '@fangcun/contracts'
+import type { NetworkInfo } from '@fangcun/contracts'
+import { networkChannels, networkInfoSchema } from '@fangcun/contracts'
 import { call } from '@fangcun/ipc/renderer'
-import { Button, IconButton, Panel, Select, Table, type TableColumn, Tag } from '@fangcun/ui'
+import { IconButton, Tag } from '@fangcun/ui'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  deviceTitle,
-  formatDuration,
-  formatLatency,
-  formatTime,
-  roleIcon,
-  roleText,
-} from './format'
+import { DevicesPanel } from './devices-panel'
 import { NetworkIcon } from './icons'
+import { PingPanel } from './ping-panel'
 
-/** 设备列表列定义：与页面状态无关，放模块级避免每次渲染重建。 */
-const deviceColumns: readonly TableColumn<NetworkDevice>[] = [
-  {
-    key: 'device',
-    header: '设备',
-    width: 'auto',
-    render: (device) => (
-      <span className="network-device">
-        <span className="network-device-glyph">
-          <NetworkIcon name={roleIcon(device.role)} />
-        </span>
-        <span className="network-device-copy">
-          <strong>{deviceTitle(device)}</strong>
-          <em>
-            {roleText[device.role]}
-            {device.isGateway && device.role !== 'gateway' ? ' · 默认网关' : ''}
-          </em>
-        </span>
-      </span>
-    ),
-  },
-  {
-    key: 'ip',
-    header: 'IP 地址',
-    width: 128,
-    className: 'network-mono',
-    render: (device) => device.ip,
-  },
-  {
-    key: 'mac',
-    header: 'MAC 地址',
-    width: 152,
-    className: 'network-mono',
-    render: (device) => device.mac ?? '—',
-  },
-  {
-    key: 'latency',
-    header: '延迟',
-    width: 78,
-    align: 'right',
-    className: 'network-mono',
-    render: (device) => formatLatency(device.latencyMs),
-  },
-  {
-    key: 'ports',
-    header: '开放端口',
-    width: 'minmax(140px, 1fr)',
-    render: (device) =>
-      device.openPorts.length === 0 ? (
-        <span className="network-dim">—</span>
-      ) : (
-        <span className="network-ports">
-          {device.openPorts.map((port) => (
-            <span key={port} className="network-port">
-              {port}
-            </span>
-          ))}
-        </span>
-      ),
-  },
-  {
-    key: 'state',
-    header: '状态',
-    width: 70,
-    render: (device) =>
-      device.isSelf ? (
-        <Tag tone="accent" size="sm">
-          本机
-        </Tag>
-      ) : device.isGateway ? (
-        <Tag tone="good" size="sm">
-          网关
-        </Tag>
-      ) : (
-        <Tag tone="good" size="sm" dot>
-          在线
-        </Tag>
-      ),
-  },
-]
+type ToolName = 'devices' | 'ping'
 
-/** 网络工具箱：目的是先落地「局域网设备」这一件小工具，其余诊断工具标为规划中。 */
+/** 网络工具箱：当前交付局域网设备与 Ping，其余诊断小工具标为规划中。 */
 export function NetworkPage() {
   const [info, setInfo] = useState<NetworkInfo | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
-  const [result, setResult] = useState<NetworkScanResult | null>(null)
-  const [scanning, setScanning] = useState(false)
+  const [deviceCount, setDeviceCount] = useState<number | null>(null)
+  const [tool, setTool] = useState<ToolName>('devices')
   const [error, setError] = useState<string | null>(null)
 
   const loadInfo = useCallback(async () => {
@@ -129,46 +39,15 @@ export function NetworkPage() {
     void loadInfo()
   }, [loadInfo])
 
-  const scan = useCallback(async () => {
-    if (scanning) return
-    setScanning(true)
-    setError(null)
-    try {
-      const outcome = await call(
-        networkChannels.scan,
-        { request: networkScanInputSchema, response: networkScanOutcomeSchema },
-        { address: selected },
-      )
-      if (!outcome.ok) {
-        setError(outcome.error.detail ?? outcome.error.message)
-        return
-      }
-      setResult(outcome.value)
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '局域网扫描未完成')
-    } finally {
-      setScanning(false)
-    }
-  }, [scanning, selected])
-
   const target = useMemo(
     () => info?.interfaces.find((item) => item.address === selected) ?? null,
     [info, selected],
   )
-  const options = useMemo(
-    () =>
-      (info?.interfaces ?? []).map((item) => ({
-        value: item.address,
-        label: `${item.name} · ${item.address}/${item.prefixLength}`,
-        description: `${item.hostCount} 台主机`,
-      })),
-    [info],
-  )
-  const changeAddress = (address: string) => {
+
+  const changeAddress = useCallback((address: string) => {
     setSelected(address)
-    setResult(null)
-  }
-  const disabled = scanning || info === null || info.interfaces.length === 0
+    setDeviceCount(null)
+  }, [])
 
   return (
     <div className="network-page">
@@ -179,16 +58,26 @@ export function NetworkPage() {
         </div>
         <div className="network-rail-scroll">
           <div className="network-rail-label">发现</div>
-          <button type="button" className="network-rail-item active" aria-current="page">
+          <button
+            type="button"
+            className={`network-rail-item${tool === 'devices' ? ' active' : ''}`}
+            aria-current={tool === 'devices' ? 'page' : undefined}
+            onClick={() => setTool('devices')}
+          >
             <NetworkIcon name="network" />
             局域网设备
-            <span className="network-rail-count">{result?.devices.length ?? '—'}</span>
+            <span className="network-rail-count">{deviceCount ?? '—'}</span>
           </button>
+
           <div className="network-rail-label">诊断</div>
-          <button type="button" className="network-rail-item" disabled>
+          <button
+            type="button"
+            className={`network-rail-item${tool === 'ping' ? ' active' : ''}`}
+            aria-current={tool === 'ping' ? 'page' : undefined}
+            onClick={() => setTool('ping')}
+          >
             <NetworkIcon name="activity" />
             Ping
-            <span className="network-rail-soon">规划中</span>
           </button>
           <button type="button" className="network-rail-item" disabled>
             <NetworkIcon name="globe" />
@@ -245,7 +134,7 @@ export function NetworkPage() {
           ) : null}
           <span className="network-strip-spacer" />
           <span className="network-strip-text">
-            {result === null ? '尚未扫描' : `扫描于 ${formatTime(result.scannedAt)}`}
+            {tool === 'devices' ? '局域网扫描' : 'ICMP 回显请求'}
           </span>
           <IconButton label="刷新网络信息" size="sm" onClick={() => void loadInfo()}>
             <NetworkIcon name="refresh" />
@@ -260,62 +149,16 @@ export function NetworkPage() {
         ) : null}
 
         <div className="network-list">
-          <Panel
-            title={
-              <span className="network-title">
-                局域网设备
-                <em>{result?.devices.length ?? '—'}</em>
-              </span>
-            }
-            actions={
-              <>
-                {options.length > 1 ? (
-                  <Select
-                    className="network-select"
-                    options={options}
-                    value={selected ?? ''}
-                    onChange={changeAddress}
-                    ariaLabel="选择扫描网段"
-                  />
-                ) : null}
-                <Button variant="primary" size="sm" onClick={() => void scan()} disabled={disabled}>
-                  <NetworkIcon name="scan" />
-                  {scanning ? '扫描中…' : '扫描'}
-                </Button>
-              </>
-            }
-            padded={false}
-          >
-            {result === null ? (
-              <div className="network-empty">
-                <span className="network-empty-glyph">
-                  <NetworkIcon name="network" />
-                </span>
-                <strong>扫描当前局域网</strong>
-                <p>
-                  读取本机网卡后，逐个探测同网段主机的常见端口，列出在线设备的 IP、MAC 与开放服务。
-                </p>
-                <Button variant="primary" onClick={() => void scan()} disabled={disabled}>
-                  <NetworkIcon name="scan" />
-                  {scanning ? '正在扫描…' : '开始扫描'}
-                </Button>
-              </div>
-            ) : (
-              <Table
-                columns={deviceColumns}
-                rows={result.devices}
-                rowKey={(device) => device.ip}
-                ariaLabel="局域网设备"
-                empty="没有发现在线设备，试试重新扫描。"
-                fill
-              />
-            )}
-          </Panel>
-          <p className="network-foot">
-            {result === null
-              ? '扫描只探测常见 TCP 端口，不会修改任何设备。'
-              : `扫描 ${result.hostCount} 台主机 · 用时 ${formatDuration(result.durationMs)} · 发现 ${result.devices.length} 台设备`}
-          </p>
+          {tool === 'devices' ? (
+            <DevicesPanel
+              info={info}
+              selected={selected}
+              onSelect={changeAddress}
+              onCountChange={setDeviceCount}
+            />
+          ) : (
+            <PingPanel gateway={info?.gateway ?? null} />
+          )}
         </div>
       </div>
     </div>

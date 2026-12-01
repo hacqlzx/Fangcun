@@ -1,7 +1,7 @@
 import type { NetworkPingEvent } from '@fangcun/contracts'
 import { describe, expect, it } from 'vitest'
-import { summarizePingAttempts } from '../shared/ping'
-import { PingService, isValidPingTarget, parsePingOutput } from '../ping'
+import { summarizePingAttempts } from '../../shared/ping'
+import { isValidPingTarget, PingService, parsePingOutput } from '../ping'
 
 describe('isValidPingTarget', () => {
   it('接受 IPv4 与域名，拒绝参数注入和非法形态', () => {
@@ -33,9 +33,7 @@ describe('parsePingOutput', () => {
   })
 
   it('解析英文回包与小于 1ms 的延迟', () => {
-    expect(
-      parsePingOutput('Reply from 127.0.0.1: bytes=32 time<1ms TTL=128'),
-    ).toEqual({
+    expect(parsePingOutput('Reply from 127.0.0.1: bytes=32 time<1ms TTL=128')).toEqual({
       status: 'reply',
       address: '127.0.0.1',
       latencyMs: 0.5,
@@ -77,7 +75,9 @@ describe('summarizePingAttempts', () => {
 
   it('全部丢包时延迟为 null', () => {
     expect(
-      summarizePingAttempts([{ seq: 1, status: 'timeout', address: null, latencyMs: null, ttl: null }]),
+      summarizePingAttempts([
+        { seq: 1, status: 'timeout', address: null, latencyMs: null, ttl: null },
+      ]),
     ).toMatchObject({ sent: 1, received: 0, lost: 1, lossPercent: 100, minMs: null })
   })
 })

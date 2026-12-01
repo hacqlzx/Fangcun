@@ -12,6 +12,8 @@
  *         settings-ai-discard（详情有未保存修改时返回列表的确认弹窗）|
  *         servers-add（点击并填写服务器表单）|
  *         network-scan（点击扫描，等待局域网设备列表）|
+ *         network-ping（Ping 127.0.0.1 并等待回包）|
+ *         network-ping-dark（Ping 深色 + 回包）|
  *         network-dark（网络工具箱深色）|
  *         notes-write（新建页面、填标题并输入正文）|
  *         imagegen-generate（用本地 mock 接口生成一张图）|
@@ -151,6 +153,14 @@ async function ensureAiList(page) {
   await page.locator('.ai-config-panel').waitFor({ state: 'visible' })
 }
 
+/** Ping 面板：切到 Ping、探测本机回环并等一轮结果结束。 */
+async function runPing(page) {
+  await page.getByRole('button', { name: 'Ping', exact: true }).click()
+  await page.getByLabel('Ping 目标').fill('127.0.0.1')
+  await page.getByRole('button', { name: '开始 Ping', exact: true }).click()
+  await page.locator('[data-state="done"]').waitFor({ state: 'visible', timeout: 90_000 })
+}
+
 // 点击 / 输入类场景：先导航到 route，执行 run，截图后再执行 after 清理副作用。
 const scenarios = {
   favorites: {
@@ -279,6 +289,26 @@ const scenarios = {
         { timeout: 90_000 },
       )
       await page.waitForTimeout(300)
+    },
+  },
+  'network-ping': {
+    route: 'network',
+    async run(page) {
+      await runPing(page)
+      await page.waitForTimeout(300)
+    },
+  },
+  'network-ping-dark': {
+    route: 'network',
+    async run(page) {
+      await page.getByRole('button', { name: '切换到深色', exact: true }).click()
+      await runPing(page)
+      await page.waitForTimeout(300)
+    },
+    async after(page) {
+      await page.evaluate(() => localStorage.removeItem('fangcun-theme'))
+      await page.reload()
+      await page.waitForSelector('#root > *', { state: 'attached', timeout: 60_000 })
     },
   },
   'network-dark': {
