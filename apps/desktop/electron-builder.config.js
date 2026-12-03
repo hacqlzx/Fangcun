@@ -1,6 +1,12 @@
 const { version: electronVersion } = require('electron/package.json')
 const rootPackage = require('../../package.json')
 
+// 国内直连 GitHub 下载 winCodeSign 等构建二进制会超时（600s），默认走 npmmirror；
+// 外部环境需要时用同名环境变量覆盖即可。
+process.env.ELECTRON_MIRROR ??= 'https://npmmirror.com/mirrors/electron/'
+process.env.ELECTRON_BUILDER_BINARIES_MIRROR ??=
+  'https://npmmirror.com/mirrors/electron-builder-binaries/'
+
 let enabledFeatures = ['pi', 'files', 'phone', 'wallpaper']
 try {
   enabledFeatures = require('./features.generated.json').features
