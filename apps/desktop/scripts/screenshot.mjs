@@ -6,6 +6,7 @@
  *   场景：favorites（点击侧栏进入收藏页）| reader-tree-sync（恢复上次文档并同步展开项目树）|
  *         settings-dark（点击切换深色）| settings-ai（AI 配置列表）|
  *         settings-startup（启动设置，打开壁纸自启开关）|
+ *         wallpaper-display-mode（切换壁纸显示屏幕，无副屏时校验选项隐藏）|
  *         phone-dark（手机页深色）| monitor-live（监控总览）|
  *         monitor-settings（监控设置）| monitor-processes（全部进程）|
  *         monitor-overlay（悬浮窗）| monitor-overlay-hover（悬停显示关闭）|
@@ -134,6 +135,59 @@ async function resizeWindow(page, width, height) {
   await page.waitForTimeout(500)
 }
 
+/** 写入阅读器上次会话，再切走切回让页面重新挂载并恢复文档与目录树。 */
+async function reopenReader(page, file, name) {
+  await page.evaluate(
+    ([folderKey, fileKey, folder, target]) => {
+      localStorage.setItem(folderKey, folder)
+      localStorage.setItem(fileKey, target)
+    },
+    [READER_FOLDER_KEY, READER_FILE_KEY, readerFixtureRoot, file],
+  )
+  await page.locator('.sidebar').getByRole('button', { name: '工作台', exact: true }).click()
+  await page.locator('.sidebar').getByRole('button', { name: '阅读器', exact: true }).click()
+  await page
+    .locator('.reader-tree .fc-tree-row.is-active')
+    .filter({ hasText: name })
+    .waitFor({ state: 'visible', timeout: 30_000 })
+  await page.waitForTimeout(400)
+}
+
+/** 清掉阅读器上次会话记录，避免影响后续场景。 */
+async function clearReaderSession(page) {
+  await page.evaluate(
+    ([folderKey, fileKey]) => {
+      localStorage.removeItem(folderKey)
+      localStorage.removeItem(fileKey)
+    },
+    [READER_FOLDER_KEY, READER_FILE_KEY],
+  )
+}
+
+/** 生成一份单页测试用 PDF；xref 偏移按实际字节计算，保证 pdf.js 能正常解析。 */
+function buildFixturePdf() {
+  const stream =
+    'BT /F1 24 Tf 72 760 Td (Fangcun Reader) Tj /F1 14 Tf 0 -32 Td (Wide layout screenshot fixture) Tj ET'
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    `<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}\nendstream`,
+  ]
+  let pdf = '%PDF-1.4\n'
+  const offsets = []
+  for (const [index, body] of objects.entries()) {
+    offsets.push(Buffer.byteLength(pdf))
+    pdf += `${index + 1} 0 obj\n${body}\nendobj\n`
+  }
+  const xref = Buffer.byteLength(pdf)
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
+  for (const offset of offsets) pdf += `${String(offset).padStart(10, '0')} 00000 n \n`
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  return pdf
+}
+
 /** 从日常态进入编辑态。 */
 async function enterEditMode(page) {
   await page.getByRole('button', { name: '编辑', exact: true }).click()
@@ -224,6 +278,21 @@ async function setWallpaperAutoStart(page, next) {
   )
 }
 
+/** 显示屏幕要等主进程写入偏好后才切换 aria-pressed，按按钮状态等待。 */
+async function setWallpaperDisplayMode(page, label) {
+  const button = page.locator('.wp-screen').getByRole('button', { name: label, exact: true })
+  await button.waitFor({ state: 'visible', timeout: 30_000 })
+  if ((await button.getAttribute('aria-pressed')) === 'true') return
+  await button.click()
+  await page.waitForFunction(
+    (expected) =>
+      [...document.querySelectorAll('.wp-screen button')].some(
+        (item) => item.textContent === expected && item.getAttribute('aria-pressed') === 'true',
+      ),
+    label,
+  )
+}
+
 // 点击 / 输入类场景：先导航到 route，执行 run，截图后再执行 after 清理副作用。
 const scenarios = {
   favorites: {
@@ -237,29 +306,51 @@ const scenarios = {
   'reader-tree-sync': {
     route: 'reader',
     async run(page) {
-      await page.evaluate(
-        ([folderKey, fileKey, folder, file]) => {
-          localStorage.setItem(folderKey, folder)
-          localStorage.setItem(fileKey, file)
-        },
-        [READER_FOLDER_KEY, READER_FILE_KEY, readerFixtureRoot, readerFixtureFile],
-      )
-      await page.locator('.sidebar').getByRole('button', { name: '工作台', exact: true }).click()
-      await page.locator('.sidebar').getByRole('button', { name: '阅读器', exact: true }).click()
-      await page
-        .locator('.reader-tree .fc-tree-row.is-active')
-        .filter({ hasText: 'start.md' })
-        .waitFor({ state: 'visible', timeout: 30_000 })
-      await page.waitForTimeout(400)
+      await reopenReader(page, readerFixtureFile, 'start.md')
     },
     async after(page) {
-      await page.evaluate(
-        ([folderKey, fileKey]) => {
-          localStorage.removeItem(folderKey)
-          localStorage.removeItem(fileKey)
-        },
-        [READER_FOLDER_KEY, READER_FILE_KEY],
-      )
+      await clearReaderSession(page)
+    },
+  },
+  // 宽屏阅读：正文栏按可用宽度放宽，表格短列不被长文本挤成逐字换行。
+  'reader-wide': {
+    route: 'reader',
+    async run(page) {
+      await reopenReader(page, readerFixtureFile, 'start.md')
+      await resizeWindow(page, 1920, 1080)
+    },
+    async after(page) {
+      await resizeWindow(page, 1440, 900)
+      await clearReaderSession(page)
+    },
+  },
+  // 纯文本在宽屏下使用更宽的栏位，等宽长行少折行。
+  'reader-wide-text': {
+    route: 'reader',
+    async run(page) {
+      await reopenReader(page, readerFixtureText, 'app.log')
+      await resizeWindow(page, 1920, 1080)
+    },
+    async after(page) {
+      await resizeWindow(page, 1440, 900)
+      await clearReaderSession(page)
+    },
+  },
+  // PDF 在宽屏下仍按页居中，确认滚动容器的分档没有影响 PDF 视图。
+  'reader-wide-pdf': {
+    route: 'reader',
+    async run(page) {
+      await reopenReader(page, readerFixturePdf, 'guide.pdf')
+      await resizeWindow(page, 1920, 1080)
+      await page
+        .locator('.reader-pdf-page canvas')
+        .first()
+        .waitFor({ state: 'visible', timeout: 30_000 })
+      await page.waitForTimeout(300)
+    },
+    async after(page) {
+      await resizeWindow(page, 1440, 900)
+      await clearReaderSession(page)
     },
   },
   'settings-dark': {
@@ -405,6 +496,30 @@ const scenarios = {
     // 开关写进隔离配置；关掉便于重复运行，也不改变默认值。
     async after(page) {
       await setWallpaperAutoStart(page, false)
+      await page.waitForTimeout(300)
+    },
+  },
+  // 壁纸显示屏幕：有副屏时切到副屏再恢复；单屏环境只验证副屏选项被隐藏。
+  'wallpaper-display-mode': {
+    route: 'wallpaper',
+    async run(page) {
+      await page.waitForSelector('.wallpaper-page', { state: 'attached', timeout: 60_000 })
+      const secondary = page
+        .locator('.wp-screen')
+        .getByRole('button', { name: '副屏', exact: true })
+      if ((await secondary.count()) > 0) {
+        await setWallpaperDisplayMode(page, '副屏')
+      } else {
+        await page.locator('.wp-screen').getByRole('button', { name: '主屏', exact: true }).waitFor()
+      }
+      await page.waitForTimeout(300)
+    },
+    async after(page) {
+      const secondary = page
+        .locator('.wp-screen')
+        .getByRole('button', { name: '副屏', exact: true })
+      if ((await secondary.count()) === 0) return
+      await setWallpaperDisplayMode(page, '分别展示')
       await page.waitForTimeout(300)
     },
   },
@@ -1217,6 +1332,8 @@ await mkdir(shotsDir, { recursive: true })
 // 阅读器场景用的本地目录：文档藏在两级子目录里，验证打开时左侧树会自动展开并选中。
 const readerFixtureRoot = join(profileDir, 'reader-fixture')
 const readerFixtureFile = join(readerFixtureRoot, 'notes', 'guide', 'start.md')
+const readerFixtureText = join(readerFixtureRoot, 'notes', 'guide', 'app.log')
+const readerFixturePdf = join(readerFixtureRoot, 'notes', 'guide', 'guide.pdf')
 await mkdir(join(readerFixtureRoot, 'notes', 'guide'), { recursive: true })
 await writeFile(
   join(readerFixtureRoot, 'notes', 'readme.md'),
@@ -1224,8 +1341,30 @@ await writeFile(
 )
 await writeFile(
   readerFixtureFile,
-  '# 快速开始\n\n阅读器打开文档时，左侧项目树会同步展开并选中当前文件。\n',
+  `# 快速开始
+
+阅读器打开文档时，左侧项目树会同步展开并选中当前文件。窗口越宽，正文栏会按可用宽度分档放宽，阅读长文档时不再被固定在窄栏里；收起左侧目录后，正文也会跟着使用多出来的空间。
+
+## 版本归属示例
+
+| # | 事项 | 现状 | 0.1.0 | 目标版本 |
+| - | ---- | ---- | ----- | -------- |
+| 1 | 工作台卡片 | 三张功能卡 + 两张核心卡已有尺寸变体，但没有统一的卡片视觉规范，不同卡片的层级与留白不一致 | 不做 | 0.2.0 |
+| 2 | 局域网快传 | M1 已实现本机 HTTP + 手机网页、分片续传与 Range，单文件上限 4 GiB；接收端确认取消尚未实现 | 不做 | 0.3.0 |
+
+正文段落继续说明：纯文本以等宽字体展示，长行会自动折行，宽屏下允许比 Markdown 正文更宽的栏宽，日志与代码类内容因此更容易横向对齐。
+`,
 )
+await writeFile(
+  readerFixtureText,
+  [
+    '2026-12-03 09:12:04 INFO  reader.wide    正文栏宽按可用宽度分档，纯文本在宽屏下可以使用更宽的阅读宽度；这一行刻意写长一些，用于观察折行位置。',
+    '2026-12-03 09:12:05 INFO  reader.table   Markdown 表格的短列不应被长文本挤到逐字换行，最小宽度与表头不换行共同保证这一点。',
+    '2026-12-03 09:12:06 INFO  reader.popout  独立小窗最大化后同样按自己的宽度放宽正文。',
+  ].join('\n'),
+)
+// 最小合法 PDF（单页测试文字），用于验证阅读器宽屏下的 PDF 视图。
+await writeFile(readerFixturePdf, buildFixturePdf())
 
 // 生图场景使用本地 mock OpenAI 接口，截图不依赖真实付费服务与网络。
 const mockImage = await readFile(join(desktopDir, 'resources', 'branding', 'fangcun.png'))
