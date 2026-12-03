@@ -374,11 +374,40 @@ html[data-theme='dark'] .reader-find {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  /* 正文栏宽按阅读区实际宽度分档：目录树开合会改变可用宽度，用容器查询而不是视口媒体查询。 */
+  container-type: inline-size;
+  container-name: reader-doc;
 }
 .reader-doc {
-  max-width: 860px;
+  width: 100%;
+  max-width: 900px;
   margin: 0 auto;
   padding: 30px 40px 64px;
+}
+/* 宽屏下逐档放宽正文，同时保留单行可读长度。 */
+@container reader-doc (min-width: 1080px) {
+  .reader-doc {
+    max-width: 1024px;
+  }
+}
+@container reader-doc (min-width: 1360px) {
+  .reader-doc {
+    max-width: 1120px;
+  }
+}
+/* 纯文本多是代码与日志，等宽长行折行更碎，允许比 Markdown 更宽。 */
+.reader-doc.is-text {
+  max-width: 1000px;
+}
+@container reader-doc (min-width: 1080px) {
+  .reader-doc.is-text {
+    max-width: 1200px;
+  }
+}
+@container reader-doc (min-width: 1440px) {
+  .reader-doc.is-text {
+    max-width: 1360px;
+  }
 }
 .reader-doc-empty {
   display: flex;
@@ -609,6 +638,8 @@ html[data-theme='dark'] .reader-find {
 }
 .reader-markdown th,
 .reader-markdown td {
+  /* 短列（如「不做」「0.1.0」）在长文本旁会被挤到逐字换行，给单元格一个下限。 */
+  min-width: 4em;
   padding: 6px 10px;
   border: 1px solid var(--fc-line);
   text-align: left;
@@ -616,6 +647,7 @@ html[data-theme='dark'] .reader-find {
 .reader-markdown th {
   background: var(--fc-surface-2);
   font-weight: 600;
+  white-space: nowrap;
 }
 .reader-markdown del {
   color: var(--fc-sub);

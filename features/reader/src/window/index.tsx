@@ -258,7 +258,15 @@ export function ReaderWindow() {
         ) : file.format === 'pdf' ? (
           <LazyPdfView document={file} scrollRef={scrollRef} />
         ) : (
-          <article className="reader-doc reader-window-doc" ref={docRef} aria-label={file.name}>
+          <article
+            className={
+              file.format === 'markdown'
+                ? 'reader-doc reader-window-doc'
+                : 'reader-doc reader-window-doc is-text'
+            }
+            ref={docRef}
+            aria-label={file.name}
+          >
             {file.format === 'markdown' ? (
               <MarkdownView
                 file={file}

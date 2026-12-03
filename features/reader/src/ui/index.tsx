@@ -680,7 +680,11 @@ export function ReaderPage() {
           ) : current.format === 'pdf' ? (
             <LazyPdfView document={current} scrollRef={docScrollRef} resizeActive={treeResizing} />
           ) : (
-            <article className="reader-doc" ref={docRef} aria-label={current.name}>
+            <article
+              className={current.format === 'markdown' ? 'reader-doc' : 'reader-doc is-text'}
+              ref={docRef}
+              aria-label={current.name}
+            >
               {current.format === 'markdown' ? (
                 <MarkdownView
                   file={current}

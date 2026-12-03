@@ -147,13 +147,41 @@ body {
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--fc-surface);
+  /* 小窗最大化后按自己的可用宽度放宽正文，和主阅读页的分档互不干扰。 */
+  container-type: inline-size;
+  container-name: reader-window-doc;
 }
 
 .reader-window-doc {
+  width: 100%;
   max-width: 820px;
   margin: 0 auto;
   padding: 30px 40px 64px;
   user-select: text;
+}
+
+.reader-window-doc.is-text {
+  max-width: 960px;
+}
+
+@container reader-window-doc (min-width: 1000px) {
+  .reader-window-doc {
+    max-width: 1000px;
+  }
+
+  .reader-window-doc.is-text {
+    max-width: 1160px;
+  }
+}
+
+@container reader-window-doc (min-width: 1360px) {
+  .reader-window-doc {
+    max-width: 1080px;
+  }
+
+  .reader-window-doc.is-text {
+    max-width: 1280px;
+  }
 }
 
 .reader-window-empty {
