@@ -18,6 +18,7 @@ const names = {
   expand: 'expand',
   collapse: 'collapse',
   minus: 'minus',
+  transfer: 'transfer',
 } as const satisfies Record<string, IconName>
 
 export type DevtoolsIconName = keyof typeof names

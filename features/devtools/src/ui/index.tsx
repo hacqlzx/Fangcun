@@ -1,8 +1,9 @@
-/** 开发者工具页：顶栏切换工具，当前交付 JSON 查看器，其余工具标为规划中。 */
+/** 开发者工具页：顶栏切换工具，当前交付 JSON 查看器与 Base64 / URL。 */
 
 import './styles.css'
 import { Tag } from '@fangcun/ui'
 import { useState } from 'react'
+import { Base64UrlTool } from './base64-url'
 import { DevtoolsIcon, type DevtoolsIconName } from './icons'
 import { JsonViewer } from './json-viewer'
 
@@ -17,7 +18,7 @@ interface DevtoolTab {
 
 const TOOLS: readonly DevtoolTab[] = [
   { id: 'json', name: 'JSON 查看器', icon: 'braces', ready: true },
-  { id: 'base64', name: 'Base64 / URL', icon: 'link', ready: false },
+  { id: 'base64', name: 'Base64 / URL', icon: 'link', ready: true },
   { id: 'convert', name: '时间戳 / 进制', icon: 'clock', ready: false },
   { id: 'regex', name: '正则测试', icon: 'regex', ready: false },
   { id: 'diff', name: '文本差异', icon: 'diff', ready: false },
@@ -52,7 +53,10 @@ export function DevtoolsPage() {
           本地处理 · 不联网
         </Tag>
       </div>
-      <div className="devtools-body">{tool === 'json' ? <JsonViewer /> : null}</div>
+      <div className="devtools-body">
+        {tool === 'json' ? <JsonViewer /> : null}
+        {tool === 'base64' ? <Base64UrlTool /> : null}
+      </div>
     </div>
   )
 }

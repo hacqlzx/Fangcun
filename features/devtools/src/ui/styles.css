@@ -583,6 +583,218 @@
   transform: translateX(-50%);
 }
 
+/* ---------- Base64 / URL ---------- */
+.base64-tool {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.base64-modes {
+  flex: none;
+  width: max-content;
+}
+.base64-controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px;
+}
+.base64-controls .devtools-icon {
+  width: 13px;
+  height: 13px;
+}
+.base64-hint {
+  color: var(--fc-sub);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.base64-editor {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--fc-text);
+  font: 11.5px/1.75 var(--fc-font-mono);
+}
+.base64-editor::placeholder {
+  color: var(--fc-dim);
+}
+.base64-count {
+  color: var(--fc-sub);
+  font-family: var(--fc-font-mono);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.base64-pane-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 11px;
+  border-top: 1px solid var(--fc-line-soft);
+  color: var(--fc-sub);
+  font-size: 10px;
+}
+.base64-status {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+.base64-status > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.base64-status .devtools-icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.base64-status.is-success {
+  color: var(--fc-good);
+}
+.base64-status.is-error {
+  color: var(--fc-bad);
+}
+.base64-error {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 24px 20px;
+  overflow: auto;
+}
+.base64-error-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--fc-bad) 12%, transparent);
+  color: var(--fc-bad);
+}
+.base64-error-icon .devtools-icon {
+  width: 17px;
+  height: 17px;
+}
+.base64-error p {
+  color: var(--fc-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* ---------- URL 参数 ---------- */
+.base64-params {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.base64-url-input {
+  flex: none;
+  height: 96px;
+  min-height: 72px;
+  padding: 10px 12px;
+  resize: vertical;
+  font: 11.5px/1.7 var(--fc-font-mono);
+}
+.base64-param-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+.base64-param-actions .devtools-icon {
+  width: 13px;
+  height: 13px;
+}
+.base64-param-panel {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--fc-line);
+  border-radius: var(--fc-radius);
+  background: var(--fc-surface);
+  box-shadow: var(--fc-shadow);
+}
+.base64-param-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: 11.5px/1.7 var(--fc-font-mono);
+}
+.base64-param-table th {
+  position: sticky;
+  top: 0;
+  background: var(--fc-surface-2);
+  color: var(--fc-sub);
+  font-family: var(--fc-font);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.base64-param-table th,
+.base64-param-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--fc-line-soft);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.base64-param-table th:first-child,
+.base64-param-table td:first-child {
+  width: 38%;
+}
+.base64-param-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.base64-empty-value {
+  color: var(--fc-dim);
+}
+.base64-param-empty {
+  display: flex;
+  min-height: 160px;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px;
+  color: var(--fc-muted);
+  text-align: center;
+}
+.base64-param-empty .devtools-icon {
+  width: 22px;
+  height: 22px;
+  margin-bottom: 2px;
+  color: var(--fc-dim);
+}
+.base64-param-empty strong {
+  color: var(--fc-text);
+  font-size: 12.5px;
+}
+.base64-param-empty p {
+  font-size: 11px;
+}
+.base64-param-empty.is-error strong {
+  color: var(--fc-bad);
+}
+.base64-param-empty.is-error .devtools-icon {
+  color: var(--fc-bad);
+}
+
 @media (max-width: 1080px) {
   .devtools-split {
     grid-template-columns: minmax(0, 1fr);
@@ -590,5 +802,11 @@
   }
   .devtools-tab .devtools-soon {
     display: none;
+  }
+  .base64-controls {
+    flex-wrap: wrap;
+  }
+  .base64-hint {
+    white-space: normal;
   }
 }
