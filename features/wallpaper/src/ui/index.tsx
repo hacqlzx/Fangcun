@@ -2,18 +2,22 @@
 
 import './styles.css'
 import {
+  type WallpaperDisplayMode,
+  type WallpaperPreferences,
   type WallpaperRuntimeStatus,
   type WallpaperSnapshot,
   type WallpaperState,
   wallpaperChannels,
   wallpaperCommandResultSchema,
   wallpaperLatestSchema,
+  wallpaperPreferencesPatchSchema,
+  wallpaperPreferencesSchema,
   wallpaperRuntimeStatusSchema,
   wallpaperSnapshotSchema,
   wallpaperStateSchema,
 } from '@fangcun/contracts'
 import { call, listen } from '@fangcun/ipc/renderer'
-import { Button, IconButton, MenuItem, MenuSeparator, Tag } from '@fangcun/ui'
+import { Button, IconButton, MenuItem, MenuSeparator, Segmented, Tag } from '@fangcun/ui'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { findLineIndex } from '../shared/lrc'
 import { positionAt } from '../shared/timeline'
@@ -34,6 +38,12 @@ const initialWallpaperState: WallpaperState = {
   layoutRevision: 'lyrics-context-readable-v2',
 }
 
+const DISPLAY_MODE_OPTIONS: ReadonlyArray<{ value: WallpaperDisplayMode; label: string }> = [
+  { value: 'primary', label: '主屏' },
+  { value: 'secondary', label: '副屏' },
+  { value: 'all', label: '分别展示' },
+]
+
 function lyricsLabel(state: WallpaperState): string {
   switch (state.lyricsState) {
     case 'ready':
@@ -53,6 +63,7 @@ function lyricsLabel(state: WallpaperState): string {
 export function WallpaperPage() {
   const [state, setState] = useState<WallpaperState>(initialWallpaperState)
   const [runtime, setRuntime] = useState<WallpaperRuntimeStatus | null>(null)
+  const [preferences, setPreferences] = useState<WallpaperPreferences | null>(null)
   const [snapshot, setSnapshot] = useState<WallpaperSnapshot | null>(null)
   const [busy, setBusy] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -75,13 +86,15 @@ export function WallpaperPage() {
   )
 
   const refresh = useCallback(async () => {
-    const [nextState, latest, nextRuntime] = await Promise.all([
+    const [nextState, latest, nextRuntime, nextPreferences] = await Promise.all([
       call(wallpaperChannels.state, { response: wallpaperStateSchema }),
       call(wallpaperChannels.latest, { response: wallpaperLatestSchema }),
       call(wallpaperChannels.runtimeStatus, { response: wallpaperRuntimeStatusSchema }),
+      call(wallpaperChannels.preferences, { response: wallpaperPreferencesSchema }),
     ])
     setState(nextState)
     setRuntime(nextRuntime)
+    setPreferences(nextPreferences)
     if (latest !== null) {
       setSnapshot(latest)
       anchorRef.current = { snapshot: latest, at: performance.now() }
@@ -157,6 +170,25 @@ export function WallpaperPage() {
     await refresh()
   }
 
+  const changeDisplayMode = async (mode: WallpaperDisplayMode) => {
+    if (preferences !== null && preferences.displayMode === mode) return
+    setBusy(true)
+    try {
+      const next = await call(
+        wallpaperChannels.setPreferences,
+        { request: wallpaperPreferencesPatchSchema, response: wallpaperPreferencesSchema },
+        { displayMode: mode },
+      )
+      setPreferences(next)
+      if (state.running) await refresh()
+      showMessage('显示屏幕已更新')
+    } catch {
+      showMessage('更新显示屏幕失败', 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const openDiagnostics = async () => {
     setMoreOpen(false)
     const result = await call(wallpaperChannels.openDiagnostics, {
@@ -197,6 +229,16 @@ export function WallpaperPage() {
 
   const duration = snapshot?.durationMs ?? 0
   const percent = duration > 0 ? Math.min(100, Math.max(0, (position / duration) * 100)) : 0
+
+  // 单屏环境没有「副屏」可选；已保存的副屏偏好临时显示为主屏，屏幕接回后仍按原偏好生效。
+  const secondaryAvailable = runtime === null || runtime.hasSecondary
+  const displayOptions = DISPLAY_MODE_OPTIONS.filter(
+    (option) => option.value !== 'secondary' || secondaryAvailable,
+  )
+  const displayMode =
+    preferences?.displayMode === 'secondary' && !secondaryAvailable
+      ? 'primary'
+      : (preferences?.displayMode ?? 'all')
 
   const barTitle =
     phase === 'idle' ? '壁纸未启动' : phase === 'waiting' ? '等待 QQ 音乐播放' : data.title
@@ -334,6 +376,16 @@ export function WallpaperPage() {
           </span>
           <span className="wp-style-badge">正在使用</span>
           <WallpaperIcon name="check" size={14} />
+        </div>
+        <div className="wp-screen">
+          <span className="wp-screen-label">显示屏幕</span>
+          <Segmented
+            ariaLabel="显示屏幕"
+            options={displayOptions}
+            value={displayMode}
+            onChange={(mode) => void changeDisplayMode(mode)}
+            disabled={busy || preferences === null}
+          />
         </div>
         <span className="wp-style-note">更多样式待设计</span>
       </div>

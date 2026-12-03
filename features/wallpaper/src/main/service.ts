@@ -32,6 +32,7 @@ export interface WallpaperServiceOptions {
   ) => Promise<{ stop(): void } | { stop(): void }>
   readonly resolver?: LyricsResolver
   readonly window?: WallpaperWindowController
+  readonly displays?: () => { count: number; hasSecondary: boolean }
   readonly theme?: () => 'light' | 'dark' | null
   readonly onSnapshot?: (snapshot: WallpaperSnapshot) => void
   readonly now?: () => number
@@ -87,11 +88,14 @@ export class WallpaperService {
   getRuntimeStatus(): WallpaperRuntimeStatus {
     const mediaSource = this.options.startSmtc === undefined ? 'none' : 'smtc'
     const windowMode = this.options.window?.attachMode() ?? 'none'
+    const displays = this.options.displays?.() ?? { count: 1, hasSecondary: false }
     return {
       mediaSource,
       attachSupported: true,
       attachMode:
         windowMode === 'workerw' ? 'workerw' : windowMode === 'none' ? 'none' : 'desktop-window',
+      displayCount: displays.count,
+      hasSecondary: displays.hasSecondary,
       ...(this.lastErrorMessage === null ? {} : { reason: this.lastErrorMessage }),
     }
   }

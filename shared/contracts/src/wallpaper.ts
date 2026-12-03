@@ -114,6 +114,9 @@ export const wallpaperRuntimeStatusSchema = z.object({
   mediaSource: z.enum(['smtc', 'none']),
   attachSupported: z.boolean(),
   attachMode: z.enum(['workerw', 'desktop-window', 'none']),
+  /** 当前显示器数量；副屏模式按「除主屏外的所有屏幕」处理。 */
+  displayCount: z.number().int().nonnegative(),
+  hasSecondary: z.boolean(),
   reason: z.string().optional(),
 })
 export type WallpaperRuntimeStatus = z.infer<typeof wallpaperRuntimeStatusSchema>
@@ -128,14 +131,22 @@ export const wallpaperVoidInputSchema = z.object({})
 
 export const wallpaperLatestSchema = wallpaperSnapshotSchema.nullable()
 
+/** 壁纸展示屏幕：主屏、副屏或多屏分别展示（每块屏幕各自完整渲染一份）。 */
+export const wallpaperDisplayModeSchema = z.enum(['primary', 'secondary', 'all'])
+export type WallpaperDisplayMode = z.infer<typeof wallpaperDisplayModeSchema>
+
 /** 壁纸偏好：只决定启动方寸时是否自动挂载，不表示当前运行状态。 */
 export const wallpaperPreferencesSchema = z.object({
   autoStart: z.boolean(),
+  displayMode: wallpaperDisplayModeSchema.default('all'),
 })
 export type WallpaperPreferences = z.infer<typeof wallpaperPreferencesSchema>
 
-/** 更新只提交变更字段，避免覆盖其他偏好。 */
-export const wallpaperPreferencesPatchSchema = wallpaperPreferencesSchema.partial()
+/** 更新只提交变更字段，避免覆盖其他偏好；这里不能用 `.partial()`，否则默认值会混进补丁。 */
+export const wallpaperPreferencesPatchSchema = z.object({
+  autoStart: z.boolean().optional(),
+  displayMode: wallpaperDisplayModeSchema.optional(),
+})
 export type WallpaperPreferencesPatch = z.infer<typeof wallpaperPreferencesPatchSchema>
 
 /** 壁纸窗 preload 暴露的最小桥：只接收快照，不提供 IPC 出口。 */

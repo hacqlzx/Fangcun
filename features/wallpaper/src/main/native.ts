@@ -14,6 +14,14 @@ export interface AttachResult {
   readonly detail?: string
 }
 
+/** 物理像素矩形（helper 侧 Per-Monitor V2，需与 Win32 虚拟屏幕坐标一致）。 */
+export interface PixelRect {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
 interface HelperReply {
   readonly ok?: boolean
   readonly mode?: string
@@ -37,14 +45,9 @@ export class NativeHelper {
     this.helper.start()
   }
 
-  /** 把 Electron 窗口挂到桌面层；失败由调用方降级。 */
-  attach(hwnd: number): Promise<AttachResult> {
-    return this.request({ cmd: 'attach', hwnd }).then((reply) => this.toAttachResult(reply))
-  }
-
-  /** 分辨率/缩放/显示器变化后重新铺满桌面（helper 会按当前桌面矩形重新挂载）。 */
-  relayout(): Promise<AttachResult> {
-    return this.request({ cmd: 'relayout' }).then((reply) => this.toAttachResult(reply))
+  /** 把 Electron 窗口挂到桌面层并定位到指定屏幕矩形；失败由调用方降级。 */
+  attach(hwnd: number, rect: PixelRect): Promise<AttachResult> {
+    return this.request({ cmd: 'attach', hwnd, rect }).then((reply) => this.toAttachResult(reply))
   }
 
   private toAttachResult(reply: HelperReply): AttachResult {
@@ -55,8 +58,11 @@ export class NativeHelper {
     }
   }
 
-  detach(): Promise<void> {
-    return this.request({ cmd: 'detach' }).then(() => undefined)
+  /** 解挂指定窗口；不传 hwnd 时清掉 helper 内的全部窗口。 */
+  detach(hwnd?: number): Promise<void> {
+    return this.request(hwnd === undefined ? { cmd: 'detach' } : { cmd: 'detach', hwnd }).then(
+      () => undefined,
+    )
   }
 
   dispose(): void {

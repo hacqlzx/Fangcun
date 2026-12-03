@@ -37,7 +37,7 @@ internal static class Program
         }
 
         Metrics.Dispose();
-        hook?.Detach();
+        hook?.DetachAll();
         return 0;
     }
 
@@ -58,8 +58,17 @@ internal static class Program
                     Write(new { ok = false, mode = "error", detail = "hwnd 缺失" });
                     break;
                 }
+                RECT? rect = null;
+                if (root.TryGetProperty("rect", out var r) && r.ValueKind == JsonValueKind.Object)
+                {
+                    var x = r.GetProperty("x").GetInt32();
+                    var y = r.GetProperty("y").GetInt32();
+                    var width = r.GetProperty("width").GetInt32();
+                    var height = r.GetProperty("height").GetInt32();
+                    rect = new RECT { Left = x, Top = y, Right = x + width, Bottom = y + height };
+                }
                 hook ??= new DesktopHook();
-                Write(hook.Attach((IntPtr)hwnd));
+                Write(hook.Attach((IntPtr)hwnd, rect));
                 break;
             }
             case "relayout":
@@ -69,9 +78,13 @@ internal static class Program
                     Write(hook.Relayout());
                 break;
             case "detach":
-                hook?.Detach();
+            {
+                var hwnd = root.TryGetProperty("hwnd", out var d) ? d.GetInt64() : 0;
+                if (hwnd != 0) hook?.Detach((IntPtr)hwnd);
+                else hook?.DetachAll();
                 Write(new { ok = true, mode = "detached" });
                 break;
+            }
             case "metrics":
             {
                 var collectProcesses = !root.TryGetProperty("processes", out var processes)
@@ -127,80 +140,94 @@ internal sealed class DesktopHook
     private const uint SmtoNormal = 0x0000;
     private static readonly IntPtr MessageSpawnWorkerW = (IntPtr)0x052C;
 
-    private IntPtr window = IntPtr.Zero;
-    private long savedStyle;
-    private bool detached;
-
-    public object Attach(IntPtr target)
+    private sealed class SavedWindow
     {
-        Detach();
-        window = target;
-        detached = false;
+        public long Style;
+        public RECT Rect;
+    }
 
-        var host = FindDesktopHost(out var mode);
+    private readonly Dictionary<IntPtr, SavedWindow> windows = new();
+    private IntPtr host = IntPtr.Zero;
+    private string hostMode = "failed";
+
+    public object Attach(IntPtr target, RECT? rect)
+    {
+        if (windows.ContainsKey(target)) Detach(target);
+
+        // 每次挂载都重新定位桌面宿主，资源管理器重启后旧句柄会失效。
+        host = FindDesktopHost(out hostMode);
         if (host == IntPtr.Zero)
             return new { ok = false, mode = "failed", detail = "未找到 Progman/WorkerW" };
 
+        var area = rect ?? GetDesktopRect();
         var defView = FindDefView(host);
-        savedStyle = GetWindowLongPtr(window, GwlStyle).ToInt64();
+        var savedStyle = GetWindowLongPtr(target, GwlStyle).ToInt64();
 
         Marshal.SetLastPInvokeError(0);
-        var previousParent = SetParent(window, host);
+        var previousParent = SetParent(target, host);
         var parentError = Marshal.GetLastPInvokeError();
         if (previousParent == IntPtr.Zero && parentError != 0)
-        {
-            window = IntPtr.Zero;
             return new { ok = false, mode = "failed", detail = $"SetParent 失败（{parentError}）" };
-        }
 
-        SetWindowLongPtr(window, GwlStyle, (IntPtr)((savedStyle & ~WsPopup) | WsChild));
-
-        var rect = GetDesktopRect();
-        var insertAfter = defView != IntPtr.Zero ? defView : IntPtr.Zero;
-        SetWindowPos(
-            window,
-            insertAfter,
-            rect.Left,
-            rect.Top,
-            rect.Right - rect.Left,
-            rect.Bottom - rect.Top,
-            SwpNoActivate | SwpShowWindow | SwpFrameChanged
-        );
-        FillDesktop(window, rect, insertAfter);
+        SetWindowLongPtr(target, GwlStyle, (IntPtr)((savedStyle & ~WsPopup) | WsChild));
+        Place(target, area, defView);
+        FillArea(target, area, defView);
+        windows[target] = new SavedWindow { Style = savedStyle, Rect = area };
 
         var parentClass = GetClassNameOf(host);
         return new
         {
             ok = true,
-            mode,
-            detail = $"parent={parentClass} hwnd=0x{window.ToInt64():X} z={GetZOrderDescription(window)}",
+            mode = hostMode,
+            detail = $"parent={parentClass} hwnd=0x{target.ToInt64():X} z={GetZOrderDescription(target)}",
         };
     }
 
-    /// <summary>屏幕分辨率/缩放/显示器变化后重新铺满桌面（必要时重新挂载）。</summary>
+    /// <summary>按已保存的屏幕矩形重新铺满；屏幕矩形变化时主进程会再次 attach。</summary>
     public object Relayout()
     {
-        if (window == IntPtr.Zero) return new { ok = false, mode = "failed", detail = "尚未挂载" };
-        return Attach(window);
+        if (windows.Count == 0) return new { ok = false, mode = "failed", detail = "尚未挂载" };
+        var defView = FindDefView(host);
+        foreach (var entry in windows) Place(entry.Key, entry.Value.Rect, defView);
+        return new { ok = true, mode = hostMode, detail = $"已重新布局 {windows.Count} 个窗口" };
     }
 
-    public void Detach()
+    public void Detach(IntPtr target)
     {
-        if (window == IntPtr.Zero || detached) return;
-        detached = true;
-        SetParent(window, IntPtr.Zero);
-        SetWindowLongPtr(window, GwlStyle, (IntPtr)savedStyle);
-        window = IntPtr.Zero;
+        if (!windows.TryGetValue(target, out var saved)) return;
+        windows.Remove(target);
+        SetParent(target, IntPtr.Zero);
+        SetWindowLongPtr(target, GwlStyle, (IntPtr)saved.Style);
+    }
+
+    public void DetachAll()
+    {
+        foreach (var handle in windows.Keys.ToArray()) Detach(handle);
+        host = IntPtr.Zero;
+        hostMode = "failed";
+    }
+
+    private static void Place(IntPtr target, RECT area, IntPtr insertAfter)
+    {
+        SetWindowPos(
+            target,
+            insertAfter,
+            area.Left,
+            area.Top,
+            area.Right - area.Left,
+            area.Bottom - area.Top,
+            SwpNoActivate | SwpShowWindow | SwpFrameChanged
+        );
     }
 
     /// <summary>
-    /// 子窗口带非客户区时 client 会小于桌面；按差值扩大窗口直到客户区铺满桌面，
+    /// 子窗口带非客户区时 client 会小于目标区域；按差值扩大窗口直到客户区铺满，
     /// 避免右下角露出黑边（Electron 内容按客户区布局）。
     /// </summary>
-    private static void FillDesktop(IntPtr target, RECT desktop, IntPtr insertAfter)
+    private static void FillArea(IntPtr target, RECT area, IntPtr insertAfter)
     {
-        var targetWidth = desktop.Right - desktop.Left;
-        var targetHeight = desktop.Bottom - desktop.Top;
+        var targetWidth = area.Right - area.Left;
+        var targetHeight = area.Bottom - area.Top;
         for (var attempt = 0; attempt < 4; attempt++)
         {
             if (!GetClientRect(target, out var client)) return;
@@ -214,8 +241,8 @@ internal sealed class DesktopHook
             SetWindowPos(
                 target,
                 insertAfter,
-                desktop.Left,
-                desktop.Top,
+                area.Left,
+                area.Top,
                 width,
                 height,
                 SwpNoActivate | SwpShowWindow | SwpFrameChanged
@@ -290,15 +317,6 @@ internal sealed class DesktopHook
         return new RECT { Left = x, Top = y, Right = x + width, Bottom = y + height };
     }
 
-    [StructLayout(LayoutKind.Sequential)]
-    private struct RECT
-    {
-        public int Left;
-        public int Top;
-        public int Right;
-        public int Bottom;
-    }
-
     private delegate bool EnumWindowsProc(IntPtr handle, IntPtr param);
 
     [DllImport("user32.dll", SetLastError = true)]
@@ -361,6 +379,16 @@ internal sealed class DesktopHook
 
     [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     private static extern bool GetClassName(IntPtr handle, StringBuilder buffer, int capacity);
+}
+
+/// <summary>Win32 矩形；helper 内统一使用物理像素。</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct RECT
+{
+    public int Left;
+    public int Top;
+    public int Right;
+    public int Bottom;
 }
 
 

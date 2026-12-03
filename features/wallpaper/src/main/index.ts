@@ -5,6 +5,7 @@
 
 import { join } from 'node:path'
 import {
+  type WallpaperDisplayMode,
   type WallpaperPreferences,
   type WallpaperSnapshot,
   wallpaperChannels,
@@ -28,7 +29,7 @@ import { startSmtcSidecar } from './smtc'
 const coverCache = new Map<string, Buffer>()
 
 const PREFERENCES_FILE = 'wallpaper.local.json'
-const DEFAULT_PREFERENCES: WallpaperPreferences = { autoStart: false }
+const DEFAULT_PREFERENCES: WallpaperPreferences = { autoStart: false, displayMode: 'all' }
 
 /** 读取壁纸偏好；文件缺失或内容损坏时回到默认值。 */
 async function readPreferences(): Promise<WallpaperPreferences> {
@@ -67,36 +68,78 @@ function registerCoverProtocol(): void {
   })
 }
 
-/** 多显示器合集的 DIP 边界；无 helper 时也能铺满整个虚拟桌面。 */
-function virtualBounds(): Electron.Rectangle {
-  const displays = screen.getAllDisplays()
-  const left = Math.min(...displays.map((display) => display.bounds.x))
-  const top = Math.min(...displays.map((display) => display.bounds.y))
-  const right = Math.max(...displays.map((display) => display.bounds.x + display.bounds.width))
-  const bottom = Math.max(...displays.map((display) => display.bounds.y + display.bounds.height))
-  return { x: left, y: top, width: right - left, height: bottom - top }
+/** Win32 窗口句柄：Electron 以小端指针返回，统一转成 number 传给 helper。 */
+function nativeHandle(window: BrowserWindow): number {
+  return Number(window.getNativeWindowHandle().readBigUInt64LE(0))
 }
 
 class WallpaperWindow implements WallpaperWindowController {
-  private window: BrowserWindow | null = null
+  private readonly windows = new Map<number, BrowserWindow>()
+  private readonly modes = new Map<number, DesktopAttachMode>()
   private snapshot: WallpaperSnapshot | null = null
-  private mode: DesktopAttachMode = 'none'
+  private displayMode: WallpaperDisplayMode = 'all'
+  /** 壁纸会话是否开启；副屏模式下可能暂时没有窗口，不能用窗口数判断。 */
+  private active = false
 
-  constructor(private readonly helper: NativeHelper | null) {}
+  constructor(
+    private readonly helper: NativeHelper | null,
+    initialMode: WallpaperDisplayMode = 'all',
+  ) {
+    this.displayMode = initialMode
+  }
+
+  /** 切换主屏 / 副屏 / 全部屏幕；壁纸运行时立即按新范围增删窗口。 */
+  async setDisplayMode(mode: WallpaperDisplayMode): Promise<void> {
+    if (this.displayMode === mode) return
+    this.displayMode = mode
+    if (this.active) await this.syncWindows()
+  }
 
   async attach(): Promise<void> {
-    if (this.window !== null && !this.window.isDestroyed()) {
-      this.window.showInactive()
-      this.sendLatest()
-      return
-    }
+    this.active = true
+    await this.syncWindows()
+  }
 
-    const display = virtualBounds()
+  /** 每块屏幕一个窗口，避免整块虚拟桌面被拉成一张壁纸。 */
+  private targetDisplays(): Electron.Display[] {
+    const all = screen.getAllDisplays()
+    const primary = screen.getPrimaryDisplay()
+    switch (this.displayMode) {
+      case 'primary':
+        return [primary]
+      case 'secondary':
+        return all.filter((display) => display.id !== primary.id)
+      default:
+        return all
+    }
+  }
+
+  /** 对齐窗口集合：保留目标内的屏幕，新增新屏幕，移除多余屏幕。 */
+  private async syncWindows(): Promise<void> {
+    const targets = this.targetDisplays()
+    const targetIds = new Set(targets.map((display) => display.id))
+    for (const id of [...this.windows.keys()]) {
+      if (!targetIds.has(id)) this.destroyWindow(id)
+    }
+    for (const display of targets) {
+      const existing = this.windows.get(display.id)
+      if (existing === undefined || existing.isDestroyed()) {
+        this.windows.delete(display.id)
+        this.modes.delete(display.id)
+        await this.createWindow(display)
+        continue
+      }
+      this.repositionWindow(display, existing)
+    }
+  }
+
+  private async createWindow(display: Electron.Display): Promise<void> {
+    const bounds = display.bounds
     const window = new BrowserWindow({
-      x: display.x,
-      y: display.y,
-      width: display.width,
-      height: display.height,
+      x: bounds.x,
+      y: bounds.y,
+      width: bounds.width,
+      height: bounds.height,
       frame: false,
       resizable: false,
       movable: false,
@@ -120,6 +163,14 @@ class WallpaperWindow implements WallpaperWindowController {
     window.setSkipTaskbar(true)
     window.setAlwaysOnTop(false)
 
+    this.windows.set(display.id, window)
+    this.modes.set(display.id, 'desktop-window')
+    window.on('closed', () => {
+      if (this.windows.get(display.id) !== window) return
+      this.windows.delete(display.id)
+      this.modes.delete(display.id)
+    })
+
     const devUrl = process.env.ELECTRON_RENDERER_URL
     const demoQuery = process.env.FCAN_WALLPAPER_DEMO === '1'
     const loading =
@@ -129,75 +180,75 @@ class WallpaperWindow implements WallpaperWindowController {
           })
         : window.loadURL(`${devUrl}/wallpaper.html${demoQuery ? '?demo=1' : ''}`)
 
-    this.window = window
-    this.mode = 'desktop-window'
-    window.on('closed', () => {
-      if (this.window === window) {
-        this.window = null
-        this.mode = 'none'
-      }
-    })
-
     await loading
+    if (window.isDestroyed()) return
     window.showInactive()
-    this.sendLatest()
+    this.sendLatest(window)
+    await this.attachNative(display, window)
+  }
 
-    if (this.helper !== null) {
-      const handleBuffer = window.getNativeWindowHandle()
-      const hwnd = handleBuffer.readBigUInt64LE(0)
-      const result = await this.helper.attach(Number(hwnd))
-      if (result.ok) {
-        this.mode = 'workerw'
-        // 挂到桌面层后隐藏任务栏入口、保持不可聚焦；位置与 z 序由 helper 负责。
-        window.setSkipTaskbar(true)
-      } else {
-        console.warn(
-          '[wallpaper] WorkerW 挂载失败，降级为底层桌面窗口：',
-          result.detail ?? result.mode,
-        )
-      }
+  /** 把单块屏幕的窗口挂到桌面层；失败时保留普通桌面窗口并记录模式。 */
+  private async attachNative(display: Electron.Display, window: BrowserWindow): Promise<void> {
+    if (this.helper === null) return
+    const rect = screen.dipToScreenRect(window, display.bounds)
+    const result = await this.helper.attach(nativeHandle(window), rect)
+    if (window.isDestroyed()) return
+    if (result.ok) {
+      this.modes.set(display.id, 'workerw')
+      window.setSkipTaskbar(true)
+      return
     }
+    console.warn('[wallpaper] WorkerW 挂载失败，降级为底层桌面窗口：', result.detail ?? result.mode)
+  }
+
+  /** 屏幕矩形变化时同步窗口位置；已挂到 WorkerW 的窗口交给 helper 重新定位。 */
+  private repositionWindow(display: Electron.Display, window: BrowserWindow): void {
+    window.setBounds(display.bounds)
+    if (this.helper === null || this.modes.get(display.id) !== 'workerw') return
+    const rect = screen.dipToScreenRect(window, display.bounds)
+    void this.helper.attach(nativeHandle(window), rect).then((result) => {
+      if (!result.ok) console.warn('[wallpaper] 重新布局失败：', result.detail ?? result.mode)
+    })
+  }
+
+  private destroyWindow(id: number): void {
+    const window = this.windows.get(id)
+    const workerw = this.modes.get(id) === 'workerw'
+    this.windows.delete(id)
+    this.modes.delete(id)
+    if (window === undefined || window.isDestroyed()) return
+    if (workerw && this.helper !== null) void this.helper.detach(nativeHandle(window))
+    window.destroy()
   }
 
   detach(): void {
-    if (this.helper !== null && this.mode === 'workerw') {
-      void this.helper.detach()
-    }
-    this.mode = 'none'
-    if (this.window !== null && !this.window.isDestroyed()) this.window.destroy()
-    this.window = null
+    this.active = false
+    for (const id of [...this.windows.keys()]) this.destroyWindow(id)
   }
 
   isAttached(): boolean {
-    return this.window !== null && !this.window.isDestroyed()
+    return [...this.windows.values()].some((window) => !window.isDestroyed())
   }
 
   attachMode(): DesktopAttachMode {
-    return this.mode
+    if (!this.isAttached()) return 'none'
+    return [...this.modes.values()].includes('workerw') ? 'workerw' : 'desktop-window'
   }
 
-  /** 显示器/分辨率/缩放变化时重新适配；WorkerW 由 helper 重挂，降级窗口直接贴合主屏。 */
+  /** 显示器增减或缩放变化时重新对齐窗口集合。 */
   handleDisplayChange(): void {
-    if (this.window === null || this.window.isDestroyed()) return
-    if (this.helper !== null && this.mode === 'workerw') {
-      void this.helper.relayout().then((result) => {
-        if (!result.ok) console.warn('[wallpaper] 重新挂载失败：', result.detail ?? result.mode)
-      })
-      return
-    }
-    const display = virtualBounds()
-    this.window.setBounds(display)
+    if (!this.active) return
+    void this.syncWindows()
   }
 
   broadcast(snapshot: WallpaperSnapshot): void {
     this.snapshot = snapshot
-    this.sendLatest()
+    for (const window of this.windows.values()) this.sendLatest(window)
   }
 
-  private sendLatest(): void {
-    if (this.snapshot === null) return
-    if (this.window === null || this.window.isDestroyed()) return
-    this.window.webContents.send(wallpaperChannels.snapshot, this.snapshot)
+  private sendLatest(window: BrowserWindow): void {
+    if (this.snapshot === null || window.isDestroyed()) return
+    window.webContents.send(wallpaperChannels.snapshot, this.snapshot)
   }
 }
 
@@ -211,18 +262,22 @@ export async function registerWallpaperFeature(): Promise<WallpaperFeatureHandle
   const helperPath = resolveHelperPath()
   const helper = helperPath === null ? null : new NativeHelper(helperPath)
   helper?.start()
-  const windowController = new WallpaperWindow(helper)
+  const preferences = await readPreferences()
+  const windowController = new WallpaperWindow(helper, preferences.displayMode)
   const service = new WallpaperService({
     startSmtc: (onSessions, onError) => startSmtcSidecar(onSessions, onError),
     resolver: createQqLyricsResolver(),
     window: windowController,
+    displays: () => {
+      const all = screen.getAllDisplays()
+      return { count: all.length, hasSecondary: all.length > 1 }
+    },
     theme: () => (nativeTheme.shouldUseDarkColors ? 'dark' : 'light'),
     onSnapshot: (snapshot) => {
       windowController.broadcast(snapshot)
       emit(wallpaperChannels.snapshot, wallpaperSnapshotSchema, snapshot)
     },
   })
-  const preferences = await readPreferences()
 
   handle(wallpaperChannels.runtimeStatus, wallpaperRuntimeStatusSchema, () =>
     service.getRuntimeStatus(),
@@ -239,8 +294,12 @@ export async function registerWallpaperFeature(): Promise<WallpaperFeatureHandle
     wallpaperPreferencesSchema,
     async (patch) => {
       const current = await readPreferences()
-      const next = { autoStart: patch.autoStart ?? current.autoStart }
+      const next = {
+        autoStart: patch.autoStart ?? current.autoStart,
+        displayMode: patch.displayMode ?? current.displayMode,
+      }
       await writeConfig(PREFERENCES_FILE, next)
+      await windowController.setDisplayMode(next.displayMode)
       return next
     },
   )

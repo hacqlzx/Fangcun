@@ -256,6 +256,18 @@
   flex: none;
   color: var(--fc-accent);
 }
+/* ---------- 显示屏幕：主屏 / 副屏 / 分别展示 ---------- */
+.wp-screen {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.wp-screen-label {
+  color: var(--fc-sub);
+  font-size: 11px;
+  white-space: nowrap;
+}
 .wp-style-note {
   flex: none;
   color: var(--fc-sub);
@@ -357,6 +369,10 @@
   .wp-style-note {
     display: none;
   }
+
+  .wp-screen-label {
+    display: none;
+  }
 }
 @media (max-width: 760px) {
   .wp-bar {
@@ -373,6 +389,15 @@
 
   .wp-style-head {
     display: none;
+  }
+
+  .wp-style-strip {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .wp-screen {
+    margin-left: auto;
   }
 
   .wp-style-single-copy em {
